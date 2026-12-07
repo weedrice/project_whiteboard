@@ -7833,6 +7833,14 @@
             "format" : "int64",
             "type" : "integer"
           },
+          "postLikesToday" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "postViewsToday" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
           "postsToday" : {
             "format" : "int64",
             "type" : "integer"

@@ -525,6 +525,8 @@ BAN 등록 시 커밋 후 작성자 관련 익명 조회 캐시를 무효화한�
 | `GET` | `/api/v1/home/landing` | 홈 랜딩 데이터. `stats.commentsToday`와 `stats.liveCount`는 블라인드 댓글 및 블라인드 게시글의 댓글을 제외한다. |
 | `POST` | `/api/v1/admin/feed-generation/jobs/{jobId}/redrive` | 영구 실패한 피드 생성 작업 단건 재시도(SUPER_ADMIN) |
 
+`stats.postViewsToday`는 홈에 노출 가능한 게시글에서 오늘 인정된 조회 횟수이고, `stats.postLikesToday`는 같은 게시글에 오늘 추가되어 현재 유지 중인 좋아요 수다. 두 필드는 한국 시간 자정부터 집계하며 게시글 작성일과 무관하다. 일별 조회수는 새 집계가 시작된 시점부터 반영한다.
+
 `GET /api/v1/users/me/feeds`의 `POST` 항목은 공통 작성자 노출 필터를 목록과 전체 개수 조회에 적용한다. 게시글이 아닌 시스템·기타 피드 항목의 기존 조회 계약은 유지한다.
 
 댓글 topic의 SSE `comment` 이벤트도 작성자·행위자의 현재 노출 조건과 수신자의 양방향 차단을 확인한다. 숨김 댓글의 `CREATED`는 전송하지 않는다. 숨김 댓글의 수정·삭제는 식별자가 없는 `INVALIDATED` 동작으로 원글 ID와 발생 시각만 전달하고 댓글 목록을 다시 조회한다. 이 동작은 새 댓글 도착 숫자를 늘리지 않으며, 기존 `UPDATED`·`DELETED`의 목록 갱신 기능을 보존한다. 세 동작의 지연 갱신과 새 댓글 배너를 눌러 갱신할 때 현재 세션·게시글의 상세 조회도 함께 갱신하여 `commentCount`를 다시 반영한다.

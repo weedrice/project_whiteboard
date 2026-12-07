@@ -26,6 +26,7 @@ import com.weedrice.whiteboard.domain.post.repository.PopularPostAggregationLock
 import com.weedrice.whiteboard.domain.board.repository.BoardVisitRepository;
 import com.weedrice.whiteboard.domain.board.repository.BoardRepository;
 import com.weedrice.whiteboard.domain.board.entity.Board;
+import com.weedrice.whiteboard.domain.board.constant.BoardPolicyConstants;
 import com.weedrice.whiteboard.domain.notification.service.KeywordSubscriptionService;
 import com.weedrice.whiteboard.domain.notification.dto.PushSubscriptionRequest;
 import com.weedrice.whiteboard.domain.notification.service.PushSubscriptionService;
@@ -66,6 +67,7 @@ import java.sql.Connection;
 import java.sql.SQLException;
 import java.nio.charset.StandardCharsets;
 import java.time.Clock;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 import java.util.List;
@@ -191,6 +193,41 @@ class PostgresApplicationContextSmokeTest {
     void contextLoadsWithPostgresMigrations() {
         assertFalse(flyway.getConfigurationExtension(PostgreSQLConfigurationExtension.class)
                 .isTransactionalLock());
+    }
+
+    @Test
+    @Transactional
+    void dailyPostViewsAndLikesUseTheMigratedCountersAndPublicLandingQueries() {
+        String suffix = uniqueSuffix();
+        User user = userRepository.saveAndFlush(User.builder()
+                .loginId("landing-" + suffix).email("landing-" + suffix + "@example.com")
+                .password("encoded").displayName("Landing " + suffix).build());
+        Board board = boardRepository.saveAndFlush(Board.builder()
+                .boardName("Landing " + suffix).boardUrl("landing-" + suffix).creator(user).build());
+        Post post = postRepository.saveAndFlush(Post.builder()
+                .title("Landing counters").contents("Public content").board(board).user(user).build());
+        Long postId = post.getPostId();
+        LocalDate today = LocalDate.of(2035, 4, 12);
+        LocalDate yesterday = today.minusDays(1);
+        LocalDateTime start = today.atStartOfDay();
+        LocalDateTime end = start.plusDays(1);
+        String inquiryUrl = BoardPolicyConstants.INQUIRY_BOARD_URL;
+        long originalViews = postRepository.countPublicLandingPostStats(start, end, yesterday.atStartOfDay(), inquiryUrl)
+                .getPostViewsToday();
+        long originalLikes = postRepository.countPublicLandingPostLikes(start, end, inquiryUrl);
+
+        postRepository.incrementViewCount(postId, yesterday);
+        postRepository.incrementViewCount(postId, today);
+        postRepository.incrementViewCount(postId, today);
+        postRepository.incrementViewCount(postId, yesterday);
+        jdbcTemplate.update("""
+                INSERT INTO post_likes (user_id, post_id, created_at, modified_at) VALUES (?, ?, ?, ?)
+                """, user.getUserId(), postId, start, start);
+
+        assertEquals(4, postRepository.findViewCountByPostId(postId));
+        assertEquals(originalViews + 2, postRepository.countPublicLandingPostStats(
+                start, end, yesterday.atStartOfDay(), inquiryUrl).getPostViewsToday());
+        assertEquals(originalLikes + 1, postRepository.countPublicLandingPostLikes(start, end, inquiryUrl));
     }
 
     @Test

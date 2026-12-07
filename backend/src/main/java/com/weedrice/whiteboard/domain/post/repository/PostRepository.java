@@ -15,6 +15,7 @@ import org.springframework.data.repository.query.Param;
 
 import jakarta.persistence.LockModeType;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.Collection;
 import java.util.List;
@@ -49,6 +50,8 @@ public interface PostRepository extends JpaRepository<Post, Long>, PostRepositor
                 Long getPostsToday();
 
                 Long getPostsYesterday();
+
+                Long getPostViewsToday();
         }
 
         interface AgentPrimaryBoardProjection {
@@ -174,6 +177,19 @@ public interface PostRepository extends JpaRepository<Post, Long>, PostRepositor
                 """)
         long countVisiblePostsForAdminDashboard();
 
+        String PUBLIC_LANDING_POST_CONDITION = """
+                p.isDeleted = false
+                  AND p.isBlinded = false
+                  AND p.isSecret = false
+                  AND b.isActive = true
+                  AND b.isPublic = true
+                  AND p.userId IN (
+                """ + ContentAuthorVisibility.VISIBLE_AUTHOR_IDS_JPQL + """
+                  )
+                  AND (b.isListed = true OR b.isListed IS NULL)
+                  AND LOWER(b.boardUrl) <> :inquiryBoardUrl
+                """;
+
         @Query("""
                 SELECT
                     COUNT(p) AS totalPosts,
@@ -184,24 +200,32 @@ public interface PostRepository extends JpaRepository<Post, Long>, PostRepositor
                     COALESCE(SUM(CASE
                         WHEN p.createdAt >= :yesterdayStart AND p.createdAt < :todayStart
                         THEN 1L ELSE 0L
-                    END), 0L) AS postsYesterday
+                    END), 0L) AS postsYesterday,
+                    COALESCE(SUM(CASE
+                        WHEN p.viewCountDate = CAST(:todayStart AS LocalDate)
+                        THEN p.dailyViewCount ELSE 0
+                    END), 0L) AS postViewsToday
                 FROM Post p
                 JOIN p.board b
-                WHERE p.isDeleted = false
-                  AND p.isBlinded = false
-                  AND p.isSecret = false
-                  AND b.isActive = true
-                  AND b.isPublic = true
-                  AND p.userId IN (
-                """ + ContentAuthorVisibility.VISIBLE_AUTHOR_IDS_JPQL + """
-                  )
-                  AND (b.isListed = true OR b.isListed IS NULL)
-                  AND LOWER(b.boardUrl) <> :inquiryBoardUrl
-                """)
+                WHERE
+                """ + PUBLIC_LANDING_POST_CONDITION)
         PublicLandingPostStatsProjection countPublicLandingPostStats(
                 @Param("todayStart") LocalDateTime todayStart,
                 @Param("tomorrowStart") LocalDateTime tomorrowStart,
                 @Param("yesterdayStart") LocalDateTime yesterdayStart,
+                @Param("inquiryBoardUrl") String inquiryBoardUrl);
+
+        @Query("""
+                SELECT COUNT(pl)
+                FROM PostLike pl
+                JOIN pl.post p
+                JOIN p.board b
+                WHERE pl.createdAt >= :todayStart AND pl.createdAt < :tomorrowStart
+                  AND
+                """ + PUBLIC_LANDING_POST_CONDITION)
+        long countPublicLandingPostLikes(
+                @Param("todayStart") LocalDateTime todayStart,
+                @Param("tomorrowStart") LocalDateTime tomorrowStart,
                 @Param("inquiryBoardUrl") String inquiryBoardUrl);
 
         @EntityGraph(attributePaths = {"board", "category"})
@@ -455,11 +479,17 @@ public interface PostRepository extends JpaRepository<Post, Long>, PostRepositor
         @Modifying(flushAutomatically = true)
         @Query("""
                 UPDATE Post p
-                SET p.viewCount = p.viewCount + 1
+                SET p.viewCount = p.viewCount + 1,
+                    p.dailyViewCount = CASE
+                        WHEN p.viewCountDate = :viewDate THEN p.dailyViewCount + 1
+                        WHEN p.viewCountDate > :viewDate THEN p.dailyViewCount
+                        ELSE 1
+                    END,
+                    p.viewCountDate = CASE WHEN p.viewCountDate > :viewDate THEN p.viewCountDate ELSE :viewDate END
                 WHERE p.postId = :postId
                   AND p.isDeleted = false
                 """)
-        int incrementViewCount(@Param("postId") Long postId);
+        int incrementViewCount(@Param("postId") Long postId, @Param("viewDate") LocalDate viewDate);
 
         @Query("SELECT p.viewCount FROM Post p WHERE p.postId = :postId AND p.isDeleted = false")
         Integer findViewCountByPostId(@Param("postId") Long postId);

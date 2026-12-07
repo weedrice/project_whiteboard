@@ -98,7 +98,10 @@ class HomeLandingServiceTest {
         when(postListReadService.getPublicLandingLatestFeedPosts(any(), eq(1L))).thenReturn(latestPosts);
         when(boardService.getTopBoardsByUserId(1L, 7)).thenReturn(boards);
         when(postRepository.countPublicLandingPostStats(any(), any(), any(), eq(BoardPolicyConstants.INQUIRY_BOARD_URL)))
-                .thenReturn(postStats(8421L, 12L, 10L));
+                .thenReturn(postStats(8421L, 12L, 10L, 61L));
+        when(postRepository.countPublicLandingPostLikes(
+                LocalDateTime.of(2026, 4, 29, 0, 0), LocalDateTime.of(2026, 4, 30, 0, 0),
+                BoardPolicyConstants.INQUIRY_BOARD_URL)).thenReturn(8L);
         when(boardRepository.countPublicLandingVisibleBoards(BoardPolicyConstants.INQUIRY_BOARD_URL)).thenReturn(11L);
         when(userRepository.countPublicLandingUserStats(any()))
                 .thenReturn(userStats(47L, 1247L));
@@ -125,6 +128,8 @@ class HomeLandingServiceTest {
         assertThat(response.getStats().getActiveBoardCount()).isEqualTo(11L);
         assertThat(response.getStats().getNewMembersLast24Hours()).isEqualTo(47L);
         assertThat(response.getStats().getCommentsToday()).isEqualTo(1824L);
+        assertThat(response.getStats().getPostViewsToday()).isEqualTo(61L);
+        assertThat(response.getStats().getPostLikesToday()).isEqualTo(8L);
         verify(boardService).getTopBoardsByUserId(1L, 7);
         verify(postListReadService).getPublicLandingLatestFeedPosts(any(), eq(1L));
     }
@@ -136,7 +141,7 @@ class HomeLandingServiceTest {
         when(postListReadService.getPublicLandingLatestFeedPosts(any(), isNull())).thenReturn(null);
         when(boardService.getTopBoardsByUserId(isNull(), eq(7))).thenReturn(null);
         when(postRepository.countPublicLandingPostStats(any(), any(), any(), eq(BoardPolicyConstants.INQUIRY_BOARD_URL)))
-                .thenReturn(postStats(0L, 0L, 0L));
+                .thenReturn(postStats(0L, 0L, 0L, 0L));
         when(boardRepository.countPublicLandingVisibleBoards(BoardPolicyConstants.INQUIRY_BOARD_URL)).thenReturn(0L);
         when(userRepository.countPublicLandingUserStats(any())).thenReturn(userStats(0L, 0L));
         when(commentRepository.countPublicLandingVisibleCommentsCreatedAtGreaterThanEqualAndCreatedAtLessThan(
@@ -202,7 +207,7 @@ class HomeLandingServiceTest {
         when(postListReadService.getPublicLandingLatestFeedPosts(any(), isNull())).thenReturn(List.of());
         when(boardService.getTopBoardsByUserId(isNull(), eq(7))).thenReturn(List.of());
         when(postRepository.countPublicLandingPostStats(any(), any(), any(), eq(BoardPolicyConstants.INQUIRY_BOARD_URL)))
-                .thenReturn(postStats(8421L, 12L, 10L));
+                .thenReturn(postStats(8421L, 12L, 10L, 3L));
         when(boardRepository.countPublicLandingVisibleBoards(BoardPolicyConstants.INQUIRY_BOARD_URL)).thenReturn(11L);
         when(userRepository.countPublicLandingUserStats(any())).thenReturn(userStats(47L, 1247L));
         when(commentRepository.countPublicLandingVisibleCommentsCreatedAtGreaterThanEqualAndCreatedAtLessThan(
@@ -239,7 +244,8 @@ class HomeLandingServiceTest {
         when(mutableClock.getZone()).thenReturn(DateTimeUtils.KST_ZONE_ID);
         when(mutableClock.instant()).thenAnswer(call -> instant.get());
         when(postRepository.countPublicLandingPostStats(any(), any(), any(), any()))
-                .thenReturn(postStats(10, 4, 3), postStats(11, 1, 4));
+                .thenReturn(postStats(10, 4, 3, 30), postStats(11, 1, 4, 0));
+        when(postRepository.countPublicLandingPostLikes(any(), any(), any())).thenReturn(6L, 0L);
         when(userRepository.countPublicLandingUserStats(any())).thenReturn(userStats(0, 0));
         when(postListReadService.getTrendingFeedPosts(any(), eq(1L), eq("7d")))
                 .thenReturn(List.of(post(41L, "viewer one")));
@@ -257,6 +263,8 @@ class HomeLandingServiceTest {
             assertThat(second.getCuratedPosts()).extracting(FeedPostSummary::getPostId).containsExactly(52L);
             assertThat(first.getStats()).isSameAs(guest.getStats());
             assertThat(second.getStats()).isSameAs(first.getStats());
+            assertThat(guest.getStats().getPostViewsToday()).isEqualTo(30);
+            assertThat(guest.getStats().getPostLikesToday()).isEqualTo(6);
             verify(postRepository).countPublicLandingPostStats(any(), any(), any(), any());
             verify(userRepository).countPublicLandingUserStats(any());
             verify(boardRepository).countPublicLandingVisibleBoards(any());
@@ -266,6 +274,8 @@ class HomeLandingServiceTest {
             instant.set(Instant.parse("2026-05-04T15:00:00Z"));
             var nextDay = landing.getLanding(null, "24h");
             assertThat(nextDay.getStats().getPostsToday()).isEqualTo(1);
+            assertThat(nextDay.getStats().getPostViewsToday()).isZero();
+            assertThat(nextDay.getStats().getPostLikesToday()).isZero();
             assertThat(landing.getLanding(1L, "24h").getStats()).isSameAs(nextDay.getStats());
             verify(postListReadService, times(2)).getTrendingFeedPosts(any(), isNull(), eq("24h"));
             verify(postRepository, times(2)).countPublicLandingPostStats(any(), any(), any(), any());
@@ -279,7 +289,7 @@ class HomeLandingServiceTest {
         when(mutableClock.getZone()).thenReturn(DateTimeUtils.KST_ZONE_ID);
         when(mutableClock.instant()).thenAnswer(call -> instant.get());
         when(postRepository.countPublicLandingPostStats(any(), any(), any(), any()))
-                .thenReturn(postStats(10, 4, 3), postStats(11, 5, 3));
+                .thenReturn(postStats(10, 4, 3, 0), postStats(11, 5, 3, 0));
         when(userRepository.countPublicLandingUserStats(any())).thenReturn(userStats(0, 0));
         try (var context = cacheContext(mutableClock, true)) {
             var landing = context.getBean(HomeLandingService.class);
@@ -295,7 +305,7 @@ class HomeLandingServiceTest {
     @Test
     void disabledOptimizationReadsFreshStatsForEveryGuestAndMemberRequest() {
         when(postRepository.countPublicLandingPostStats(any(), any(), any(), any()))
-                .thenReturn(postStats(10, 4, 3), postStats(11, 5, 3), postStats(12, 6, 3));
+                .thenReturn(postStats(10, 4, 3, 0), postStats(11, 5, 3, 0), postStats(12, 6, 3, 0));
         when(userRepository.countPublicLandingUserStats(any())).thenReturn(userStats(0, 0));
         try (var context = cacheContext(clock, false)) {
             var landing = context.getBean(HomeLandingService.class);
@@ -321,7 +331,8 @@ class HomeLandingServiceTest {
     private PostRepository.PublicLandingPostStatsProjection postStats(
             long totalPosts,
             long postsToday,
-            long postsYesterday) {
+            long postsYesterday,
+            long postViewsToday) {
         return new PostRepository.PublicLandingPostStatsProjection() {
             @Override
             public Long getTotalPosts() {
@@ -336,6 +347,11 @@ class HomeLandingServiceTest {
             @Override
             public Long getPostsYesterday() {
                 return postsYesterday;
+            }
+
+            @Override
+            public Long getPostViewsToday() {
+                return postViewsToday;
             }
         };
     }

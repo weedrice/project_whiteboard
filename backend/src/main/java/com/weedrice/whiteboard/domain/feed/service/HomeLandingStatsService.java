@@ -29,10 +29,11 @@ class HomeLandingStatsService {
             condition = "@cacheFeatureProperties.isReadOptimizationEnabled()", sync = true)
     public HomeLandingResponse.Stats getStats(LocalDateTime observedAt) {
         LocalDateTime todayStart = observedAt.toLocalDate().atStartOfDay();
+        LocalDateTime tomorrowStart = todayStart.plusDays(1);
 
         PostRepository.PublicLandingPostStatsProjection postStats = postRepository.countPublicLandingPostStats(
                 todayStart,
-                todayStart.plusDays(1),
+                tomorrowStart,
                 todayStart.minusDays(1),
                 BoardPolicyConstants.INQUIRY_BOARD_URL);
         long activeBoardCount = boardRepository.countPublicLandingVisibleBoards(BoardPolicyConstants.INQUIRY_BOARD_URL);
@@ -40,8 +41,10 @@ class HomeLandingStatsService {
                 userRepository.countPublicLandingUserStats(observedAt.minusHours(24));
         long commentsToday = commentRepository.countPublicLandingVisibleCommentsCreatedAtGreaterThanEqualAndCreatedAtLessThan(
                 todayStart,
-                todayStart.plusDays(1),
+                tomorrowStart,
                 BoardPolicyConstants.INQUIRY_BOARD_URL);
+        long postLikesToday = postRepository.countPublicLandingPostLikes(
+                todayStart, tomorrowStart, BoardPolicyConstants.INQUIRY_BOARD_URL);
         long totalPosts = countOrZero(postStats.getTotalPosts());
         long postsToday = countOrZero(postStats.getPostsToday());
         long postsYesterday = countOrZero(postStats.getPostsYesterday());
@@ -58,6 +61,8 @@ class HomeLandingStatsService {
                 .activeBoardCount(activeBoardCount)
                 .newMembersLast24Hours(newMembersLast24Hours)
                 .commentsToday(commentsToday)
+                .postViewsToday(countOrZero(postStats.getPostViewsToday()))
+                .postLikesToday(postLikesToday)
                 .build();
     }
 

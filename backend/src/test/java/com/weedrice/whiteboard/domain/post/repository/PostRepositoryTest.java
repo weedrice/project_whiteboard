@@ -28,6 +28,7 @@ import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.Lock;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.Arrays;
 import java.util.Collections;
@@ -503,6 +504,12 @@ class PostRepositoryTest {
         updateCreatedAt(privateToday, todayStart.plusHours(4));
         updateCreatedAt(inactiveToday, todayStart.plusHours(5));
         updateCreatedAt(inquiryToday, todayStart.plusHours(6));
+        postRepository.incrementViewCount(visibleToday.getPostId(), todayStart.toLocalDate());
+        postRepository.incrementViewCount(visibleOld.getPostId(), todayStart.toLocalDate());
+        postRepository.incrementViewCount(visibleOld.getPostId(), todayStart.toLocalDate());
+        postRepository.incrementViewCount(visibleYesterday.getPostId(), yesterdayStart.toLocalDate());
+        postRepository.incrementViewCount(secretToday.getPostId(), todayStart.toLocalDate());
+        postRepository.incrementViewCount(privateToday.getPostId(), todayStart.toLocalDate());
         entityManager.flush();
         entityManager.clear();
 
@@ -515,6 +522,44 @@ class PostRepositoryTest {
         assertThat(stats.getTotalPosts()).isEqualTo(5L);
         assertThat(stats.getPostsToday()).isEqualTo(1L);
         assertThat(stats.getPostsYesterday()).isEqualTo(1L);
+        assertThat(stats.getPostViewsToday()).isEqualTo(3L);
+    }
+
+    @Test
+    void countsTodaysLikesOnPublicPostsRegardlessOfPublicationDate() {
+        LocalDateTime todayStart = LocalDateTime.of(2026, 5, 4, 0, 0);
+        LocalDateTime tomorrowStart = todayStart.plusDays(1);
+        Post olderPost = entityManager.persist(landingPost("Older public post", board, false, false));
+        Post secretPost = entityManager.persist(landingPost("Secret post", board, true, false));
+        Board privateBoard = persistBoard("Private likes board", "private-likes", false);
+        Post privatePost = entityManager.persist(landingPost("Private post", privateBoard, false, false));
+        Post endPost = entityManager.persist(landingPost("At end", board, false, false));
+        entityManager.flush();
+        updateCreatedAt(olderPost, todayStart.minusMonths(1));
+        insertLikeAt(olderPost, todayStart);
+        insertLikeAt(post, todayStart.minusSeconds(1));
+        insertLikeAt(secretPost, todayStart.plusHours(1));
+        insertLikeAt(privatePost, todayStart.plusHours(1));
+        insertLikeAt(endPost, tomorrowStart);
+
+        assertThat(postRepository.countPublicLandingPostLikes(todayStart, tomorrowStart,
+                BoardPolicyConstants.INQUIRY_BOARD_URL)).isOne();
+        entityManager.getEntityManager().createQuery("DELETE FROM PostLike pl WHERE pl.post = :post")
+                .setParameter("post", olderPost)
+                .executeUpdate();
+        assertThat(postRepository.countPublicLandingPostLikes(todayStart, tomorrowStart,
+                BoardPolicyConstants.INQUIRY_BOARD_URL)).isZero();
+    }
+
+    private void insertLikeAt(Post targetPost, LocalDateTime createdAt) {
+        entityManager.getEntityManager().createNativeQuery("""
+                        INSERT INTO post_likes (user_id, post_id, created_at, modified_at)
+                        VALUES (:userId, :postId, :createdAt, :createdAt)
+                        """)
+                .setParameter("userId", user.getUserId())
+                .setParameter("postId", targetPost.getPostId())
+                .setParameter("createdAt", createdAt)
+                .executeUpdate();
     }
 
     @Test
@@ -678,11 +723,12 @@ class PostRepositoryTest {
     @DisplayName("조회수 원자 증가")
     void incrementViewCount_success() {
         Long postId = post.getPostId();
+        LocalDate today = LocalDate.of(2026, 12, 7);
         entityManager.flush();
         entityManager.clear();
         LocalDateTime modifiedAt = postRepository.findById(postId).orElseThrow().getModifiedAt();
 
-        int updated = postRepository.incrementViewCount(postId);
+        int updated = postRepository.incrementViewCount(postId, today);
         entityManager.flush();
         entityManager.clear();
 
@@ -690,12 +736,34 @@ class PostRepositoryTest {
 
         assertThat(updated).isEqualTo(1);
         assertThat(updatedPost.getViewCount()).isEqualTo(1);
+        assertThat(updatedPost.getViewCountDate()).isEqualTo(today);
+        assertThat(updatedPost.getDailyViewCount()).isEqualTo(1);
         assertThat(updatedPost.getModifiedAt()).isEqualTo(modifiedAt);
+    }
+
+    @Test
+    void incrementViewCount_rotatesTheDayAndPreservesNewDayWhenAnOlderViewFinishesLater() {
+        LocalDate today = LocalDate.of(2026, 12, 7);
+        LocalDate yesterday = today.minusDays(1);
+        Long postId = post.getPostId();
+        postRepository.incrementViewCount(postId, yesterday);
+        postRepository.incrementViewCount(postId, today);
+        postRepository.incrementViewCount(postId, today);
+        postRepository.incrementViewCount(postId, yesterday);
+
+        post.updatePost(category, "Edited after views", "Edited body", false, false, false);
+        entityManager.flush();
+        entityManager.clear();
+        Post updated = postRepository.findById(postId).orElseThrow();
+        assertThat(updated.getViewCount()).isEqualTo(4);
+        assertThat(updated.getViewCountDate()).isEqualTo(today);
+        assertThat(updated.getDailyViewCount()).isEqualTo(2);
     }
 
     @Test
     @DisplayName("조회수 증가는 삭제되지 않은 게시글만 갱신한다")
     void incrementViewCount_updatesOnlyActivePost() {
+        LocalDate today = LocalDate.of(2026, 12, 7);
         Long activePostId = post.getPostId();
         Post deletedPost = persistPost("Deleted View Count Post");
         deletedPost.deletePost();
@@ -703,8 +771,8 @@ class PostRepositoryTest {
         entityManager.flush();
         entityManager.clear();
 
-        assertThat(postRepository.incrementViewCount(activePostId)).isEqualTo(1);
-        assertThat(postRepository.incrementViewCount(deletedPostId)).isZero();
+        assertThat(postRepository.incrementViewCount(activePostId, today)).isEqualTo(1);
+        assertThat(postRepository.incrementViewCount(deletedPostId, today)).isZero();
         entityManager.flush();
         entityManager.clear();
 

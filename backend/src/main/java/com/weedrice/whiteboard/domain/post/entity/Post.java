@@ -11,13 +11,16 @@ import lombok.AccessLevel;
 import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
+import org.hibernate.annotations.DynamicUpdate;
 
 import jakarta.persistence.*;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 @Entity
+@DynamicUpdate
 @Table(name = "posts", indexes = {
         @Index(name = "idx_posts_board_created", columnList = "board_id, is_deleted, is_secret, created_at"),
         @Index(name = "idx_posts_board_notice", columnList = "board_id, is_notice, is_secret, created_at"),
@@ -55,6 +58,12 @@ public class Post extends BaseTimeEntity implements PostIdRef {
 
     @Column(name = "view_count", nullable = false)
     private Integer viewCount;
+
+    @Column(name = "view_count_date", updatable = false)
+    private LocalDate viewCountDate;
+
+    @Column(name = "daily_view_count", nullable = false, updatable = false)
+    private int dailyViewCount;
 
     @Column(name = "like_count", nullable = false)
     private Integer likeCount;
