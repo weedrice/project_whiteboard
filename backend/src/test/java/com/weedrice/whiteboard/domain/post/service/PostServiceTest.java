@@ -243,7 +243,7 @@ class PostServiceTest {
                 mock(PostDraftCleanupBatchService.class),
                 new io.micrometer.core.instrument.simple.SimpleMeterRegistry()));
         viewHistoryCommandService = new ViewHistoryCommandService(viewHistoryRepository);
-        PostViewCountWriter postViewCountWriter = new PostViewCountWriter(postRepository);
+        PostViewCountWriter postViewCountWriter = new PostViewCountWriter(postRepository, Clock.systemUTC());
         PostReactionService postReactionService = new PostReactionService(
                 postRepository,
                 postLikeRepository,
@@ -1017,13 +1017,13 @@ class PostServiceTest {
         when(postRepository.findByIdWithRelations(1L)).thenReturn(Optional.of(post));
         when(userBlockService.getBlockedUserIdsEitherDirectionForExistingUser(1L)).thenReturn(Collections.emptyList());
         when(userRepository.findById(1L)).thenReturn(Optional.of(user));
-        when(postRepository.incrementViewCount(1L)).thenReturn(1);
+        when(postRepository.incrementViewCount(eq(1L), any())).thenReturn(1);
         when(viewHistoryRepository.insertIgnore(1L, 1L)).thenReturn(1);
 
         Post result = postService.getPostById(1L, 1L);
 
         assertThat(result).isEqualTo(post);
-        verify(postRepository).incrementViewCount(1L);
+        verify(postRepository).incrementViewCount(eq(1L), any());
         verify(entityManager).refresh(post);
         verify(viewHistoryRepository).insertIgnore(1L, 1L);
         verify(viewHistoryRepository, never()).touchModifiedAt(1L, 1L);
@@ -1035,7 +1035,7 @@ class PostServiceTest {
         when(postRepository.findByIdWithRelations(1L)).thenReturn(Optional.of(post));
         when(userBlockService.getBlockedUserIdsEitherDirectionForExistingUser(1L)).thenReturn(Collections.emptyList());
         when(userRepository.findById(1L)).thenReturn(Optional.of(user));
-        when(postRepository.incrementViewCount(1L)).thenReturn(1);
+        when(postRepository.incrementViewCount(eq(1L), any())).thenReturn(1);
         when(viewHistoryRepository.insertIgnore(1L, 1L)).thenReturn(0);
         when(viewHistoryRepository.touchModifiedAt(1L, 1L)).thenReturn(1);
 
@@ -3681,7 +3681,7 @@ class PostServiceTest {
         lenient().when(postRepository.countPostsBeforeInBoardDefaultOrder(
                 eq(1L), nullable(LocalDateTime.class), eq(1L), eq(Collections.emptyList()), anyBoolean(), eq(1L)))
                 .thenReturn(45L);
-        lenient().when(postRepository.incrementViewCount(1L)).thenReturn(1);
+        lenient().when(postRepository.incrementViewCount(eq(1L), any())).thenReturn(1);
         lenient().when(postRepository.findViewCountByPostId(1L)).thenReturn(1);
         lenient().when(postVersionRepository.countByPostIdAndVersionType(1L, "MODIFY")).thenReturn(2L);
 
@@ -3772,7 +3772,7 @@ class PostServiceTest {
         when(postRepository.countPostsBeforeInBoardDefaultOrder(
                 eq(1L), nullable(LocalDateTime.class), eq(1L), eq(Collections.emptyList()), anyBoolean(), eq(1L)))
                 .thenReturn(0L);
-        when(postRepository.incrementViewCount(1L)).thenReturn(1);
+        when(postRepository.incrementViewCount(eq(1L), any())).thenReturn(1);
         when(postRepository.findViewCountByPostId(1L)).thenReturn(1);
 
         PostResponse response = postService.getPostResponse(1L, 1L);
@@ -3790,7 +3790,7 @@ class PostServiceTest {
                 .thenReturn(Collections.emptyList());
         when(userRepository.findById(1L)).thenReturn(Optional.of(user));
         when(viewHistoryRepository.findByUserIdAndPost(user.getUserId(), post)).thenReturn(Optional.empty());
-        when(postRepository.incrementViewCount(1L)).thenReturn(0);
+        when(postRepository.incrementViewCount(eq(1L), any())).thenReturn(0);
 
         assertThatThrownBy(() -> postService.getPostResponse(1L, 1L))
                 .isInstanceOf(BusinessException.class)
@@ -3950,7 +3950,7 @@ class PostServiceTest {
 
         postService.getPostResponse(1L, 1L, false);
 
-        verify(postRepository, never()).incrementViewCount(anyLong());
+        verify(postRepository, never()).incrementViewCount(anyLong(), any());
         verify(postRepository, never()).findViewCountByPostId(anyLong());
         verify(viewHistoryRepository, never()).insertIgnore(anyLong(), anyLong());
         assertThat(post.getViewCount()).isEqualTo(0);
@@ -4016,18 +4016,18 @@ class PostServiceTest {
     @DisplayName("조회수 증가")
     void incrementViewCount_success() {
         when(postRepository.findByIdWithRelations(1L)).thenReturn(Optional.of(post));
-        when(postRepository.incrementViewCount(1L)).thenReturn(1);
+        when(postRepository.incrementViewCount(eq(1L), any())).thenReturn(1);
 
         postService.incrementViewCount(1L);
 
-        verify(postRepository).incrementViewCount(1L);
+        verify(postRepository).incrementViewCount(eq(1L), any());
     }
 
     @Test
     @DisplayName("조회수 증가는 카운터 갱신 실패 시 POST_NOT_FOUND를 반환한다")
     void incrementViewCount_updateCountZero_throwsPostNotFound() {
         when(postRepository.findByIdWithRelations(1L)).thenReturn(Optional.of(post));
-        when(postRepository.incrementViewCount(1L)).thenReturn(0);
+        when(postRepository.incrementViewCount(eq(1L), any())).thenReturn(0);
 
         assertThatThrownBy(() -> postService.incrementViewCount(1L))
                 .isInstanceOf(BusinessException.class)
@@ -4889,7 +4889,7 @@ class PostServiceTest {
         when(postRepository.findByIdWithRelations(1L)).thenReturn(Optional.of(post));
         when(userBlockService.getBlockedUserIdsEitherDirectionForExistingUser(1L)).thenReturn(Collections.emptyList());
         when(userRepository.findById(1L)).thenReturn(Optional.of(user));
-        when(postRepository.incrementViewCount(1L)).thenReturn(1);
+        when(postRepository.incrementViewCount(eq(1L), any())).thenReturn(1);
         when(viewHistoryRepository.insertIgnore(1L, 1L)).thenReturn(1);
 
         Post result = postService.getPostById(1L, 1L);
@@ -4911,7 +4911,7 @@ class PostServiceTest {
         when(userRepository.findById(2L)).thenReturn(Optional.of(otherUser));
         when(adminRepository.findActiveBoardIdsByUserIdAndBoardIds(otherUser.getUserId(), List.of(1L)))
                 .thenReturn(List.of(1L));
-        when(postRepository.incrementViewCount(1L)).thenReturn(1);
+        when(postRepository.incrementViewCount(eq(1L), any())).thenReturn(1);
         when(viewHistoryRepository.insertIgnore(2L, 1L)).thenReturn(1);
 
         Post result = postService.getPostById(1L, 2L);
@@ -4927,7 +4927,7 @@ class PostServiceTest {
         when(postRepository.findByIdWithRelations(1L)).thenReturn(Optional.of(post));
         when(userBlockService.getBlockedUserIdsEitherDirectionForExistingUser(1L)).thenReturn(Collections.emptyList());
         when(userRepository.findById(1L)).thenReturn(Optional.of(user));
-        when(postRepository.incrementViewCount(1L)).thenReturn(1);
+        when(postRepository.incrementViewCount(eq(1L), any())).thenReturn(1);
         when(viewHistoryRepository.insertIgnore(1L, 1L)).thenReturn(1);
 
         Post result = postService.getPostById(1L, 1L);
@@ -5106,11 +5106,11 @@ class PostServiceTest {
     @DisplayName("조회수 적립 - 공개글은 익명 사용자도 허용")
     void incrementViewCount_anonymousVisiblePost_success() {
         when(postRepository.findByIdWithRelations(1L)).thenReturn(Optional.of(post));
-        when(postRepository.incrementViewCount(1L)).thenReturn(1);
+        when(postRepository.incrementViewCount(eq(1L), any())).thenReturn(1);
 
         postService.incrementViewCount(1L, null);
 
-        verify(postRepository).incrementViewCount(1L);
+        verify(postRepository).incrementViewCount(eq(1L), any());
     }
 
     @Test
@@ -5124,7 +5124,7 @@ class PostServiceTest {
         assertThatThrownBy(() -> postService.incrementViewCount(1L, 1L))
                 .isInstanceOf(BusinessException.class)
                 .hasFieldOrPropertyWithValue("errorCode", ErrorCode.POST_NOT_FOUND);
-        verify(postRepository, never()).incrementViewCount(anyLong());
+        verify(postRepository, never()).incrementViewCount(anyLong(), any());
     }
 
     @Test

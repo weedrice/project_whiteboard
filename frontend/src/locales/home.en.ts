@@ -46,6 +46,9 @@ export const homeEn: HomeMessages = {
       newMembersMeta: 'Last 24 hours',
       comments: 'Comments',
       commentsMeta: "Today's conversation",
+      postViewsToday: 'Post views today',
+      postLikesToday: 'Likes today',
+      publicPostsMeta: 'On public posts',
     },
   },
   views: {

@@ -243,6 +243,8 @@ export interface HomeLandingStats {
     activeBoardCount: number
     newMembersLast24Hours: number
     commentsToday: number
+    postViewsToday?: number
+    postLikesToday?: number
 }
 
 export interface PostSeriesNavigation {

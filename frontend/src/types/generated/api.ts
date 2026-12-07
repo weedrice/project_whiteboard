@@ -6142,6 +6142,10 @@ export interface components {
             /** Format: int64 */
             postCount?: number;
             /** Format: int64 */
+            postLikesToday?: number;
+            /** Format: int64 */
+            postViewsToday?: number;
+            /** Format: int64 */
             postsToday?: number;
             /** Format: int32 */
             postsTodayDeltaPercent?: number;

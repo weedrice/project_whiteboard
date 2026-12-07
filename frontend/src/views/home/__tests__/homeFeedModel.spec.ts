@@ -73,9 +73,11 @@ describe('homeFeedModel', () => {
       activeBoardCount: 3,
       newMembersLast24Hours: 2,
       commentsToday: 7,
+      postViewsToday: 1256,
+      postLikesToday: 16,
     }
 
-    const cards = createHomeStatsCards(stats, {
+    const labels = {
       postsToday: 'Posts',
       postsTodayDeltaVsYesterday: '{value} vs yesterday',
       noComparisonData: 'No comparison',
@@ -85,14 +87,22 @@ describe('homeFeedModel', () => {
       newMembersMeta: 'new',
       comments: 'Comments',
       commentsMeta: 'today',
-    }, (value) => String(value))
+      postViewsToday: 'Post views today',
+      postLikesToday: 'Likes today',
+      publicPostsMeta: 'On public posts',
+    }
 
-    expect(cards).toEqual([
+    expect(createHomeStatsCards(stats, labels, String)).toEqual([
       { label: 'Posts', value: '12', meta: '+5% vs yesterday' },
       { label: 'Boards', value: '3', meta: 'active' },
       { label: 'Members', value: '+2', meta: 'new' },
       { label: 'Comments', value: '7', meta: 'today' },
+      { label: 'Post views today', value: '1256', meta: 'On public posts' },
+      { label: 'Likes today', value: '16', meta: 'On public posts' },
     ])
+    const partialStats = { ...stats, postViewsToday: undefined, postLikesToday: 0 }
+    expect(createHomeStatsCards(partialStats, labels, String).slice(-2).map(card => card.value))
+      .toEqual(['—', '0'])
     expect(formatHomePostsTodayDelta(null, {
       postsTodayDeltaVsYesterday: '{value} vs yesterday',
       noComparisonData: 'No comparison',

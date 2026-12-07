@@ -212,7 +212,8 @@ export async function installMockApi(
       return json(route, apiResponse({
         curatedPosts: [], latestPosts: [], boards: [],
         stats: { boardCount: 1, postCount: 1, liveCount: 0, onlineCount: 1, postsToday: 1,
-          postsTodayDeltaPercent: 0, activeBoardCount: 1, newMembersLast24Hours: 0, commentsToday: 0 },
+          postsTodayDeltaPercent: 0, activeBoardCount: 1, newMembersLast24Hours: 0, commentsToday: 0,
+          postViewsToday: 12, postLikesToday: 3 },
       }))
     }
     if (path === '/configs/public') return json(route, apiResponse([]))

@@ -113,6 +113,9 @@ const siteStatsCards = computed(() => createHomeStatsCards(stats.value, {
   newMembersMeta: t('home.landing.statsCards.newMembersMeta'),
   comments: t('home.landing.statsCards.comments'),
   commentsMeta: t('home.landing.statsCards.commentsMeta'),
+  postViewsToday: t('home.landing.statsCards.postViewsToday'),
+  postLikesToday: t('home.landing.statsCards.postLikesToday'),
+  publicPostsMeta: t('home.landing.statsCards.publicPostsMeta'),
 }, formatNumber))
 
 const trendingPeriods = computed<{ value: HomeLandingPeriod; label: string }[]>(() => createHomeTrendingPeriods({
@@ -222,10 +225,10 @@ useHead({
             <HomeAttendancePanel ref="attendancePanelRef" />
             <div class="flex items-center gap-2">
               <TrendingUpIcon class="h-4 w-4 text-[var(--nv-accent)]" />
-              <p class="nv-home-section-kicker">{{ $t('home.landing.siteStats') }}</p>
+              <p id="home-site-stats-label" class="nv-home-section-kicker">{{ $t('home.landing.siteStats') }}</p>
             </div>
             <div class="overflow-hidden rounded-[16px] border border-[var(--nv-line)] bg-[var(--nv-line)] shadow-[var(--nv-shadow-soft)]">
-              <div class="grid grid-cols-2 gap-px">
+              <div role="group" aria-labelledby="home-site-stats-label" class="grid grid-cols-2 gap-px">
               <article
                 v-for="card in siteStatsCards"
                 :key="card.label"

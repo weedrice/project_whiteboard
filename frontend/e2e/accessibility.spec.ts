@@ -51,6 +51,12 @@ test('login and home have no serious or critical axe violations', async ({ page 
   await page.goto('/login')
   await expectNoSeriousAccessibilityViolations(page)
   await page.goto('/')
+  const stats = page.getByRole('group', { name: '사이트 통계' }).getByRole('article')
+  await expect(stats).toHaveCount(6)
+  await expect(stats).toContainText([
+    /오늘 게시글\s*1/, /활성 스페이스\s*1/, /신규 회원\s*0/, /댓글\s*0/,
+    /오늘 게시글 조회수\s*12/, /오늘 받은 좋아요\s*3/,
+  ])
   await expectNoSeriousAccessibilityViolations(page)
 })
 

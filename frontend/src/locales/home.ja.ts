@@ -47,6 +47,9 @@ export const homeJa: HomeMessages = {
       newMembersMeta: '過去24時間',
       comments: 'コメント',
       commentsMeta: '今日の会話',
+      postViewsToday: '今日の投稿閲覧数',
+      postLikesToday: '今日のいいね数',
+      publicPostsMeta: '公開投稿が対象',
     },
   },
   views: {

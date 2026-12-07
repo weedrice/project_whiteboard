@@ -18,6 +18,9 @@ export type HomeStatsCardLabels = {
   newMembersMeta: string
   comments: string
   commentsMeta: string
+  postViewsToday: string
+  postLikesToday: string
+  publicPostsMeta: string
 }
 
 export type HomeTrendingPeriodLabels = {
@@ -93,6 +96,16 @@ export function createHomeStatsCards(
       label: labels.comments,
       value: formatNumber(stats.commentsToday),
       meta: labels.commentsMeta,
+    },
+    {
+      label: labels.postViewsToday,
+      value: stats.postViewsToday == null ? '—' : formatNumber(stats.postViewsToday),
+      meta: labels.publicPostsMeta,
+    },
+    {
+      label: labels.postLikesToday,
+      value: stats.postLikesToday == null ? '—' : formatNumber(stats.postLikesToday),
+      meta: labels.publicPostsMeta,
     },
   ]
 }

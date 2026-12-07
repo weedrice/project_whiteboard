@@ -28,5 +28,7 @@ public class HomeLandingResponse {
         private long activeBoardCount;
         private long newMembersLast24Hours;
         private long commentsToday;
+        private long postViewsToday;
+        private long postLikesToday;
     }
 }

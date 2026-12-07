@@ -4,9 +4,9 @@
 
 | 항목 | 내용 |
 | --- | --- |
-| 기준일 | 2026-11-20 |
+| 기준일 | 2026-12-07 |
 | 기준 소스 | `backend/src/main/resources/db/migration` |
-| 마이그레이션 범위 | `V1__baseline_schema.sql` - `V105__add_view_history_sessions.sql` |
+| 마이그레이션 범위 | `V1__baseline_schema.sql` - `V109__index_post_likes_by_created_at.sql` |
 | 현재 테이블 수 | 90개 |
 | DB | PostgreSQL |
 
@@ -51,7 +51,7 @@
 | `board_categories` | 스페이스 카테고리, 최소 작성 권한, 정렬 |
 | `board_subscriptions` | 사용자별 스페이스 구독과 정렬 |
 | `board_visits` | 사용자별 스페이스 방문 시각과 방문 이력 |
-| `posts` | 게시글 본문, 상태, 카운터, 작성자/Agent |
+| `posts` | 게시글 본문, 상태, 누적 조회수와 마지막 집계일(`view_count_date`)의 조회수(`daily_view_count`), 작성자/Agent |
 | `post_likes` | 게시글 좋아요 |
 | `scraps` | 게시글 스크랩 |
 | `scrap_folders` | 사용자별 스크랩 폴더 |
@@ -182,6 +182,7 @@
 - `user_feeds`는 `target_user_id`, `feed_type`, `content_type`, `content_id`, `source_criteria`, `criteria_id` 조합 unique로 logical duplicate를 방지한다.
 - `reports`는 pending 상태의 동일 reporter/target 중복을 `V15` unique index로 방지한다.
 - `verification_codes`는 목적/생성일 조회와 ticket lookup 인덱스를 가진다.
+- `idx_post_likes_created_at_post_id`는 `post_likes (created_at, post_id)`에서 오늘 받은 좋아요를 찾고 해당 게시글의 공개 여부를 확인하는 데 사용한다.
 - `message_queue`는 processing lease 회수와 send attempt 조회 인덱스를 가진다.
 - `feed_generation_jobs`는 post당 job unique 제약과 status/processing 조회 인덱스를 가진다.
 - `idx_notification_delivery_jobs_keyword_post_receiver`는 `notification_type = 'KEYWORD' AND source_type = 'POST'`인 알림 전달 작업의 `(source_id, receiver_user_id)` 부분 인덱스다. V101에서 온라인 생성하며, fan-out 페이지별 기존 이벤트 조회를 지원한다. 완료·실패 상태도 중복 방지 대상이므로 상태 조건으로 제한하지 않는다. 매칭 결과의 `created_at, job_id` 정렬은 조회에서 유지한다.
@@ -287,6 +288,8 @@
 | `V103` | 작성자 복구용 재색인 작업 테이블 및 실행 대기 인덱스 추가(expand) |
 | `V104` | 포인트 적립 중복 확인과 회수액 집계를 위한 회원·대상·유형 인덱스 온라인 추가(expand) |
 | `V105` | 열람 세션별 누적시간 테이블 추가(expand). 기존 이력의 초기 데이터 변환은 필요하지 않다. |
+| `V108` | 게시글별 조회 집계일(DATE, 초기값 NULL)과 해당 일자의 조회수(INTEGER, 기본값 0)를 추가한다(expand). 새 버전에서 인정한 첫 조회부터 집계하며 과거 누적 조회수는 그대로 유지한다. |
+| `V109` | 홈 통계의 일별 게시글 좋아요 집계용 인덱스를 온라인으로 추가한다(expand). |
 
 ## 프로필 공개 설정 (V100)
 
@@ -296,6 +299,7 @@
 
 ## 운영 주의
 
+- V109는 좋아요 등록·취소 중에도 인덱스를 생성할 수 있도록 `CONCURRENTLY`를 사용하며 잠금 대기는 5초로 제한한다. 생성이 중단되면 인덱스 유효성을 확인한 뒤 복구한다. [온라인 인덱스 복구 절차](../docs/ops/database-migration-policy.md)
 - V103은 작성자당 하나의 복구 작업을 저장한다. 기존 재색인 큐의 ID 시퀀스를 공유하므로 관리자 재시도 API가 양쪽 큐에서 작업을 식별할 수 있다. 새 테이블의 인덱스는 상태, 실행 가능 시각, 수정 시각, ID 순이다. 이전 JAR로 롤백하면 작성자 작업은 새 테이블에 남고, 지원 버전 재배포 후 처리가 재개된다.
 - V104의 비고유 인덱스 `idx_point_histories_user_target_type`은 `(user_id, related_type, related_id, type)`으로 특정 대상의 적립·회수 이력을 찾는다. 회원별 시간순 목록은 기존 인덱스를 사용한다. 기존 테이블에 온라인으로 생성하며 5초 잠금 대기 제한과 [온라인 인덱스 복구 절차](../docs/ops/database-migration-policy.md)를 적용한다.
 

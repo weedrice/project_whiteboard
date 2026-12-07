@@ -32,6 +32,8 @@ const state = vi.hoisted(() => {
             activeBoardCount: 0,
             newMembersLast24Hours: 0,
             commentsToday: 0,
+            postViewsToday: 0,
+            postLikesToday: 0,
         }),
         isLoading: mockRef(false),
         isFetching: mockRef(false),
@@ -204,6 +206,8 @@ describe('HomeFeed', () => {
             activeBoardCount: 0,
             newMembersLast24Hours: 0,
             commentsToday: 0,
+            postViewsToday: 0,
+            postLikesToday: 0,
         }
         state.isLoading.value = false
         state.isFetching.value = false
@@ -262,6 +266,8 @@ describe('HomeFeed', () => {
             activeBoardCount: 11,
             newMembersLast24Hours: 47,
             commentsToday: 1824,
+            postViewsToday: 13790,
+            postLikesToday: 2345,
         }
 
         const wrapper = mount(HomeFeed, {
@@ -298,6 +304,8 @@ describe('HomeFeed', () => {
         expect(wrapper.text()).toContain('+18% vs yesterday')
         expect(wrapper.text()).toContain('+47')
         expect(wrapper.text()).toContain('1,824')
+        expect(wrapper.text()).toContain('13,790')
+        expect(wrapper.text()).toContain('2,345')
     })
 
     it('does not use latest activity as the curated hero post', () => {

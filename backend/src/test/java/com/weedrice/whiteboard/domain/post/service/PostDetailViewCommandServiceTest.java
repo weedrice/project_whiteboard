@@ -20,6 +20,10 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.test.util.ReflectionTestUtils;
 
+import java.time.Clock;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.Collections;
 import java.util.Optional;
 
@@ -35,6 +39,9 @@ import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
 class PostDetailViewCommandServiceTest {
+
+    private static final Clock VIEW_CLOCK = Clock.fixed(Instant.parse("2026-12-06T15:00:00Z"), ZoneId.of("Asia/Seoul"));
+    private static final LocalDate VIEW_DATE = LocalDate.of(2026, 12, 7);
 
     @Mock
     private PostRepository postRepository;
@@ -74,7 +81,7 @@ class PostDetailViewCommandServiceTest {
                 viewHistoryRepository,
                 postReadContextResolver,
                 postAccessPolicy);
-        PostViewCountWriter postViewCountWriter = new PostViewCountWriter(postRepository);
+        PostViewCountWriter postViewCountWriter = new PostViewCountWriter(postRepository, VIEW_CLOCK);
         commandService = new PostDetailViewCommandService(
                 postRepository,
                 viewHistoryCommandService,
@@ -102,7 +109,7 @@ class PostDetailViewCommandServiceTest {
         when(userBlockService.getBlockedUserIdsEitherDirectionForExistingUser(1L))
                 .thenReturn(Collections.emptyList());
         when(postRepository.findByIdWithRelations(100L)).thenReturn(Optional.of(post));
-        when(postRepository.incrementViewCount(100L)).thenReturn(1);
+        when(postRepository.incrementViewCount(100L, VIEW_DATE)).thenReturn(1);
         when(postRepository.findViewCountByPostId(100L)).thenReturn(11);
 
         int viewCount = commandService.recordReadableView(100L, 1L);
@@ -115,7 +122,7 @@ class PostDetailViewCommandServiceTest {
     @DisplayName("익명 사용자의 읽기 가능한 상세 조회는 조회 기록을 갱신하지 않는다")
     void recordReadableView_anonymousUser_doesNotTouchHistory() {
         when(postRepository.findByIdWithRelations(100L)).thenReturn(Optional.of(post));
-        when(postRepository.incrementViewCount(100L)).thenReturn(1);
+        when(postRepository.incrementViewCount(100L, VIEW_DATE)).thenReturn(1);
         when(postRepository.findViewCountByPostId(100L)).thenReturn(11);
 
         int viewCount = commandService.recordReadableView(100L, null);
@@ -136,7 +143,7 @@ class PostDetailViewCommandServiceTest {
                 .isInstanceOf(BusinessException.class)
                 .hasFieldOrPropertyWithValue("errorCode", ErrorCode.POST_NOT_FOUND);
 
-        verify(postRepository, never()).incrementViewCount(100L);
+        verify(postRepository, never()).incrementViewCount(100L, VIEW_DATE);
         verifyNoInteractions(viewHistoryCommandService);
     }
 
@@ -147,7 +154,7 @@ class PostDetailViewCommandServiceTest {
         when(userBlockService.getBlockedUserIdsEitherDirectionForExistingUser(1L))
                 .thenReturn(Collections.emptyList());
         when(postRepository.findByIdWithRelations(100L)).thenReturn(Optional.of(post));
-        when(postRepository.incrementViewCount(100L)).thenReturn(0);
+        when(postRepository.incrementViewCount(100L, VIEW_DATE)).thenReturn(0);
 
         assertThatThrownBy(() -> commandService.recordReadableView(100L, 1L))
                 .isInstanceOf(BusinessException.class)
@@ -164,7 +171,7 @@ class PostDetailViewCommandServiceTest {
         when(userBlockService.getBlockedUserIdsEitherDirectionForExistingUser(1L))
                 .thenReturn(Collections.emptyList());
         when(postRepository.findByIdWithRelations(100L)).thenReturn(Optional.of(post));
-        when(postRepository.incrementViewCount(100L)).thenReturn(1);
+        when(postRepository.incrementViewCount(100L, VIEW_DATE)).thenReturn(1);
         when(postRepository.findViewCountByPostId(100L)).thenReturn(null);
 
         assertThatThrownBy(() -> commandService.recordReadableView(100L, 1L))
