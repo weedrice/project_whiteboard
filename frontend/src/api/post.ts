@@ -157,6 +157,8 @@ const emptyStats = (): HomeLandingStats => ({
     activeBoardCount: 0,
     newMembersLast24Hours: 0,
     commentsToday: 0,
+    postViewsToday: 0,
+    postLikesToday: 0,
 })
 
 export const emptyHomeLanding = (): HomeLandingResponse => ({

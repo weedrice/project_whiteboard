@@ -53,7 +53,7 @@ import BaseSkeleton from '@/components/common/ui/BaseSkeleton.vue'
           <div class="overflow-hidden rounded-[16px] border border-[var(--nv-line)] bg-[var(--nv-line)] shadow-[var(--nv-shadow-soft)]">
             <div class="grid grid-cols-2 gap-px">
               <article
-                v-for="index in 4"
+                v-for="index in 6"
                 :key="index"
                 class="bg-[var(--nv-surface)] px-4 py-4"
               >

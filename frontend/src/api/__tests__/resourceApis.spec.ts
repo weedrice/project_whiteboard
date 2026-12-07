@@ -230,6 +230,8 @@ describe('postApi', () => {
                 activeBoardCount: 0,
                 newMembersLast24Hours: 0,
                 commentsToday: 0,
+                postViewsToday: 304,
+                postLikesToday: 17,
             },
         }))
 
@@ -239,10 +241,10 @@ describe('postApi', () => {
         expect(response.data.data.curatedPosts.map(post => post.postId)).toEqual([1, 2, 3])
         expect(response.data.data.latestPosts.map(post => post.postId)).toEqual([4])
         expect(response.data.data.boards).toEqual([{ boardId: 1, boardUrl: 'free', boardName: 'Free' }])
-        expect(response.data.data.stats.boardCount).toBe(0)
+        expect(response.data.data.stats).toMatchObject({ boardCount: 0, postViewsToday: 304, postLikesToday: 17 })
     })
 
-    it('normalizes missing home landing source arrays to empty arrays', async () => {
+    it('defaults missing landing arrays and preserves absent daily counters from an older server', async () => {
         apiMock.get.mockResolvedValueOnce(axiosApiSuccess({
             boards: [],
             stats: {
@@ -263,6 +265,8 @@ describe('postApi', () => {
         expect(response.data.data.curatedPosts).toEqual([])
         expect(response.data.data.latestPosts).toEqual([])
         expect(response.data.data.boards).toEqual([])
+        expect(response.data.data.stats.postViewsToday).toBeUndefined()
+        expect(response.data.data.stats.postLikesToday).toBeUndefined()
     })
 })
 

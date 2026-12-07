@@ -37,6 +37,8 @@ vi.mock('@/api/post', () => ({
             activeBoardCount: 0,
             newMembersLast24Hours: 0,
             commentsToday: 0,
+            postViewsToday: 0,
+            postLikesToday: 0,
         },
     }),
     postApi: {
@@ -77,6 +79,8 @@ const makeStats = () => ({
     activeBoardCount: 1,
     newMembersLast24Hours: 0,
     commentsToday: 1,
+    postViewsToday: 3,
+    postLikesToday: 2,
 })
 
 describe('useHomeLanding', () => {

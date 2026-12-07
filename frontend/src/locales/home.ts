@@ -47,6 +47,9 @@ export const home: HomeMessages = {
       newMembersMeta: '지난 24시간',
       comments: '댓글',
       commentsMeta: '오늘의 대화',
+      postViewsToday: '오늘 게시글 조회수',
+      postLikesToday: '오늘 받은 좋아요',
+      publicPostsMeta: '공개 게시글 기준',
     },
   },
   views: {

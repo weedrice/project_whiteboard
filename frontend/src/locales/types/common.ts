@@ -381,6 +381,9 @@ export interface HomeMessages {
       newMembersMeta: string
       comments: string
       commentsMeta: string
+      postViewsToday: string
+      postLikesToday: string
+      publicPostsMeta: string
     }
   }
   views: {
