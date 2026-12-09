@@ -4,6 +4,9 @@ import { normalizeApiErrorMessage } from '@/utils/errorHandler'
 
 /** Same error messages are shown only once within this window. */
 const SAME_MESSAGE_DEBOUNCE_MS = 5000
+const DEFAULT_TOAST_DURATION_MS = 3000
+/** Minimum on-screen time for auto-dismissing error toasts. */
+const ERROR_TOAST_DURATION_MS = 6000
 
 export interface Toast {
     id: number;
@@ -40,7 +43,12 @@ export const useToastStore = defineStore('toast', () => {
         removalTimers.set(id, { timer, remaining: delay, startedAt: Date.now() })
     }
 
-    const addToast = (message: string, type: Toast['type'] = 'info', duration = 3000, position: Toast['position'] = 'top-center') => {
+    const addToast = (message: string, type: Toast['type'] = 'info', duration?: number, position: Toast['position'] = 'top-center') => {
+        const requestedDuration = duration ?? DEFAULT_TOAST_DURATION_MS
+        // Error messages are longer and must stay readable; 0 still means "until dismissed".
+        const resolvedDuration = type === 'error' && requestedDuration > 0
+            ? Math.max(requestedDuration, ERROR_TOAST_DURATION_MS)
+            : requestedDuration
         const displayMessage = type === 'error' ? normalizeApiErrorMessage(message) : message
         if (type === 'error') {
             const now = Date.now()
@@ -59,13 +67,13 @@ export const useToastStore = defineStore('toast', () => {
             id,
             message: displayMessage,
             type,
-            duration,
+            duration: resolvedDuration,
             position
         }
         toasts.value.push(toast)
 
-        if (duration > 0) {
-            scheduleRemoval(id, duration)
+        if (resolvedDuration > 0) {
+            scheduleRemoval(id, resolvedDuration)
         }
     }
 

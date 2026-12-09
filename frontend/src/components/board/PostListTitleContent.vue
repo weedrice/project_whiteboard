@@ -107,6 +107,7 @@ const hasPreviewImage = (post: PostSummary) => (
 
 .nv-post-title-text,
 .nv-post-comment-count {
+  font-variant-numeric: tabular-nums;
   line-height: 1.35;
 }
 </style>

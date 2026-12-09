@@ -421,7 +421,7 @@ onUnmounted(cancelPendingCommentReport)
             @click="handleLike"
           >
             <Heart class="h-3.5 w-3.5" :fill="comment.liked ? 'currentColor' : 'none'" aria-hidden="true" />
-            <span>{{ comment.likeCount }}</span>
+            <span class="tabular-nums">{{ comment.likeCount }}</span>
           </button>
 
           <button

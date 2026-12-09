@@ -35,6 +35,7 @@ html {
 
   /* Shared design tokens */
   :root {
+    color-scheme: light;
     --nv-bg: #f6f5f2;
     --nv-page: var(--nv-bg); /* deprecated alias — use --nv-bg */
     --nv-surface: #ffffff;
@@ -117,6 +118,7 @@ html {
 
   .dark:root,
   .dark {
+    color-scheme: dark;
     --nv-bg: #0c0c0d;
     --nv-page: var(--nv-bg); /* deprecated alias — use --nv-bg */
     --nv-surface: #141416;

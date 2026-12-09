@@ -324,6 +324,7 @@ onBeforeUnmount(() => {
 }
 
 .nv-post-count-cell {
+  font-variant-numeric: tabular-nums;
   align-items: center;
   display: inline-flex;
   gap: 0.25rem;

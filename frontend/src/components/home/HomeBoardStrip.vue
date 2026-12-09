@@ -57,7 +57,7 @@ const formatNumber = (value: number) => numberFormatter.value.format(value)
             </p>
           </div>
           <div class="mt-0.5 flex items-center gap-2 text-left">
-            <p class="text-xs font-medium tracking-[0.02em] text-[var(--nv-ink-soft)]">{{ formatNumber(board.postCount ?? 0) }}</p>
+            <p class="text-xs font-medium tracking-[0.02em] text-[var(--nv-ink-soft)] tabular-nums">{{ formatNumber(board.postCount ?? 0) }}</p>
           </div>
         </RouterLink>
         <RouterLink

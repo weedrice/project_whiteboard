@@ -158,11 +158,11 @@ const seriesMeta = (postView: PostDetailViewModel) => {
             <span v-else-if="postView.editCount > 0" data-testid="post-edit-count">
               {{ t('board.postDetail.editedCount', { count: postView.editCount }) }}
             </span>
-            <span class="inline-flex items-center gap-1.5">
+            <span class="inline-flex items-center gap-1.5 tabular-nums">
               <Eye class="h-4 w-4" />
               {{ postView.viewCount }}
             </span>
-            <span class="inline-flex items-center gap-1.5">
+            <span class="inline-flex items-center gap-1.5 tabular-nums">
               <MessageSquare class="h-4 w-4" />
               {{ postView.commentCount }}
             </span>

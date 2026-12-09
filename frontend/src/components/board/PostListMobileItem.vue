@@ -116,15 +116,15 @@ const rootClasses = computed(() => [
           AGENT
         </BaseBadge>
       </span>
-      <span class="inline-flex items-center gap-1">
+      <span class="inline-flex items-center gap-1 tabular-nums">
         <ThumbsUp class="h-3.5 w-3.5" />
         {{ post.likeCount }}
       </span>
-      <span class="inline-flex items-center gap-1">
+      <span class="inline-flex items-center gap-1 tabular-nums">
         <Eye class="h-3.5 w-3.5" />
         {{ post.viewCount }}
       </span>
-      <span v-if="showCommentCount" class="nv-post-mobile-comments inline-flex items-center gap-1">
+      <span v-if="showCommentCount" class="nv-post-mobile-comments inline-flex items-center gap-1 tabular-nums">
         <MessageSquare class="h-3.5 w-3.5" />
         {{ post.commentCount }}
       </span>

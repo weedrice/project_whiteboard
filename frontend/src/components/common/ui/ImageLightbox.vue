@@ -262,7 +262,7 @@ useEventListener(() => document, 'keydown', handleKeydown)
 
         <div
           v-if="hasMultipleImages"
-          class="absolute bottom-0 rounded-full bg-[var(--nv-media-control-bg)] px-3 py-1 text-xs font-medium text-[var(--nv-on-media)]"
+          class="absolute bottom-0 rounded-full bg-[var(--nv-media-control-bg)] px-3 py-1 text-xs font-medium tabular-nums text-[var(--nv-on-media)]"
         >
           {{ counterLabel }}
         </div>

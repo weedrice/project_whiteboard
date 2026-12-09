@@ -18,6 +18,15 @@ import { useI18n } from 'vue-i18n'
 
 const route = useRoute()
 const { t } = useI18n()
+
+const skipToMainContent = (event: Event) => {
+  event.preventDefault()
+  const mainContent = document.getElementById('admin-main-content')
+  if (!mainContent) return
+
+  mainContent.focus()
+  mainContent.scrollIntoView({ block: 'start' })
+}
 const isMobileMenuOpen = ref(false)
 
 const navigation = computed(() => [
@@ -49,6 +58,13 @@ watch(
 
 <template>
   <div class="min-h-dvh nv-page flex transition-colors duration-200">
+    <a
+      href="#admin-main-content"
+      class="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-[var(--nv-z-popup)] focus:rounded-full focus:bg-[var(--nv-accent)] focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:text-[var(--nv-on-accent)]"
+      @click="skipToMainContent"
+    >
+      {{ t('common.skipToContent') }}
+    </a>
     <!-- Sidebar -->
     <div class="hidden md:flex md:w-64 md:flex-col md:fixed md:inset-y-0">
       <div class="flex-1 flex flex-col min-h-0 nv-admin-sidebar">
@@ -114,7 +130,7 @@ watch(
         </nav>
       </header>
 
-      <main class="min-w-0 flex-1">
+      <main id="admin-main-content" tabindex="-1" class="min-w-0 flex-1 outline-none">
         <div class="min-w-0 py-6">
           <div class="min-w-0 px-4 sm:px-6 md:px-8">
             <router-view></router-view>

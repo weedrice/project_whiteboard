@@ -185,7 +185,7 @@ useHead({
             <CircleDot class="nv-home-live-dot h-3.5 w-3.5 flex-shrink-0 text-[var(--nv-accent)]" />
             <span class="nv-home-section-kicker">{{ $t('home.landing.curatedToday') }}</span>
             <span class="text-[var(--nv-muted)]">-</span>
-            <strong class="text-[var(--nv-ink)]">{{ formatNumber(stats.onlineCount) }}</strong>
+            <strong class="text-[var(--nv-ink)] tabular-nums">{{ formatNumber(stats.onlineCount) }}</strong>
             <span>{{ $t('home.landing.online') }}</span>
           </div>
           <p class="hidden text-right text-xs font-medium uppercase tracking-[0.18em] text-[var(--nv-ink-soft)] sm:block">

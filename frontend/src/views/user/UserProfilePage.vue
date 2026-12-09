@@ -171,7 +171,7 @@ async function handleRepresentativeBadge(badgeCode: string | null) {
           <div v-if="canViewComments && profile.commentCount != null" class="rounded-md bg-[var(--nv-surface-2)] p-3">
             <MessageSquare class="mb-2 h-4 w-4 nv-text-subtle" />
             <p class="text-xs nv-text-subtle">{{ t('user.publicProfile.commentCount') }}</p>
-            <p class="text-lg font-semibold nv-title">{{ profile.commentCount }}</p>
+            <p class="text-lg font-semibold nv-title tabular-nums">{{ profile.commentCount }}</p>
           </div>
         </div>
       </header>

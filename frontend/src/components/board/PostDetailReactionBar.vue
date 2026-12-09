@@ -95,6 +95,7 @@ const { t } = useI18n()
 }
 
 .nv-post-action-count {
+  font-variant-numeric: tabular-nums;
   align-items: center;
   background: color-mix(in srgb, var(--nv-surface-2) 92%, transparent);
   border: 1px solid var(--nv-line);
