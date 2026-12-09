@@ -349,7 +349,7 @@ onBeforeUnmount(() => {
   background: var(--nv-surface);
   border: 1px solid var(--nv-line);
   border-radius: 0.75rem;
-  box-shadow: 0 12px 32px color-mix(in srgb, var(--nv-ink) 22%, transparent);
+  box-shadow: var(--nv-shadow-popup);
   overflow: hidden;
   padding: 0.25rem;
   pointer-events: none;

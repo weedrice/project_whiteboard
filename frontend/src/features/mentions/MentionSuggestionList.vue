@@ -71,7 +71,7 @@ const emit = defineEmits<{
   border: 1px solid var(--nv-line);
   border-radius: 0.5rem;
   background: var(--nv-surface);
-  box-shadow: var(--nv-shadow-lg, 0 12px 28px color-mix(in srgb, var(--nv-ink) 16%, transparent));
+  box-shadow: var(--nv-shadow-popup);
   padding: 0.25rem;
 }
 

@@ -90,7 +90,7 @@
   .nv-mobile-nav-fab:focus-visible,
   .nv-mobile-sheet-item:focus-visible {
     outline: none;
-    box-shadow: 0 0 0 2px color-mix(in srgb, var(--nv-focus) 44%, transparent);
+    box-shadow: 0 0 0 2px var(--nv-surface), 0 0 0 4px var(--nv-focus);
   }
 
   .nv-mobile-nav-label {

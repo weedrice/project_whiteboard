@@ -146,7 +146,7 @@
   }
 
   .nv-focus-ring:focus-visible {
-    box-shadow: 0 0 0 2px color-mix(in srgb, var(--nv-focus) 44%, transparent);
+    box-shadow: 0 0 0 2px var(--nv-surface), 0 0 0 4px var(--nv-focus);
   }
 
   .nv-touch-target {
@@ -202,7 +202,7 @@
   }
 
   .nv-checkbox:focus-visible {
-    box-shadow: 0 0 0 2px color-mix(in srgb, var(--nv-focus) 44%, transparent);
+    box-shadow: 0 0 0 2px var(--nv-surface), 0 0 0 4px var(--nv-focus);
     outline: none;
   }
 
@@ -286,7 +286,7 @@
   .btn-secondary:focus-visible,
   .btn-danger:focus-visible,
   .btn-ghost:focus-visible {
-    box-shadow: 0 0 0 2px color-mix(in srgb, var(--nv-focus) 44%, transparent);
+    box-shadow: 0 0 0 2px var(--nv-surface), 0 0 0 4px var(--nv-focus);
   }
 
   .btn-sm {
