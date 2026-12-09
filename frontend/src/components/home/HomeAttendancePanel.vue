@@ -137,7 +137,7 @@ defineExpose({ refresh: () => enabled.value ? refetch() : undefined })
   color: var(--nv-on-accent);
   flex-shrink: 0;
   font-size: var(--text-sm);
-  font-weight: 700;
+  font-weight: 500;
   min-height: 2.75rem;
   padding: 0.5rem 0.9rem;
   transition: opacity 0.15s ease;

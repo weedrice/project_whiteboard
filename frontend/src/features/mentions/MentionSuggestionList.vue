@@ -100,7 +100,7 @@ const emit = defineEmits<{
 
 .mention-suggestion-retry {
   color: var(--nv-accent);
-  font-weight: 600;
+  font-weight: 500;
   cursor: pointer;
 }
 

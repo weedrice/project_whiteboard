@@ -237,7 +237,7 @@ useHead({
                 <p class="text-xs font-medium uppercase tracking-[0.18em] text-[var(--nv-muted)]">
                   {{ card.label }}
                 </p>
-                <p class="mt-3 text-2xl font-semibold tracking-[-0.05em] text-[var(--nv-ink)]">
+                <p class="mt-3 text-2xl font-semibold tracking-[-0.04em] text-[var(--nv-ink)]">
                   {{ card.value }}
                 </p>
                 <p class="mt-2 text-xs text-[var(--nv-ink-soft)]">

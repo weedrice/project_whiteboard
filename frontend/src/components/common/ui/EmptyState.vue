@@ -73,7 +73,7 @@ defineEmits<{
   color: var(--nv-bg);
   display: inline-flex;
   font-size: var(--text-sm);
-  font-weight: 700;
+  font-weight: 500;
   justify-content: center;
   min-height: 2.75rem;
   padding: 0 1rem;

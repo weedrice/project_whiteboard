@@ -96,7 +96,7 @@ async function handleLogin() {
 <template>
   <AuthFormShell>
     <template #header>
-      <h1 class="text-3xl font-extrabold nv-title">
+      <h1 class="text-3xl font-bold nv-title">
         {{ $t('common.login') }}
       </h1>
       <p class="mt-2 text-xs sm:text-sm nv-text-muted">

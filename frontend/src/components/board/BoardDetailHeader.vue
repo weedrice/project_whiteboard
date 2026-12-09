@@ -165,7 +165,7 @@ const { t } = useI18n()
   border-radius: var(--nv-radius-sm);
   display: inline-flex;
   font-size: var(--text-compact);
-  font-weight: 600;
+  font-weight: 500;
   justify-content: center;
   transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
 }

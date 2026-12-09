@@ -198,7 +198,7 @@ const seriesMeta = (postView: PostDetailViewModel) => {
   color: var(--nv-ink-soft);
   display: inline-flex;
   font-size: var(--text-compact);
-  font-weight: 600;
+  font-weight: 500;
   gap: 0.35rem;
   min-height: 2.5rem;
   justify-content: center;

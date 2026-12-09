@@ -180,7 +180,7 @@ const scrollContainerClasses = computed(() => [
 ])
 
 const headerCellClasses = computed(() => [
-    'nv-base-table-header text-xs font-medium uppercase tracking-wider whitespace-nowrap',
+    'nv-base-table-header text-xs font-semibold uppercase tracking-[0.18em] whitespace-nowrap',
     props.density === 'compact'
         ? 'px-2 py-2'
         : 'px-3 sm:px-6 py-2 sm:py-3',
@@ -302,6 +302,7 @@ const bodyCellClasses = computed(() => [
 
 .nv-base-table-header {
     color: var(--nv-muted);
+    font-family: var(--font-mono);
 }
 
 .nv-base-table-header-button {

@@ -198,7 +198,7 @@ const handleSearchKeyup = (event: KeyboardEvent) => {
   color: var(--nv-on-accent);
   display: inline-flex;
   font-size: var(--text-compact);
-  font-weight: 600;
+  font-weight: 500;
   height: 2.2rem;
   justify-content: center;
   line-height: 1;

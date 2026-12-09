@@ -398,7 +398,7 @@ const columns = computed(() => createPostListColumns({
   background: var(--nv-surface);
   color: var(--nv-ink);
   font-size: var(--text-sm);
-  font-weight: 700;
+  font-weight: 500;
   padding: 0.625rem 1.25rem;
 }
 

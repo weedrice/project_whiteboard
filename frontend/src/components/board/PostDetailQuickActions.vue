@@ -73,7 +73,7 @@ const { t } = useI18n()
   cursor: pointer;
   display: inline-flex;
   font-size: var(--text-xs);
-  font-weight: 600;
+  font-weight: 500;
   gap: 0.35rem;
   justify-content: center;
   min-height: 2.75rem;

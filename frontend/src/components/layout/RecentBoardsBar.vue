@@ -101,7 +101,7 @@ function hasNewPosts(boardUrl: string, visitedAt: string) {
 
 .recent-boards-retry {
     color: var(--nv-accent);
-    font-weight: 600;
+    font-weight: 500;
     cursor: pointer;
 }
 </style>

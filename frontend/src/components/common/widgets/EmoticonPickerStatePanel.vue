@@ -83,7 +83,7 @@ const emit = defineEmits<{
   color: var(--nv-on-accent);
   padding: 6px 10px;
   font-size: var(--text-xs);
-  font-weight: 600;
+  font-weight: 500;
 }
 
 .retry-btn.secondary {
