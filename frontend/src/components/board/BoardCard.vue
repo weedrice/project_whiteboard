@@ -18,7 +18,7 @@ withDefaults(defineProps<{
 <template>
   <router-link
     :to="`/board/${encodePathSegment(board.boardUrl)}/`"
-    class="nv-focus-ring nv-surface overflow-hidden shadow rounded-lg hover:shadow-[var(--nv-shadow-card)] transition-all duration-200 border nv-border block focus:outline-none"
+    class="nv-focus-ring nv-surface overflow-hidden shadow-[var(--nv-shadow-soft)] rounded-lg hover:shadow-[var(--nv-shadow-card)] transition-shadow duration-200 border nv-border block focus:outline-none"
     :class="variant === 'compact' ? 'p-4 flex items-center gap-3' : ''"
   >
     <template v-if="variant === 'compact'">

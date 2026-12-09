@@ -33,7 +33,7 @@
   }
 
   .recent-board-chip {
-    @apply inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium whitespace-nowrap shrink-0 transition-all duration-200 cursor-pointer;
+    @apply inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium whitespace-nowrap shrink-0 transition-colors duration-200 cursor-pointer;
     background: color-mix(in srgb, var(--nv-surface-2) 88%, transparent);
     border: 1px solid var(--nv-line);
     color: var(--nv-ink-soft);

@@ -49,7 +49,7 @@ const formatNumber = (value: number) => numberFormatter.value.format(value)
           v-for="board in boards"
           :key="board.boardId"
           :to="`/board/${encodePathSegment(board.boardUrl)}/`"
-          class="group flex min-h-[68px] flex-col bg-[var(--nv-surface)] px-3.5 pt-3 pb-2 transition-all duration-150 hover:bg-[var(--nv-surface-2)]"
+          class="group flex min-h-[68px] flex-col bg-[var(--nv-surface)] px-3.5 pt-3 pb-2 transition-colors duration-150 hover:bg-[var(--nv-surface-2)]"
         >
           <div class="min-w-0">
             <p class="line-clamp-2 text-body-compact font-semibold leading-5 text-[var(--nv-ink)] group-hover:text-[var(--nv-accent)]">
@@ -63,7 +63,7 @@ const formatNumber = (value: number) => numberFormatter.value.format(value)
         <RouterLink
           v-if="remainingSlots > 0"
           to="/boards"
-          class="nv-home-board-view-all group flex min-h-[68px] flex-col justify-center bg-[var(--nv-bg)] px-3.5 pt-3 pb-2 transition-all duration-150 hover:bg-[var(--nv-surface-2)]"
+          class="nv-home-board-view-all group flex min-h-[68px] flex-col justify-center bg-[var(--nv-bg)] px-3.5 pt-3 pb-2 transition-colors duration-150 hover:bg-[var(--nv-surface-2)]"
           :style="{ '--remaining-board-slots': remainingSlots }"
         >
           <span class="text-body-compact font-semibold leading-5 text-[var(--nv-ink)] group-hover:text-[var(--nv-accent)]">

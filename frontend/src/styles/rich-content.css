@@ -151,6 +151,11 @@
     }
   }
 
+  /* Avoid single-word last lines in post paragraphs; unsupported browsers wrap as before. */
+  .nv-rich-content :where(p, li) {
+    text-wrap: pretty;
+  }
+
   .nv-rich-content :where(blockquote) {
     background: color-mix(in srgb, var(--nv-accent) 6%, transparent);
     border-left-color: color-mix(in srgb, var(--nv-accent) 45%, var(--nv-line));

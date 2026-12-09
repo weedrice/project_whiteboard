@@ -28,7 +28,8 @@
 }
 
 html {
-  overflow-y: scroll;
+  /* Reserve the scrollbar's space without drawing an empty track on short pages. */
+  scrollbar-gutter: stable;
 }
 
 @layer base {
@@ -114,6 +115,12 @@ html {
     color: var(--nv-ink);
     font-family: var(--font-sans);
     @apply transition-colors duration-200;
+  }
+
+  /* Even out line lengths so long titles don't leave one word on the last line.
+     Utilities such as `truncate` still win because they sit in a later layer. */
+  h1, h2, h3 {
+    text-wrap: balance;
   }
 
   .dark:root,
