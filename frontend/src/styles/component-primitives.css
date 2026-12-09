@@ -211,7 +211,7 @@
   }
 
   .input-base {
-    @apply block w-full rounded-md shadow-sm text-xs sm:text-sm px-3 py-2;
+    @apply block w-full rounded-md shadow-sm text-base sm:text-sm px-3 py-2;
     background: var(--nv-surface);
     border-color: var(--nv-control-border);
     color: var(--nv-ink);
@@ -267,8 +267,8 @@
   }
 
   .btn-primary:hover {
-    background: color-mix(in srgb, var(--nv-accent) 88%, black 12%);
-    border-color: color-mix(in srgb, var(--nv-accent) 88%, black 12%);
+    background: color-mix(in srgb, var(--nv-accent) 88%, var(--nv-hover-tint) 12%);
+    border-color: color-mix(in srgb, var(--nv-accent) 88%, var(--nv-hover-tint) 12%);
   }
 
   .btn-secondary:hover,
@@ -278,8 +278,8 @@
   }
 
   .btn-danger:hover {
-    background: color-mix(in srgb, var(--nv-danger) 88%, black 12%);
-    border-color: color-mix(in srgb, var(--nv-danger) 88%, black 12%);
+    background: color-mix(in srgb, var(--nv-danger) 88%, var(--nv-hover-tint) 12%);
+    border-color: color-mix(in srgb, var(--nv-danger) 88%, var(--nv-hover-tint) 12%);
   }
 
   .btn-primary:focus-visible,

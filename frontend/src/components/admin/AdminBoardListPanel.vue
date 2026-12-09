@@ -36,7 +36,7 @@
               <div class="flex shrink-0 items-center gap-1">
                 <button
                   type="button"
-                  class="nv-touch-target-square nv-focus-ring inline-flex items-center justify-center rounded-md nv-text-subtle nv-hover-surface disabled:cursor-not-allowed disabled:opacity-40"
+                  class="nv-touch-target-square nv-focus-ring inline-flex items-center justify-center rounded-md nv-text-subtle nv-hover-surface disabled:cursor-not-allowed disabled:opacity-50"
                   :aria-label="t('common.moveUp', { name: board.boardName })"
                   :disabled="reorderDisabled || index === 0"
                   @click="moveBoard(index, -1)"
@@ -45,7 +45,7 @@
                 </button>
                 <button
                   type="button"
-                  class="nv-touch-target-square nv-focus-ring inline-flex items-center justify-center rounded-md nv-text-subtle nv-hover-surface disabled:cursor-not-allowed disabled:opacity-40"
+                  class="nv-touch-target-square nv-focus-ring inline-flex items-center justify-center rounded-md nv-text-subtle nv-hover-surface disabled:cursor-not-allowed disabled:opacity-50"
                   :aria-label="t('common.moveDown', { name: board.boardName })"
                   :disabled="reorderDisabled || index === boards.length - 1"
                   @click="moveBoard(index, 1)"

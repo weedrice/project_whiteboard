@@ -314,7 +314,7 @@ const bodyCellClasses = computed(() => [
 }
 
 .nv-base-table-header-button:focus-visible {
-    box-shadow: 0 0 0 2px color-mix(in srgb, var(--nv-accent) 38%, transparent);
+    box-shadow: 0 0 0 2px var(--nv-surface), 0 0 0 4px var(--nv-focus);
 }
 
 .nv-base-table-cell {

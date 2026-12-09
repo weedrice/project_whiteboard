@@ -141,7 +141,7 @@ useHead({
           <div class="flex-1">
             <div class="flex items-start justify-between mb-4 gap-2 flex-wrap">
               <div class="flex items-center gap-2 flex-wrap">
-                <h1 class="text-2xl font-bold nv-title">{{ emoticonView.name }}</h1>
+                <h1 class="text-2xl font-semibold nv-title">{{ emoticonView.name }}</h1>
                 <BaseBadge v-if="!emoticonView.isActive" variant="gray" size="sm" :rounded="false">
                   {{ $t('emoticon.visibility.hidden') }}
                 </BaseBadge>

@@ -250,7 +250,7 @@ onBeforeUnmount(() => {
   justify-content: center;
   min-height: 2.1rem;
   padding: 0.45rem 0.8rem;
-  transition: transform 0.12s ease, background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+  transition: transform 0.15s ease, background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
 }
 
 .nv-board-filter-chip:hover {

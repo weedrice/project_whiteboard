@@ -356,7 +356,7 @@ async function moveScrap() {
                 v-model="editingFolderName"
                 :maxlength="SCRAP_FOLDER_NAME_MAX_LENGTH"
                 :label="$t('user.scrapList.renameFolder')"
-                inputClass="h-8 w-36 rounded-full text-sm"
+                inputClass="h-8 w-36 rounded-full text-base sm:text-sm"
                 hideLabel
                 :disabled="updatingFolderId === folder.folderId"
                 @keydown.enter="handleFolderNameKeydown($event, folder.folderId)"

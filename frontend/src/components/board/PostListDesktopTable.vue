@@ -413,8 +413,8 @@ onBeforeUnmount(() => {
   color: var(--nv-muted);
   font-family: var(--font-mono);
   font-size: var(--nv-type-kicker);
-  font-weight: 700;
-  letter-spacing: 0.14em;
+  font-weight: 600;
+  letter-spacing: 0.18em;
 }
 
 :deep(.post-list-row td) {

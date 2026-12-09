@@ -90,6 +90,7 @@ html {
     --nv-info-text: var(--nv-accent);
     --nv-scrim: #000000;
     --nv-on-media: var(--nv-surface);
+    --nv-hover-tint: var(--nv-scrim); /* mixed 12% into filled buttons on hover: darkens in light */
     --nv-media-control-bg: color-mix(in srgb, var(--nv-scrim) 70%, transparent);
     --nv-shell-glow: color-mix(in srgb, var(--nv-accent) 8%, transparent);
     --nv-code-surface: #111827;
@@ -162,6 +163,7 @@ html {
     --nv-info-text: var(--nv-accent);
     --nv-scrim: #000000;
     --nv-on-media: #ffffff;
+    --nv-hover-tint: var(--nv-on-media); /* lightens filled buttons on hover in dark */
     --nv-media-control-bg: color-mix(in srgb, var(--nv-scrim) 70%, transparent);
     --nv-shell-glow: color-mix(in srgb, var(--nv-accent) 10%, transparent);
     --nv-code-surface: var(--nv-bg);

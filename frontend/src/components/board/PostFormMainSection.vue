@@ -81,7 +81,7 @@ function handleOpenPoll() {
         :label="$t('common.title')"
         hide-label
         :error="titleError"
-        inputClass="!rounded-xl !border-[var(--nv-line)] !bg-[var(--nv-elevated)] !px-4 !py-3 !text-sm sm:!text-base"
+        inputClass="!rounded-xl !border-[var(--nv-line)] !bg-[var(--nv-elevated)] !px-4 !py-3 !text-base"
         @update:model-value="emit('update:title', String($event))"
         @blur="emit('blurTitle')"
       />

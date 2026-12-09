@@ -223,7 +223,7 @@ const { t } = useI18n()
 
 .nv-board-subscribe-btn:focus-visible,
 .nv-board-write-btn:focus-visible {
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--nv-accent) 18%, transparent);
+  box-shadow: 0 0 0 2px var(--nv-surface), 0 0 0 4px var(--nv-focus);
   outline: none;
 }
 

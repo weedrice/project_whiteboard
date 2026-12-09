@@ -92,7 +92,7 @@ const emit = defineEmits<{
 }
 
 .retry-btn:hover {
-  background: color-mix(in srgb, var(--nv-accent) 88%, black 12%);
+  background: color-mix(in srgb, var(--nv-accent) 88%, var(--nv-hover-tint) 12%);
 }
 
 .retry-btn.secondary:hover {

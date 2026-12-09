@@ -53,7 +53,7 @@ watch(
     <div class="hidden md:flex md:w-64 md:flex-col md:fixed md:inset-y-0">
       <div class="flex-1 flex flex-col min-h-0 nv-admin-sidebar">
         <div class="flex items-center h-16 flex-shrink-0 px-4 nv-admin-sidebar-header">
-          <router-link to="/" class="text-xl font-bold nv-admin-sidebar-title">{{ t('admin.layout.title')
+          <router-link to="/" class="text-xl font-semibold nv-admin-sidebar-title">{{ t('admin.layout.title')
           }}</router-link>
         </div>
         <div class="flex-1 flex flex-col overflow-y-auto">

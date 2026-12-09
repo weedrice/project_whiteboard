@@ -165,7 +165,7 @@ onMounted(() => {
 }
 
 .nv-pull-to-refresh-content {
-  transition: transform 180ms ease-out;
+  transition: transform 0.2s ease-out;
 }
 
 @media (prefers-reduced-motion: reduce) {

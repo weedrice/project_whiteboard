@@ -43,7 +43,7 @@ const { isLoading, resetPassword: handleResetPassword } = usePasswordResetByToke
 <template>
   <AuthFormShell back-to="/login">
     <template #header>
-      <h1 class="text-2xl font-bold nv-title">
+      <h1 class="text-2xl font-semibold nv-title">
         {{ t('auth.resetPasswordTitle') }}
       </h1>
     </template>

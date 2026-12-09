@@ -10,7 +10,7 @@ defineProps<{
 
 <template>
   <div class="mb-12">
-    <h2 id="subscribed-board-list-title" class="text-xl font-bold nv-title mb-6">{{ $t('board.list.subscribed') }}</h2>
+    <h2 id="subscribed-board-list-title" class="text-xl font-semibold nv-title mb-6">{{ $t('board.list.subscribed') }}</h2>
     <div class="flex space-x-6 overflow-x-auto p-2 pb-4" role="region" aria-labelledby="subscribed-board-list-title" tabindex="0">
       <router-link v-for="board in boards" :key="board.boardUrl"
         v-memo="[board.boardUrl, board.boardName, board.iconUrl]" :to="`/board/${encodePathSegment(board.boardUrl)}/`"

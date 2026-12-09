@@ -413,7 +413,7 @@ onUnmounted(cancelPendingCommentReport)
           <button
             v-if="!props.readOnly && canUseCommentActions && !isBlinded"
             type="button"
-            class="nv-touch-target nv-focus-ring inline-flex cursor-pointer items-center gap-1 rounded-md px-2 py-1.5 text-xs font-medium nv-text-subtle nv-hover-surface active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60"
+            class="nv-touch-target nv-focus-ring inline-flex cursor-pointer items-center gap-1 rounded-md px-2 py-1.5 text-xs font-medium nv-text-subtle nv-hover-surface active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
             :class="{ 'text-[var(--nv-danger-text)]': comment.liked }"
             :aria-label="comment.liked ? $t('comment.unlike') : $t('comment.like')"
             :aria-pressed="Boolean(comment.liked)"

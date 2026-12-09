@@ -53,7 +53,7 @@
                             </div>
                             <button
                                 type="button"
-                                class="subscription-order-button nv-focus-ring inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-full nv-text-subtle nv-hover-surface disabled:cursor-not-allowed disabled:opacity-40 sm:min-h-9 sm:min-w-9"
+                                class="subscription-order-button nv-focus-ring inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-full nv-text-subtle nv-hover-surface disabled:cursor-not-allowed disabled:opacity-50 sm:min-h-9 sm:min-w-9"
                                 :aria-label="$t('user.subscriptions.moveUp', { name: board.boardName })"
                                 :disabled="index === 0 || isReordering"
                                 @click.stop="moveSubscription(board.boardUrl, 'up')"
@@ -62,7 +62,7 @@
                             </button>
                             <button
                                 type="button"
-                                class="subscription-order-button nv-focus-ring inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-full nv-text-subtle nv-hover-surface disabled:cursor-not-allowed disabled:opacity-40 sm:min-h-9 sm:min-w-9"
+                                class="subscription-order-button nv-focus-ring inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-full nv-text-subtle nv-hover-surface disabled:cursor-not-allowed disabled:opacity-50 sm:min-h-9 sm:min-w-9"
                                 :aria-label="$t('user.subscriptions.moveDown', { name: board.boardName })"
                                 :disabled="index === accessibleBoards.length - 1 || isReordering"
                                 @click.stop="moveSubscription(board.boardUrl, 'down')"
