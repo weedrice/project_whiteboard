@@ -24,6 +24,10 @@
     border-color: var(--nv-border-strong);
   }
 
+  .nv-control-border {
+    border-color: var(--nv-control-border);
+  }
+
   .nv-title,
   .nv-text {
     color: var(--nv-ink);
@@ -194,7 +198,7 @@
   .nv-checkbox {
     accent-color: var(--nv-accent);
     background: var(--nv-surface);
-    border-color: var(--nv-line);
+    border-color: var(--nv-control-border);
   }
 
   .nv-checkbox:focus-visible {
@@ -209,7 +213,7 @@
   .input-base {
     @apply block w-full rounded-md shadow-sm text-xs sm:text-sm px-3 py-2;
     background: var(--nv-surface);
-    border-color: var(--nv-border-strong);
+    border-color: var(--nv-control-border);
     color: var(--nv-ink);
   }
 
