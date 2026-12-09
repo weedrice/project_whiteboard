@@ -170,7 +170,7 @@ const rootClasses = computed(() => [
     props.appearance === 'standalone'
         ? 'nv-base-table--standalone nv-elevated-surface'
         : 'nv-base-table--embedded',
-    props.appearance === 'standalone' && props.shadow ? 'shadow' : '',
+    props.appearance === 'standalone' && props.shadow ? 'shadow-[var(--nv-shadow-soft)]' : '',
 ])
 
 const scrollContainerClasses = computed(() => [

@@ -23,6 +23,7 @@ import type { SanitizedHtml } from '@/utils/sanitize'
 import { isProfileSectionPrivate } from '@/features/user/profile/profilePrivacy'
 import { useBadgeTranslation } from '@/features/user/useBadgeTranslation'
 import { buildPostDetailPath, encodePathSegment } from '@/utils/urlPath'
+import { formatInteger } from '@/utils/numberFormat'
 
 const route = useRoute()
 const { t } = useI18n()
@@ -166,12 +167,12 @@ async function handleRepresentativeBadge(badgeCode: string | null) {
           <div v-if="canViewPosts && profile.postCount != null" class="rounded-md bg-[var(--nv-surface-2)] p-3">
             <FileText class="mb-2 h-4 w-4 nv-text-subtle" />
             <p class="text-xs nv-text-subtle">{{ t('user.publicProfile.postCount') }}</p>
-            <p class="text-lg font-semibold nv-title">{{ profile.postCount }}</p>
+            <p class="text-lg font-semibold nv-title tabular-nums">{{ formatInteger(profile.postCount) }}</p>
           </div>
           <div v-if="canViewComments && profile.commentCount != null" class="rounded-md bg-[var(--nv-surface-2)] p-3">
             <MessageSquare class="mb-2 h-4 w-4 nv-text-subtle" />
             <p class="text-xs nv-text-subtle">{{ t('user.publicProfile.commentCount') }}</p>
-            <p class="text-lg font-semibold nv-title tabular-nums">{{ profile.commentCount }}</p>
+            <p class="text-lg font-semibold nv-title tabular-nums">{{ formatInteger(profile.commentCount) }}</p>
           </div>
         </div>
       </header>

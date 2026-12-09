@@ -92,7 +92,7 @@ function handleSelectionKeydown(event: KeyboardEvent) {
 <template>
   <div
     :class="[
-      variant === 'joined' && 'isolate inline-flex max-w-full rounded-lg sm:rounded-md shadow-sm w-full sm:w-auto',
+      variant === 'joined' && 'isolate inline-flex max-w-full rounded-lg sm:rounded-md w-full sm:w-auto',
       variant === 'underline' && 'flex border-b nv-border',
       variant === 'pill' && 'flex max-w-full flex-wrap items-center gap-1 rounded-[var(--nv-radius-xl)] border border-[var(--nv-line)] bg-[var(--nv-surface)] p-1',
     ]"

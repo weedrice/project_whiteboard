@@ -5,6 +5,7 @@ import { Home, Layers3, PenSquare, Rss, UserRound } from 'lucide-vue-next'
 import { useI18n } from 'vue-i18n'
 import { useAuthGuard } from '@/composables/useAuthGuard'
 import { useWriteBoardSheet } from '@/features/board/write/useWriteBoardSheet'
+import { formatInteger } from '@/utils/numberFormat'
 
 defineProps<{
   hidden?: boolean
@@ -155,7 +156,7 @@ const handleProtectedNavigation = (event: MouseEvent, path: string) => {
               @click="goToBoardWrite(board.boardUrl)"
             >
               <span class="min-w-0 truncate">{{ board.boardName }}</span>
-              <span class="text-xs text-[var(--nv-muted)]">{{ board.subscriberCount }}</span>
+              <span class="text-xs text-[var(--nv-muted)]">{{ formatInteger(board.subscriberCount) }}</span>
             </button>
             <button
               v-if="!isBoardsError && !isSubscribedBoardsError"

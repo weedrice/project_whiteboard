@@ -28,7 +28,7 @@ const emit = defineEmits<{
       :alt="alt"
       loading="lazy"
       decoding="async"
-      class="aspect-square w-full object-contain rounded"
+      class="aspect-square w-full object-contain rounded-[var(--nv-radius-xs)]"
       :class="variant === 'new'
         ? 'bg-[var(--nv-success-bg)] border-2 border-[var(--nv-success-border)]'
         : 'nv-surface-muted'"

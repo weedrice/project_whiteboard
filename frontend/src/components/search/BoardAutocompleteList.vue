@@ -56,7 +56,7 @@ const { t } = useI18n()
         @click="emit('select', board.boardUrl)"
         @mouseenter="emit('highlight', index)"
       >
-        <div class="nv-global-search-badge flex-shrink-0 h-8 w-8 rounded flex items-center justify-center font-bold overflow-hidden border">
+        <div class="nv-global-search-badge flex-shrink-0 h-8 w-8 rounded-[var(--nv-radius-xs)] flex items-center justify-center font-bold overflow-hidden border">
           <img v-image-state
             v-if="board.iconUrl"
             :src="getOptimizedBoardIconUrl(board.iconUrl)"

@@ -27,6 +27,7 @@ import { useBadgeTranslation } from '@/features/user/useBadgeTranslation'
 import BaseBadge from '@/components/common/ui/BaseBadge.vue'
 import BaseButton from '@/components/common/ui/BaseButton.vue'
 import { buildPostDetailPath } from '@/utils/urlPath'
+import { formatInteger } from '@/utils/numberFormat'
 
 defineOptions({
   name: 'CommentItem',
@@ -421,7 +422,7 @@ onUnmounted(cancelPendingCommentReport)
             @click="handleLike"
           >
             <Heart class="h-3.5 w-3.5" :fill="comment.liked ? 'currentColor' : 'none'" aria-hidden="true" />
-            <span class="tabular-nums">{{ comment.likeCount }}</span>
+            <span class="tabular-nums">{{ formatInteger(comment.likeCount) }}</span>
           </button>
 
           <button

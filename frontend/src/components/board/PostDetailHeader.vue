@@ -8,6 +8,7 @@ import UserMenu from '@/components/common/widgets/UserMenu.vue'
 import type { PostDetailViewModel } from '@/features/board/posts/detail/usePostDetailViewModel'
 import { formatDate } from '@/utils/date'
 import { useBadgeTranslation } from '@/features/user/useBadgeTranslation'
+import { formatInteger } from '@/utils/numberFormat'
 
 withDefaults(defineProps<{
   postView: PostDetailViewModel
@@ -148,7 +149,7 @@ const seriesMeta = (postView: PostDetailViewModel) => {
             <button
               v-if="canViewHistory"
               type="button"
-              class="nv-focus-ring cursor-pointer rounded px-1 py-0.5 nv-hover-surface"
+              class="nv-focus-ring cursor-pointer rounded-[var(--nv-radius-xs)] px-1 py-0.5 nv-hover-surface"
               data-testid="post-edit-count"
               :aria-label="t('board.postDetail.versionHistory')"
               @click="emit('show-history')"
@@ -160,11 +161,11 @@ const seriesMeta = (postView: PostDetailViewModel) => {
             </span>
             <span class="inline-flex items-center gap-1.5 tabular-nums">
               <Eye class="h-4 w-4" />
-              {{ postView.viewCount }}
+              {{ formatInteger(postView.viewCount) }}
             </span>
             <span class="inline-flex items-center gap-1.5 tabular-nums">
               <MessageSquare class="h-4 w-4" />
-              {{ postView.commentCount }}
+              {{ formatInteger(postView.commentCount) }}
             </span>
           </div>
         </div>

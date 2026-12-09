@@ -40,7 +40,7 @@ async function handleRepresentativeBadge(badgeCode: string | null) {
 </script>
 
 <template>
-  <section class="rounded-[var(--nv-radius-lg)] border nv-border nv-surface shadow">
+  <section class="rounded-[var(--nv-radius-lg)] border nv-border nv-surface shadow-[var(--nv-shadow-soft)]">
     <header class="border-b nv-border p-4 sm:p-6">
       <div class="flex items-start gap-3">
         <span class="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full nv-accent-bg nv-accent-text">

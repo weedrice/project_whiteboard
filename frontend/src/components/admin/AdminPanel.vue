@@ -20,8 +20,8 @@ const paddingClass = computed(() => {
   return props.padding === 'sm' ? 'p-4' : 'p-5'
 })
 const shadowClass = computed(() => {
-  if (props.shadow === 'sm') return 'shadow-sm'
-  return props.shadow ? 'shadow' : ''
+  // Both steps use the theme-aware soft shadow; Tailwind's shadow scale ignores dark mode.
+  return props.shadow ? 'shadow-[var(--nv-shadow-soft)]' : ''
 })
 const borderClass = computed(() => (props.border === 'transparent'
   ? 'border-transparent'

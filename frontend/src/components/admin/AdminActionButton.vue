@@ -31,7 +31,7 @@ const toneClasses = {
     :aria-label="label"
     :disabled="disabled"
     :class="[
-      'admin-action-button inline-flex items-center justify-center rounded transition-colors disabled:cursor-not-allowed disabled:opacity-50',
+      'admin-action-button inline-flex items-center justify-center rounded-[var(--nv-radius-xs)] transition-colors disabled:cursor-not-allowed disabled:opacity-50',
       iconOnly ? 'btn-icon p-1' : 'px-2 py-1 text-sm font-medium',
       toneClasses[tone],
     ]"

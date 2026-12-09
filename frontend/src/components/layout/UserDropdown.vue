@@ -162,7 +162,7 @@ watch(() => props.isOpen, (isOpen) => {
         </p>
         <router-link to="/mypage/points"
           role="menuitem"
-          class="flex items-center min-h-[40px] sm:min-h-0 py-1 text-xs sm:text-sm nv-accent-text font-medium nv-press-surface rounded touch-manipulation -mx-2 px-2"
+          class="flex items-center min-h-[40px] sm:min-h-0 py-1 text-xs sm:text-sm nv-accent-text font-medium nv-press-surface rounded-[var(--nv-radius-xs)] touch-manipulation -mx-2 px-2"
           @click="emit('toggle')">
           <CreditCard class="h-3 w-3 sm:h-4 sm:w-4 mr-1 flex-shrink-0" />
           {{ formatInteger(points) }} P
@@ -191,7 +191,7 @@ watch(() => props.isOpen, (isOpen) => {
           </div>
           <kbd
             v-if="item.key"
-            class="hidden sm:inline-block px-1.5 py-0.5 text-xs font-medium nv-text-subtle nv-surface-muted border nv-border rounded"
+            class="hidden sm:inline-block px-1.5 py-0.5 text-xs font-medium nv-text-subtle nv-surface-muted border nv-border rounded-[var(--nv-radius-xs)]"
           >
             {{ item.key }}
           </kbd>

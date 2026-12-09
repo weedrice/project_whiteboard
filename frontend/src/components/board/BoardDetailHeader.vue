@@ -8,6 +8,7 @@ import UserMenu from '@/components/common/widgets/UserMenu.vue'
 import type { BoardDetail } from '@/types/board'
 import { getOptimizedBoardIconUrl, handleImageError } from '@/utils/image'
 import { encodePathSegment } from '@/utils/urlPath'
+import { formatInteger } from '@/utils/numberFormat'
 
 withDefaults(defineProps<{
   board: BoardDetail
@@ -68,7 +69,7 @@ const { t } = useI18n()
           <div class="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-[var(--nv-ink-soft)]">
             <span class="inline-flex items-center gap-1.5">
               <User class="h-4 w-4" />
-              {{ $t('common.subscribers') }} {{ board.subscriberCount || 0 }}
+              {{ $t('common.subscribers') }} {{ formatInteger(board.subscriberCount) }}
             </span>
             <span class="inline-flex items-center gap-1.5">
               <span class="font-medium text-[var(--nv-ink)]">{{ t('board.detail.defaultAdminName') }}</span>

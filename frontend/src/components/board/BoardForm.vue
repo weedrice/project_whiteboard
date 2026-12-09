@@ -17,6 +17,7 @@ import { useAuthStore } from '@/stores/auth'
 import { BOARD_WRITE_LIMITS } from '@/utils/board'
 import { usePwaReloadBlocker } from '@/pwaReloadGuard'
 import { useI18n } from 'vue-i18n'
+import { formatInteger } from '@/utils/numberFormat'
 
 type BoardData = BoardFormData
 type BoardVisibility = 'PUBLIC' | 'UNLISTED' | 'PRIVATE'
@@ -178,7 +179,7 @@ defineExpose({
 
 <template>
   <form @submit.prevent="handleSubmit"
-    class="space-y-6 nv-surface nv-elevated-surface shadow px-4 py-5 sm:rounded-lg sm:p-6 transition-colors duration-200">
+    class="space-y-6 nv-surface nv-elevated-surface nv-border sm:border shadow-[var(--nv-shadow-soft)] px-4 py-5 sm:rounded-[var(--nv-radius-lg)] sm:p-6 transition-colors duration-200">
     <div v-if="error" class="rounded-md nv-status-danger p-4" role="alert" aria-live="assertive">
       <div class="flex">
         <div class="ml-3">
@@ -284,7 +285,7 @@ defineExpose({
         </template>
         <span v-else>{{ $t('board.form.cost') }}: {{ boardCreateCost }} P</span>
         <span class="mx-2 nv-text-subtle">|</span>
-        <span>{{ $t('board.form.currentPoints') }}: {{ userPoints }} P</span>
+        <span>{{ $t('board.form.currentPoints') }}: {{ formatInteger(userPoints) }} P</span>
       </div>
       <BaseButton type="button" variant="secondary" :disabled="isSubmitting" @click="handleCancel">
         {{ $t('common.cancel') }}

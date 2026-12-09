@@ -4,6 +4,7 @@ import { Users, User } from 'lucide-vue-next'
 import type { BoardListItem, BoardSearchItem } from '@/types'
 import { getOptimizedBoardIconUrl, handleImageError } from '@/utils/image'
 import { encodePathSegment } from '@/utils/urlPath'
+import { formatInteger } from '@/utils/numberFormat'
 
 withDefaults(defineProps<{
   board: BoardListItem | BoardSearchItem
@@ -23,7 +24,7 @@ withDefaults(defineProps<{
   >
     <template v-if="variant === 'compact'">
       <div
-        class="flex-shrink-0 h-10 w-10 rounded bg-[var(--nv-accent-bg)] flex items-center justify-center text-[var(--nv-accent)] font-bold overflow-hidden border nv-border">
+        class="flex-shrink-0 h-10 w-10 rounded-[var(--nv-radius-xs)] bg-[var(--nv-accent-bg)] flex items-center justify-center text-[var(--nv-accent)] font-bold overflow-hidden border nv-border">
         <img v-image-state v-if="board.iconUrl" :src="getOptimizedBoardIconUrl(board.iconUrl)" loading="lazy" decoding="async"
           class="h-full w-full object-contain bg-[var(--nv-surface)]" alt="" @error="handleImageError($event)" />
         <span v-else class="text-sm">{{ board.boardName.substring(0, 1) }}</span>
@@ -57,7 +58,7 @@ withDefaults(defineProps<{
       <div class="mt-4 pt-4 border-t nv-border flex items-center justify-between">
          <div class="flex items-center text-sm nv-text-subtle">
             <Users class="flex-shrink-0 mr-1.5 h-4 w-4" />
-            <span>{{ $t('board.list.subscribers', { count: 'subscriberCount' in board ? board.subscriberCount : 0 }) }}</span>
+            <span>{{ $t('board.list.subscribers', { count: formatInteger('subscriberCount' in board ? board.subscriberCount : 0) }) }}</span>
          </div>
       </div>
     </div>

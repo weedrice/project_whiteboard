@@ -46,7 +46,7 @@ const {
       isMobile && !isExpanded
         ? 'relative w-11 flex-shrink-0 sm:w-10'
         : isMobile && isExpanded
-          ? 'nv-global-search-mobile fixed inset-x-0 top-0 z-[var(--nv-z-popup)] h-16 px-4 shadow-sm border-b'
+          ? 'nv-global-search-mobile fixed inset-x-0 top-0 z-[var(--nv-z-popup)] h-16 px-4 shadow-[var(--nv-shadow-soft)] border-b'
           : 'relative w-full max-w-[5rem] sm:max-w-xs md:max-w-md'
     ">
     <!-- Mobile collapsed search button -->
