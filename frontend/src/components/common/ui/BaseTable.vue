@@ -170,7 +170,7 @@ const rootClasses = computed(() => [
     props.appearance === 'standalone'
         ? 'nv-base-table--standalone nv-elevated-surface'
         : 'nv-base-table--embedded',
-    props.appearance === 'standalone' && props.shadow ? 'shadow' : '',
+    props.appearance === 'standalone' && props.shadow ? 'shadow-[var(--nv-shadow-soft)]' : '',
 ])
 
 const scrollContainerClasses = computed(() => [
@@ -180,7 +180,7 @@ const scrollContainerClasses = computed(() => [
 ])
 
 const headerCellClasses = computed(() => [
-    'nv-base-table-header text-xs font-medium uppercase tracking-wider whitespace-nowrap',
+    'nv-base-table-header text-xs font-semibold uppercase tracking-[0.18em] whitespace-nowrap',
     props.density === 'compact'
         ? 'px-2 py-2'
         : 'px-3 sm:px-6 py-2 sm:py-3',
@@ -302,6 +302,7 @@ const bodyCellClasses = computed(() => [
 
 .nv-base-table-header {
     color: var(--nv-muted);
+    font-family: var(--font-mono);
 }
 
 .nv-base-table-header-button {
@@ -314,7 +315,7 @@ const bodyCellClasses = computed(() => [
 }
 
 .nv-base-table-header-button:focus-visible {
-    box-shadow: 0 0 0 2px color-mix(in srgb, var(--nv-accent) 38%, transparent);
+    box-shadow: 0 0 0 2px var(--nv-surface), 0 0 0 4px var(--nv-focus);
 }
 
 .nv-base-table-cell {

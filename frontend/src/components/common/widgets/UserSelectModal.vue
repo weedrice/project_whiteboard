@@ -66,7 +66,7 @@
               class="inline-flex h-4 w-4 items-center justify-center rounded border text-micro"
               :class="isSelected(item.userId)
                 ? 'user-select-check-selected'
-                : 'nv-border-strong text-transparent'"
+                : 'nv-control-border text-transparent'"
             >
               <Check class="h-3 w-3" aria-hidden="true" />
             </span>
@@ -77,7 +77,7 @@
               <span>{{ item.displayName }}</span>
               <span
                 v-if="item.currentManager"
-                class="rounded nv-status-info px-1.5 py-0.5 text-xs font-medium"
+                class="rounded-[var(--nv-radius-xs)] nv-status-info px-1.5 py-0.5 text-xs font-medium"
               >
                 {{ $t('user.selectModal.currentManager') }}
               </span>

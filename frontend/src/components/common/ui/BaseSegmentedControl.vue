@@ -92,7 +92,7 @@ function handleSelectionKeydown(event: KeyboardEvent) {
 <template>
   <div
     :class="[
-      variant === 'joined' && 'isolate inline-flex max-w-full rounded-lg sm:rounded-md shadow-sm w-full sm:w-auto',
+      variant === 'joined' && 'isolate inline-flex max-w-full rounded-lg sm:rounded-md w-full sm:w-auto',
       variant === 'underline' && 'flex border-b nv-border',
       variant === 'pill' && 'flex max-w-full flex-wrap items-center gap-1 rounded-[var(--nv-radius-xl)] border border-[var(--nv-line)] bg-[var(--nv-surface)] p-1',
     ]"
@@ -119,8 +119,8 @@ function handleSelectionKeydown(event: KeyboardEvent) {
           index === options.length - 1 && 'rounded-r-lg sm:rounded-r-md',
           index > 0 && '-ml-px',
           modelValue === option.value
-            ? 'bg-[var(--nv-accent)] border-[var(--nv-accent)] text-[var(--nv-on-accent)] hover:brightness-95'
-            : 'nv-surface border-[var(--nv-border-strong)] nv-text nv-hover-surface',
+            ? 'bg-[var(--nv-accent)] border-[var(--nv-accent)] text-[var(--nv-on-accent)] nv-hover-fill'
+            : 'nv-surface ring-[var(--nv-control-border)] nv-text nv-hover-surface',
         ],
         variant === 'underline' && [
           'min-w-0 flex-1 rounded-b-none border-b-2 px-4 py-2 inline-flex items-center justify-center text-center text-sm font-medium leading-tight whitespace-normal transition-colors',

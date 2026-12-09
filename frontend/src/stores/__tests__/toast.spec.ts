@@ -75,6 +75,23 @@ describe('Toast Store', () => {
             expect(store.toasts).toHaveLength(1)
         })
 
+        it('keeps auto-dismissing error toasts on screen for at least 6 seconds', () => {
+            store.addToast('Request failed', 'error', 3000)
+
+            expect(store.toasts[0].duration).toBe(6000)
+            vi.advanceTimersByTime(5999)
+            expect(store.toasts).toHaveLength(1)
+            vi.advanceTimersByTime(1)
+            expect(store.toasts).toHaveLength(0)
+        })
+
+        it('does not shorten longer error durations or non-error toasts', () => {
+            store.addToast('Update failed', 'error', 8000)
+            store.addToast('Saved', 'success', 3000)
+
+            expect(store.toasts.map((toast) => toast.duration)).toEqual([8000, 3000])
+        })
+
         it('pauses and resumes the remaining display duration', () => {
             store.addToast('Read me', 'info', 3000)
             const id = store.toasts[0].id

@@ -67,7 +67,7 @@ import BaseSkeleton from '@/components/common/ui/BaseSkeleton.vue'
           <div class="mt-6 sm:mt-8">
             <BaseSkeleton width="6rem" height="1.5rem" className="mb-4 sm:mb-6" />
 
-            <div class="mb-6 rounded-[24px] border border-[var(--nv-line)] bg-[color:var(--nv-surface)] px-4 py-4 sm:mb-8 sm:px-5">
+            <div class="mb-6 rounded-[var(--nv-radius-xl)] border border-[var(--nv-line)] bg-[color:var(--nv-surface)] px-4 py-4 sm:mb-8 sm:px-5">
               <BaseSkeleton width="100%" height="5.5rem" rounded="rounded-[18px]" />
               <div class="mt-3 flex justify-end">
                 <BaseSkeleton width="5rem" height="2.25rem" rounded="rounded-lg" />

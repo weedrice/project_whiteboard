@@ -25,12 +25,12 @@ const props = withDefaults(defineProps<{
 const shellClass = computed(() => ({
   'border nv-border': props.bordered,
   'rounded-none': props.radius === 'none',
-  'rounded-md': props.radius === 'md',
-  'rounded-lg': props.radius === 'lg',
-  'rounded-xl': props.radius === 'xl',
+  'rounded-[var(--nv-radius-xs)]': props.radius === 'md',
+  'rounded-[var(--nv-radius-sm)]': props.radius === 'lg',
+  'rounded-[var(--nv-radius-md)]': props.radius === 'xl',
   'shadow-none': props.elevation === 'none',
-  'shadow-sm': props.elevation === 'sm',
-  'shadow-md': props.elevation === 'md',
+  'shadow-[var(--nv-shadow-soft)]': props.elevation === 'sm',
+  'shadow-[var(--nv-shadow-card)]': props.elevation === 'md',
 }))
 
 const contentClass = computed(() => {

@@ -78,12 +78,12 @@ const emit = defineEmits<{
 }
 
 .retry-btn {
-  border-radius: 6px;
+  border-radius: var(--nv-radius-xs);
   background: var(--nv-accent);
   color: var(--nv-on-accent);
   padding: 6px 10px;
   font-size: var(--text-xs);
-  font-weight: 600;
+  font-weight: 500;
 }
 
 .retry-btn.secondary {
@@ -92,7 +92,7 @@ const emit = defineEmits<{
 }
 
 .retry-btn:hover {
-  background: color-mix(in srgb, var(--nv-accent) 88%, black 12%);
+  background: color-mix(in srgb, var(--nv-accent) 88%, var(--nv-hover-tint) 12%);
 }
 
 .retry-btn.secondary:hover {

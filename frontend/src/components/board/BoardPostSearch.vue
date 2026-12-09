@@ -137,7 +137,7 @@ const handleSearchKeyup = (event: KeyboardEvent) => {
   background: color-mix(in srgb, var(--nv-surface) 96%, transparent);
   border: 1px solid var(--nv-line);
   border-color: var(--nv-line);
-  border-radius: 0.45rem;
+  border-radius: var(--nv-radius-sm);
   color: var(--nv-ink);
   height: 2.2rem;
   line-height: 1;
@@ -157,8 +157,8 @@ const handleSearchKeyup = (event: KeyboardEvent) => {
 
 :deep(.nv-board-search-select:focus),
 :deep(.nv-board-search-input:focus) {
-  border-color: color-mix(in srgb, var(--nv-accent) 30%, var(--nv-line));
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--nv-accent) 14%, transparent);
+  border-color: var(--nv-focus);
+  box-shadow: 0 0 0 1px var(--nv-focus);
 }
 
 .nv-board-search-input-wrap {
@@ -168,7 +168,7 @@ const handleSearchKeyup = (event: KeyboardEvent) => {
 .nv-board-search-btn {
   background: var(--nv-accent);
   border-color: var(--nv-accent);
-  border-radius: 0.45rem;
+  border-radius: var(--nv-radius-sm);
   color: var(--nv-on-accent);
   height: 2.2rem;
   line-height: 1;
@@ -176,12 +176,12 @@ const handleSearchKeyup = (event: KeyboardEvent) => {
   min-width: 3.9rem;
   padding-inline: 0.6rem;
   padding-block: 0;
-  transition: filter 0.2s ease, box-shadow 0.2s ease;
+  transition: box-shadow 0.2s ease;
   white-space: nowrap;
 }
 
 .nv-board-search-btn:hover {
-  filter: brightness(0.94);
+  background-image: linear-gradient(color-mix(in srgb, var(--nv-hover-tint) 12%, transparent), color-mix(in srgb, var(--nv-hover-tint) 12%, transparent));
 }
 
 .nv-board-search-write-btn {
@@ -194,22 +194,22 @@ const handleSearchKeyup = (event: KeyboardEvent) => {
   align-items: center;
   background: var(--nv-accent);
   border: 1px solid var(--nv-accent);
-  border-radius: 0.55rem;
+  border-radius: var(--nv-radius-sm);
   color: var(--nv-on-accent);
   display: inline-flex;
   font-size: var(--text-compact);
-  font-weight: 600;
+  font-weight: 500;
   height: 2.2rem;
   justify-content: center;
   line-height: 1;
   min-height: 2.2rem;
   min-width: 4.75rem;
   padding: 0 0.8rem;
-  transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, filter 0.2s ease, box-shadow 0.2s ease;
+  transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
 }
 
 .nv-board-write-btn:hover {
-  filter: brightness(0.94);
+  background-image: linear-gradient(color-mix(in srgb, var(--nv-hover-tint) 12%, transparent), color-mix(in srgb, var(--nv-hover-tint) 12%, transparent));
 }
 
 .nv-board-write-btn,
@@ -219,12 +219,12 @@ const handleSearchKeyup = (event: KeyboardEvent) => {
 
 .nv-board-write-btn:active,
 .nv-board-search-btn:not(:disabled):active {
-  filter: brightness(0.9);
+  background-image: linear-gradient(color-mix(in srgb, var(--nv-hover-tint) 20%, transparent), color-mix(in srgb, var(--nv-hover-tint) 20%, transparent));
 }
 
 .nv-board-write-btn:focus-visible,
 .nv-board-search-btn:focus-visible {
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--nv-accent) 18%, transparent);
+  box-shadow: 0 0 0 2px var(--nv-surface), 0 0 0 4px var(--nv-focus);
   outline: none;
 }
 

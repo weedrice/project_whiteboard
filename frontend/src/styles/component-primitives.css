@@ -24,6 +24,10 @@
     border-color: var(--nv-border-strong);
   }
 
+  .nv-control-border {
+    border-color: var(--nv-control-border);
+  }
+
   .nv-title,
   .nv-text {
     color: var(--nv-ink);
@@ -142,7 +146,7 @@
   }
 
   .nv-focus-ring:focus-visible {
-    box-shadow: 0 0 0 2px color-mix(in srgb, var(--nv-focus) 44%, transparent);
+    box-shadow: 0 0 0 2px var(--nv-surface), 0 0 0 4px var(--nv-focus);
   }
 
   .nv-touch-target {
@@ -194,11 +198,11 @@
   .nv-checkbox {
     accent-color: var(--nv-accent);
     background: var(--nv-surface);
-    border-color: var(--nv-line);
+    border-color: var(--nv-control-border);
   }
 
   .nv-checkbox:focus-visible {
-    box-shadow: 0 0 0 2px color-mix(in srgb, var(--nv-focus) 44%, transparent);
+    box-shadow: 0 0 0 2px var(--nv-surface), 0 0 0 4px var(--nv-focus);
     outline: none;
   }
 
@@ -207,9 +211,9 @@
   }
 
   .input-base {
-    @apply block w-full rounded-md shadow-sm text-xs sm:text-sm px-3 py-2;
+    @apply block w-full rounded-[var(--nv-radius-xs)] text-base sm:text-sm px-3 py-2;
     background: var(--nv-surface);
-    border-color: var(--nv-border-strong);
+    border-color: var(--nv-control-border);
     color: var(--nv-ink);
   }
 
@@ -237,34 +241,50 @@
   }
 
   .btn-primary {
-    @apply inline-flex items-center px-4 py-2 border text-sm font-medium rounded-full shadow-sm focus:outline-none disabled:opacity-50 disabled:cursor-not-allowed;
+    @apply inline-flex items-center px-4 py-2 border text-sm font-medium rounded-[var(--nv-radius-sm)] focus:outline-none disabled:opacity-50 disabled:cursor-not-allowed;
     background: var(--nv-accent);
     border-color: var(--nv-accent);
     color: var(--nv-on-accent);
   }
 
   .btn-secondary {
-    @apply py-2 px-4 border rounded-full shadow-sm text-sm font-medium focus:outline-none;
+    @apply py-2 px-4 border rounded-[var(--nv-radius-sm)] text-sm font-medium focus:outline-none;
     background: var(--nv-surface);
     color: var(--nv-ink);
     border-color: var(--nv-line);
   }
 
   .btn-danger {
-    @apply inline-flex items-center px-4 py-2 border text-sm font-medium rounded-full shadow-sm focus:outline-none;
+    @apply inline-flex items-center px-4 py-2 border text-sm font-medium rounded-[var(--nv-radius-sm)] focus:outline-none;
     background: var(--nv-danger);
     border-color: var(--nv-danger);
     color: var(--nv-on-danger);
   }
 
   .btn-ghost {
-    @apply bg-transparent inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-full focus:outline-none;
+    @apply bg-transparent inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-[var(--nv-radius-sm)] focus:outline-none;
     color: var(--nv-ink-soft);
   }
 
+  /* Hover/press for any filled control: a theme-aware tint layered over its own fill
+     (darker in light, lighter in dark). Use instead of `brightness()`, which darkens in both. */
+  .nv-hover-fill:not(:disabled):hover {
+    background-image: linear-gradient(color-mix(in srgb, var(--nv-hover-tint) 12%, transparent), color-mix(in srgb, var(--nv-hover-tint) 12%, transparent));
+  }
+
+  .nv-hover-fill:not(:disabled):active {
+    background-image: linear-gradient(color-mix(in srgb, var(--nv-hover-tint) 20%, transparent), color-mix(in srgb, var(--nv-hover-tint) 20%, transparent));
+  }
+
+  /* Hover for accent/danger text actions: underline, never dim the colour. */
+  .nv-hover-link:hover {
+    text-decoration-line: underline;
+    text-underline-offset: 2px;
+  }
+
   .btn-primary:hover {
-    background: color-mix(in srgb, var(--nv-accent) 88%, black 12%);
-    border-color: color-mix(in srgb, var(--nv-accent) 88%, black 12%);
+    background: color-mix(in srgb, var(--nv-accent) 88%, var(--nv-hover-tint) 12%);
+    border-color: color-mix(in srgb, var(--nv-accent) 88%, var(--nv-hover-tint) 12%);
   }
 
   .btn-secondary:hover,
@@ -274,15 +294,15 @@
   }
 
   .btn-danger:hover {
-    background: color-mix(in srgb, var(--nv-danger) 88%, black 12%);
-    border-color: color-mix(in srgb, var(--nv-danger) 88%, black 12%);
+    background: color-mix(in srgb, var(--nv-danger) 88%, var(--nv-hover-tint) 12%);
+    border-color: color-mix(in srgb, var(--nv-danger) 88%, var(--nv-hover-tint) 12%);
   }
 
   .btn-primary:focus-visible,
   .btn-secondary:focus-visible,
   .btn-danger:focus-visible,
   .btn-ghost:focus-visible {
-    box-shadow: 0 0 0 2px color-mix(in srgb, var(--nv-focus) 44%, transparent);
+    box-shadow: 0 0 0 2px var(--nv-surface), 0 0 0 4px var(--nv-focus);
   }
 
   .btn-sm {

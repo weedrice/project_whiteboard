@@ -20,7 +20,7 @@
   align-items: center;
   justify-content: space-between;
   border: 1px solid var(--nv-line);
-  border-radius: 1rem;
+  border-radius: var(--nv-radius-lg);
   padding: 0.75rem 0.95rem;
   font-size: var(--text-body-compact);
   color: var(--nv-ink);
@@ -54,7 +54,7 @@
   padding: 0.7rem 0.8rem;
   font-size: var(--text-sm);
   border: 1px solid var(--nv-line);
-  border-radius: 0.9rem;
+  border-radius: var(--nv-radius-lg);
   background: var(--nv-elevated);
   color: var(--nv-ink);
   box-sizing: border-box;
@@ -99,7 +99,7 @@
   min-height: 2.75rem;
   margin-bottom: 8px;
   padding: 6px 8px;
-  border-radius: 0.7rem;
+  border-radius: var(--nv-radius-md);
   border: 1px solid var(--nv-line);
   background: transparent;
   color: var(--nv-ink-soft);
@@ -149,7 +149,7 @@
   width: 100%;
   min-height: 2.75rem;
   aspect-ratio: 1;
-  border-radius: 0.45rem;
+  border-radius: var(--nv-radius-sm);
   border: 2px solid transparent;
   cursor: pointer;
 }
@@ -175,7 +175,7 @@
 .color-panel-custom-input {
   width: 44px;
   height: 44px;
-  border-radius: 0.45rem;
+  border-radius: var(--nv-radius-sm);
   border: 1px solid var(--nv-line);
   padding: 0;
   background: transparent;

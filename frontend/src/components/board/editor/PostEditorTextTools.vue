@@ -51,7 +51,7 @@ function clearFormatting() {
   <button type="button" class="tiptap-btn" :title="t('board.writePost.editTools.clearFormatting')" :aria-label="t('board.writePost.editTools.clearFormatting')" :disabled="formattingDisabled" @mousedown.prevent @click="clearFormatting">
     <RemoveFormatting :size="16" aria-hidden="true" />
   </button>
-  <select data-ui-native="specialized" class="tiptap-select text-xs" :value="blockStyle" :disabled="blockStyleDisabled" :aria-label="t('board.writePost.editTools.blockStyle')" @change="setBlockStyle(($event.target as HTMLSelectElement).value)">
+  <select data-ui-native="specialized" class="tiptap-select text-base sm:text-xs" :value="blockStyle" :disabled="blockStyleDisabled" :aria-label="t('board.writePost.editTools.blockStyle')" @change="setBlockStyle(($event.target as HTMLSelectElement).value)">
     <option value="" disabled>{{ t('board.writePost.editTools.blockStyle') }}</option>
     <option value="paragraph" :disabled="!canSetBlockStyle('paragraph')">{{ t('board.writePost.editTools.paragraph') }}</option>
     <option v-for="level in headingLevels" :key="level" :value="String(level)" :disabled="!canSetBlockStyle(String(level))">{{ t('board.writePost.editTools.heading', { level }) }}</option>

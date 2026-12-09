@@ -11,7 +11,7 @@
           :maxlength="POST_TAG_MAX_LENGTH"
           :label="$t('board.tags.placeholder')"
           :placeholder="$t('board.tags.placeholder')"
-          input-class="rounded-full py-1 text-sm"
+          input-class="rounded-full py-1 text-base sm:text-sm"
           class="min-w-0 flex-1"
           hide-label
           @keydown.enter="handleTagKeydown"

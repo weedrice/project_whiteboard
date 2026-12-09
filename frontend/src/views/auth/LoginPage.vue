@@ -96,14 +96,14 @@ async function handleLogin() {
 <template>
   <AuthFormShell>
     <template #header>
-      <h1 class="text-3xl font-extrabold nv-title">
+      <h1 class="text-3xl font-bold nv-title">
         {{ $t('common.login') }}
       </h1>
       <p class="mt-2 text-xs sm:text-sm nv-text-muted">
         {{ $t('common.or') }}
         <router-link
           to="/signup"
-          class="nv-focus-ring inline-flex min-h-11 items-center rounded-md px-1 font-medium nv-accent-text hover:brightness-95"
+          class="nv-focus-ring inline-flex min-h-11 items-center rounded-md px-1 font-medium nv-accent-text nv-hover-link"
         >
           {{ $t('auth.createAccount') }}
         </router-link>

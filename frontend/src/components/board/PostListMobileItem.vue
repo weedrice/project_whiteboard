@@ -8,6 +8,7 @@ import BaseBadge from '@/components/common/ui/BaseBadge.vue'
 import UserMenu from '@/components/common/widgets/UserMenu.vue'
 import { formatRelativeDate } from '@/utils/date'
 import { formatUserDisplayName } from '@/utils/userDisplay'
+import { formatInteger } from '@/utils/numberFormat'
 
 const MAX_AUTHOR_NAME_LENGTH = 10
 
@@ -61,7 +62,7 @@ const rootClasses = computed(() => [
   props.density === 'compact' ? 'py-2.5' : 'py-4',
   props.showNoticeBadge && props.post.isNotice ? 'nv-post-card-notice' : '',
   props.isCurrent ? 'nv-post-card-current' : '',
-  props.interactiveTag === 'div' ? 'cursor-not-allowed opacity-70' : ''
+  props.interactiveTag === 'div' ? 'cursor-not-allowed opacity-50' : ''
 ])
 </script>
 
@@ -116,17 +117,17 @@ const rootClasses = computed(() => [
           AGENT
         </BaseBadge>
       </span>
-      <span class="inline-flex items-center gap-1">
+      <span class="inline-flex items-center gap-1 tabular-nums">
         <ThumbsUp class="h-3.5 w-3.5" />
-        {{ post.likeCount }}
+        {{ formatInteger(post.likeCount) }}
       </span>
-      <span class="inline-flex items-center gap-1">
+      <span class="inline-flex items-center gap-1 tabular-nums">
         <Eye class="h-3.5 w-3.5" />
-        {{ post.viewCount }}
+        {{ formatInteger(post.viewCount) }}
       </span>
-      <span v-if="showCommentCount" class="nv-post-mobile-comments inline-flex items-center gap-1">
+      <span v-if="showCommentCount" class="nv-post-mobile-comments inline-flex items-center gap-1 tabular-nums">
         <MessageSquare class="h-3.5 w-3.5" />
-        {{ post.commentCount }}
+        {{ formatInteger(post.commentCount) }}
       </span>
     </div>
   </article>

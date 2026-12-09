@@ -151,7 +151,7 @@ watch(() => props.isOpen, (isOpen) => {
       :id="menuId"
       role="menu"
       @keydown="handleMenuKeyDown"
-      class="origin-top-right absolute right-0 mt-2 w-[min(16rem,92vw)] sm:w-64 rounded-md shadow-lg py-1 nv-surface border nv-border focus:outline-none z-50">
+      class="origin-top-right absolute right-0 mt-2 w-[min(16rem,92vw)] sm:w-64 rounded-md shadow-[var(--nv-shadow-popup)] py-1 nv-surface border nv-border focus:outline-none z-[var(--nv-z-popup)]">
       <!-- User Info -->
       <div class="px-3 py-2.5 sm:py-3 border-b nv-border">
         <p class="text-xs sm:text-sm font-medium nv-title truncate">
@@ -162,7 +162,7 @@ watch(() => props.isOpen, (isOpen) => {
         </p>
         <router-link to="/mypage/points"
           role="menuitem"
-          class="flex items-center min-h-[40px] sm:min-h-0 py-1 text-xs sm:text-sm nv-accent-text font-medium nv-press-surface rounded touch-manipulation -mx-2 px-2"
+          class="flex items-center min-h-[40px] sm:min-h-0 py-1 text-xs sm:text-sm nv-accent-text font-medium nv-press-surface rounded-[var(--nv-radius-xs)] touch-manipulation -mx-2 px-2"
           @click="emit('toggle')">
           <CreditCard class="h-3 w-3 sm:h-4 sm:w-4 mr-1 flex-shrink-0" />
           {{ formatInteger(points) }} P
@@ -191,7 +191,7 @@ watch(() => props.isOpen, (isOpen) => {
           </div>
           <kbd
             v-if="item.key"
-            class="hidden sm:inline-block px-1.5 py-0.5 text-xs font-medium nv-text-subtle nv-surface-muted border nv-border rounded"
+            class="hidden sm:inline-block px-1.5 py-0.5 text-xs font-medium nv-text-subtle nv-surface-muted border nv-border rounded-[var(--nv-radius-xs)]"
           >
             {{ item.key }}
           </kbd>

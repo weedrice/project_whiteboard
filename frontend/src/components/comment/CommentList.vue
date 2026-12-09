@@ -248,7 +248,7 @@ onBeforeUnmount(() => {
 
     <div
       id="comment-composer"
-      class="mb-6 rounded-[24px] border border-[var(--nv-line)] bg-[color:var(--nv-surface)] px-4 py-4 sm:mb-8 sm:px-5"
+      class="mb-6 rounded-[var(--nv-radius-xl)] border border-[var(--nv-line)] bg-[color:var(--nv-surface)] px-4 py-4 sm:mb-8 sm:px-5"
     >
       <div v-if="authStore.isAuthenticated && !props.readOnly">
         <CommentForm :postId="postId" />
@@ -256,7 +256,7 @@ onBeforeUnmount(() => {
       <div v-else-if="!props.readOnly" class="text-xs nv-text-subtle sm:text-sm">
         <router-link
           to="/login"
-          class="nv-accent-text underline underline-offset-2 hover:brightness-95"
+          class="nv-accent-text underline underline-offset-2 hover:decoration-2"
         >
           {{ $t('common.login') }}
         </router-link>

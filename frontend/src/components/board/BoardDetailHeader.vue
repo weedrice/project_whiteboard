@@ -8,6 +8,7 @@ import UserMenu from '@/components/common/widgets/UserMenu.vue'
 import type { BoardDetail } from '@/types/board'
 import { getOptimizedBoardIconUrl, handleImageError } from '@/utils/image'
 import { encodePathSegment } from '@/utils/urlPath'
+import { formatInteger } from '@/utils/numberFormat'
 
 withDefaults(defineProps<{
   board: BoardDetail
@@ -68,7 +69,7 @@ const { t } = useI18n()
           <div class="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-[var(--nv-ink-soft)]">
             <span class="inline-flex items-center gap-1.5">
               <User class="h-4 w-4" />
-              {{ $t('common.subscribers') }} {{ board.subscriberCount || 0 }}
+              {{ $t('common.subscribers') }} {{ formatInteger(board.subscriberCount) }}
             </span>
             <span class="inline-flex items-center gap-1.5">
               <span class="font-medium text-[var(--nv-ink)]">{{ t('board.detail.defaultAdminName') }}</span>
@@ -117,7 +118,7 @@ const { t } = useI18n()
 .nv-board-panel {
   background: color-mix(in srgb, var(--nv-surface) 94%, transparent);
   border: 1px solid var(--nv-line);
-  border-radius: 1rem;
+  border-radius: var(--nv-radius-lg);
   box-shadow: var(--nv-shadow-card);
 }
 
@@ -131,13 +132,13 @@ const { t } = useI18n()
 }
 
 .nv-board-icon-wrap {
-  border-radius: 0.9rem;
+  border-radius: var(--nv-radius-lg);
   display: inline-flex;
 }
 
 .nv-board-icon,
 .nv-board-icon-fallback {
-  border-radius: 0.9rem;
+  border-radius: var(--nv-radius-lg);
   height: 5.5rem;
   width: 5.5rem;
 }
@@ -161,12 +162,12 @@ const { t } = useI18n()
 .nv-board-subscribe-btn,
 .nv-board-write-btn {
   align-items: center;
-  border-radius: 0.55rem;
+  border-radius: var(--nv-radius-sm);
   display: inline-flex;
   font-size: var(--text-compact);
-  font-weight: 600;
+  font-weight: 500;
   justify-content: center;
-  transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, filter 0.2s ease, box-shadow 0.2s ease;
+  transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
 }
 
 .nv-board-subscribe-btn {
@@ -200,7 +201,7 @@ const { t } = useI18n()
 }
 
 .nv-board-write-btn:hover {
-  filter: brightness(0.94);
+  background-image: linear-gradient(color-mix(in srgb, var(--nv-hover-tint) 12%, transparent), color-mix(in srgb, var(--nv-hover-tint) 12%, transparent));
 }
 
 .nv-board-subscribe-btn.btn-secondary:not(:disabled):hover {
@@ -208,7 +209,7 @@ const { t } = useI18n()
 }
 
 .nv-board-subscribe-btn.btn-primary:not(:disabled):hover {
-  filter: brightness(0.94);
+  background-image: linear-gradient(color-mix(in srgb, var(--nv-hover-tint) 12%, transparent), color-mix(in srgb, var(--nv-hover-tint) 12%, transparent));
 }
 
 .nv-board-subscribe-btn:not(:disabled),
@@ -218,12 +219,12 @@ const { t } = useI18n()
 
 .nv-board-subscribe-btn:not(:disabled):active,
 .nv-board-write-btn:active {
-  filter: brightness(0.9);
+  background-image: linear-gradient(color-mix(in srgb, var(--nv-hover-tint) 20%, transparent), color-mix(in srgb, var(--nv-hover-tint) 20%, transparent));
 }
 
 .nv-board-subscribe-btn:focus-visible,
 .nv-board-write-btn:focus-visible {
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--nv-accent) 18%, transparent);
+  box-shadow: 0 0 0 2px var(--nv-surface), 0 0 0 4px var(--nv-focus);
   outline: none;
 }
 
@@ -239,12 +240,12 @@ const { t } = useI18n()
   }
 
   .nv-board-panel {
-    border-radius: 0.85rem;
+    border-radius: var(--nv-radius-md);
   }
 
   .nv-board-icon,
   .nv-board-icon-fallback {
-    border-radius: 0.8rem;
+    border-radius: var(--nv-radius-md);
     height: 4.5rem;
     width: 4.5rem;
   }

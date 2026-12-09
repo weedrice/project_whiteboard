@@ -4,7 +4,7 @@
   .nv-rich-content :where(aside[data-callout]) {
     border-inline-start: 3px solid var(--nv-accent);
     background: color-mix(in srgb, var(--nv-accent) 8%, var(--nv-surface));
-    border-radius: 0.5rem;
+    border-radius: var(--nv-radius-sm);
     margin-block: 0.75rem;
     padding: 0.75rem 1rem;
   }
@@ -16,7 +16,7 @@
 
   .nv-rich-content :where(details) {
     border: 1px solid var(--nv-line);
-    border-radius: 0.5rem;
+    border-radius: var(--nv-radius-sm);
     padding: 0.75rem;
     margin-block: 0.75rem;
   }
@@ -27,7 +27,7 @@
   }
 
   .nv-rich-content :where(summary:focus-visible) {
-    outline: 2px solid var(--nv-accent);
+    outline: 2px solid var(--nv-focus);
     outline-offset: 2px;
   }
 
@@ -151,11 +151,16 @@
     }
   }
 
+  /* Avoid single-word last lines in post paragraphs; unsupported browsers wrap as before. */
+  .nv-rich-content :where(p, li) {
+    text-wrap: pretty;
+  }
+
   .nv-rich-content :where(blockquote) {
     background: color-mix(in srgb, var(--nv-accent) 6%, transparent);
     border-left-color: color-mix(in srgb, var(--nv-accent) 45%, var(--nv-line));
     border-left-width: 0.22rem;
-    border-radius: 0 0.75rem 0.75rem 0;
+    border-radius: 0 var(--nv-radius-md) var(--nv-radius-md) 0;
     font-style: normal;
     padding: 0.55rem 0 0.55rem 1rem;
   }
@@ -167,13 +172,13 @@
 
   .nv-rich-content :where(pre) {
     border: 1px solid var(--nv-line);
-    border-radius: 0.85rem;
+    border-radius: var(--nv-radius-md);
     overflow-x: auto;
   }
 
   .nv-rich-content :where(.nv-code-block) {
     border: 1px solid var(--nv-line);
-    border-radius: 0.85rem;
+    border-radius: var(--nv-radius-md);
     margin: 1.25em 0;
     overflow: hidden;
     background: var(--nv-surface-2);
@@ -203,7 +208,7 @@
 
   .nv-rich-content :where(.nv-code-block-copy) {
     border: 1px solid var(--nv-line);
-    border-radius: 0.4rem;
+    border-radius: var(--nv-radius-xs);
     color: var(--nv-ink-soft);
     font-size: var(--text-xs);
     font-weight: 700;
@@ -248,7 +253,7 @@
   .nv-rich-content :where(code) {
     background: color-mix(in srgb, var(--nv-surface-2) 86%, transparent);
     border: 1px solid var(--nv-line);
-    border-radius: 0.35rem;
+    border-radius: var(--nv-radius-xs);
     font-weight: 500;
     padding: 0.12rem 0.32rem;
   }
@@ -259,7 +264,7 @@
   }
 
   .nv-rich-content :where(img) {
-    border-radius: 0.75rem;
+    border-radius: var(--nv-radius-md);
     cursor: zoom-in;
   }
 
@@ -311,17 +316,20 @@
 
   .nv-rich-content :where(.mention-node) {
     background: color-mix(in srgb, var(--nv-accent) 10%, transparent);
-    border-radius: 0.35rem;
+    border-radius: var(--nv-radius-xs);
     color: var(--nv-accent);
     cursor: pointer;
-    font-weight: 700;
+    font-weight: 600;
     padding: 0.05rem 0.25rem;
     transition: background-color 0.15s ease, box-shadow 0.15s ease;
   }
 
   .nv-rich-content :where(.mention-node:hover, .mention-node:focus-visible) {
     background: color-mix(in srgb, var(--nv-accent) 18%, transparent);
-    box-shadow: 0 0 0 2px color-mix(in srgb, var(--nv-accent) 24%, transparent);
+  }
+
+  .nv-rich-content :where(.mention-node:focus-visible) {
+    box-shadow: 0 0 0 2px var(--nv-surface), 0 0 0 4px var(--nv-focus);
     outline: 0;
   }
 

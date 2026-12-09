@@ -198,7 +198,7 @@ useEventListener(() => document, 'keydown', handleKeydown)
         <button
           ref="closeButton"
           type="button"
-          class="absolute right-0 top-0 z-10 inline-flex min-h-11 min-w-11 items-center justify-center rounded-full bg-[var(--nv-media-control-bg)] p-2 text-[var(--nv-on-media)] transition hover:brightness-90 active:brightness-75 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--nv-on-media)]"
+          class="absolute right-0 top-0 z-10 inline-flex min-h-11 min-w-11 items-center justify-center rounded-full bg-[var(--nv-media-control-bg)] p-2 text-[var(--nv-on-media)] transition-colors nv-hover-fill focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--nv-on-media)]"
           :aria-label="$t('common.close')"
           @click="close"
         >
@@ -208,7 +208,7 @@ useEventListener(() => document, 'keydown', handleKeydown)
         <button
           v-if="hasMultipleImages"
           type="button"
-          class="absolute left-0 z-10 inline-flex min-h-11 min-w-11 items-center justify-center rounded-full bg-[var(--nv-media-control-bg)] p-2 text-[var(--nv-on-media)] transition hover:brightness-90 active:brightness-75 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--nv-on-media)]"
+          class="absolute left-0 z-10 inline-flex min-h-11 min-w-11 items-center justify-center rounded-full bg-[var(--nv-media-control-bg)] p-2 text-[var(--nv-on-media)] transition-colors nv-hover-fill focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--nv-on-media)]"
           :aria-label="t('common.previous')"
           @click="go(-1)"
         >
@@ -241,7 +241,7 @@ useEventListener(() => document, 'keydown', handleKeydown)
             ref="retryButton"
             type="button"
             class="min-h-11 rounded-md border border-current bg-[var(--nv-media-control-bg)] px-4 py-2 text-sm text-[var(--nv-on-media)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
-            :class="retrying ? 'cursor-not-allowed opacity-60' : 'cursor-pointer hover:brightness-90 active:brightness-75'"
+            :class="retrying ? 'cursor-not-allowed opacity-50' : 'cursor-pointer nv-hover-fill'"
             :aria-disabled="retrying ? 'true' : undefined"
             @click="retryImage"
           >
@@ -253,7 +253,7 @@ useEventListener(() => document, 'keydown', handleKeydown)
         <button
           v-if="hasMultipleImages"
           type="button"
-          class="absolute right-0 z-10 inline-flex min-h-11 min-w-11 items-center justify-center rounded-full bg-[var(--nv-media-control-bg)] p-2 text-[var(--nv-on-media)] transition hover:brightness-90 active:brightness-75 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--nv-on-media)]"
+          class="absolute right-0 z-10 inline-flex min-h-11 min-w-11 items-center justify-center rounded-full bg-[var(--nv-media-control-bg)] p-2 text-[var(--nv-on-media)] transition-colors nv-hover-fill focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--nv-on-media)]"
           :aria-label="t('common.next')"
           @click="go(1)"
         >
@@ -262,7 +262,7 @@ useEventListener(() => document, 'keydown', handleKeydown)
 
         <div
           v-if="hasMultipleImages"
-          class="absolute bottom-0 rounded-full bg-[var(--nv-media-control-bg)] px-3 py-1 text-xs font-medium text-[var(--nv-on-media)]"
+          class="absolute bottom-0 rounded-full bg-[var(--nv-media-control-bg)] px-3 py-1 text-xs font-medium tabular-nums text-[var(--nv-on-media)]"
         >
           {{ counterLabel }}
         </div>

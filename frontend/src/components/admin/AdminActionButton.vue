@@ -18,9 +18,9 @@ const emit = defineEmits<{
 
 const toneClasses = {
   neutral: 'nv-text-subtle hover:text-[var(--nv-ink)]',
-  accent: 'nv-accent-text hover:brightness-95',
+  accent: 'nv-accent-text nv-hover-link',
   success: 'text-[var(--nv-success-text)] hover:text-[var(--nv-success-text)]',
-  danger: 'text-[var(--nv-danger-text)] hover:brightness-95',
+  danger: 'text-[var(--nv-danger-text)] nv-hover-link',
 }
 </script>
 
@@ -31,7 +31,7 @@ const toneClasses = {
     :aria-label="label"
     :disabled="disabled"
     :class="[
-      'admin-action-button inline-flex items-center justify-center rounded transition-colors disabled:cursor-not-allowed disabled:opacity-50',
+      'admin-action-button inline-flex items-center justify-center rounded-[var(--nv-radius-xs)] transition-colors disabled:cursor-not-allowed disabled:opacity-50',
       iconOnly ? 'btn-icon p-1' : 'px-2 py-1 text-sm font-medium',
       toneClasses[tone],
     ]"

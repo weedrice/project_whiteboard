@@ -43,7 +43,7 @@ const emit = defineEmits<{
 .nv-post-spoiler-card {
   background: color-mix(in srgb, var(--nv-surface) 96%, transparent);
   border: 1px solid var(--nv-line);
-  border-radius: 1.5rem;
+  border-radius: var(--nv-radius-xl);
   box-shadow: var(--nv-shadow-card);
   margin-block: auto;
   max-height: 100%;

@@ -68,7 +68,7 @@ function handleAddKeydown(event: KeyboardEvent) {
           type="button"
           :aria-label="t('board.tags.remove')"
           :title="t('board.tags.remove')"
-          class="ml-1 nv-accent-text hover:brightness-95"
+          class="ml-1 nv-accent-text nv-hover-link"
           @click="emit('remove', tagItem.clientId)"
         >
           <X class="w-3 h-3" />

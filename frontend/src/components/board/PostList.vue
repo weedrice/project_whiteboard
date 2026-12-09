@@ -293,7 +293,7 @@ const columns = computed(() => createPostListColumns({
     <div class="sm:hidden divide-y divide-[var(--nv-line-soft)]">
       <template v-if="loading">
         <div class="space-y-3 px-4 py-4">
-          <div v-for="index in 4" :key="index" class="space-y-3 rounded-[24px] border border-[var(--nv-line)] px-4 py-4">
+          <div v-for="index in 4" :key="index" class="space-y-3 rounded-[var(--nv-radius-xl)] border border-[var(--nv-line)] px-4 py-4">
             <BaseSkeleton width="120px" height="20px" rounded="rounded-full" />
             <BaseSkeleton width="78%" height="18px" />
             <BaseSkeleton width="56%" height="14px" />
@@ -398,7 +398,7 @@ const columns = computed(() => createPostListColumns({
   background: var(--nv-surface);
   color: var(--nv-ink);
   font-size: var(--text-sm);
-  font-weight: 700;
+  font-weight: 500;
   padding: 0.625rem 1.25rem;
 }
 

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { AlertTriangle, Bookmark, Share2, ThumbsUp } from 'lucide-vue-next'
 import { useI18n } from 'vue-i18n'
+import { formatInteger } from '@/utils/numberFormat'
 
 defineProps<{
   liked: boolean
@@ -35,7 +36,7 @@ const { t } = useI18n()
       @click="emit('like')"
     >
       <ThumbsUp class="h-5 w-5" :class="{ 'fill-current bounce-in': isLikeAnimating }" />
-      <span class="nv-post-action-count">{{ likeCount }}</span>
+      <span class="nv-post-action-count">{{ formatInteger(likeCount) }}</span>
     </button>
     <button
       type="button"
@@ -83,7 +84,7 @@ const { t } = useI18n()
   align-items: center;
   background: var(--nv-surface);
   border: 1px solid var(--nv-line);
-  border-radius: 1.1rem;
+  border-radius: var(--nv-radius-lg);
   color: var(--nv-ink-soft);
   display: inline-flex;
   gap: 0.55rem;
@@ -95,6 +96,7 @@ const { t } = useI18n()
 }
 
 .nv-post-action-count {
+  font-variant-numeric: tabular-nums;
   align-items: center;
   background: color-mix(in srgb, var(--nv-surface-2) 92%, transparent);
   border: 1px solid var(--nv-line);

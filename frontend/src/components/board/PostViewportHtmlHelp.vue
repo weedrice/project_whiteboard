@@ -39,7 +39,7 @@ async function copyExample() {
 
 <template>
   <details class="viewport-html-help rounded-xl border border-[var(--nv-line)] bg-[var(--nv-elevated)] p-3 text-sm">
-    <summary class="cursor-pointer rounded font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--nv-accent)]">
+    <summary class="cursor-pointer rounded-[var(--nv-radius-xs)] font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--nv-accent)]">
       {{ t('board.writePost.viewportHtmlHelp.title') }}
     </summary>
     <div class="mt-3 space-y-3">

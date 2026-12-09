@@ -56,7 +56,7 @@ const colors: Record<Toast['type'], string> = {
 <template>
   <div
     ref="toastRef"
-    class="pointer-events-auto w-full max-w-sm overflow-hidden rounded-lg border shadow-lg transition-all duration-300 ease-in-out transform hover:scale-102"
+    class="pointer-events-auto w-full max-w-sm overflow-hidden rounded-lg border shadow-[var(--nv-shadow-popup)] transition-all duration-300 ease-in-out transform hover:scale-102"
     :class="colors[toast.type] || colors.info"
     :role="toast.type === 'error' ? 'alert' : 'status'"
     :aria-live="toast.type === 'error' ? undefined : 'polite'"

@@ -14,7 +14,7 @@ describe('AdminPanel', () => {
     expect(wrapper.classes()).toContain('nv-surface')
     expect(wrapper.classes()).toContain('nv-border')
     expect(wrapper.classes()).toContain('p-5')
-    expect(wrapper.classes()).toContain('shadow')
+    expect(wrapper.classes()).toContain('shadow-[var(--nv-shadow-soft)]')
     expect(wrapper.classes()).toContain('nv-admin-panel')
   })
 
@@ -29,7 +29,7 @@ describe('AdminPanel', () => {
 
     expect(wrapper.classes()).toContain('p-4')
     expect(wrapper.classes()).toContain('max-w-xl')
-    expect(wrapper.classes()).not.toContain('shadow')
+    expect(wrapper.classes()).not.toContain('shadow-[var(--nv-shadow-soft)]')
   })
 
   it('keeps parent layout classes on the root panel', () => {
@@ -62,8 +62,7 @@ describe('AdminPanel', () => {
       },
     })
 
-    expect(wrapper.classes()).toContain('shadow-sm')
-    expect(wrapper.classes()).not.toContain('shadow')
+    expect(wrapper.classes()).toContain('shadow-[var(--nv-shadow-soft)]')
     expect(wrapper.classes()).toContain('border-transparent')
     expect(wrapper.classes()).toContain('overflow-hidden')
   })

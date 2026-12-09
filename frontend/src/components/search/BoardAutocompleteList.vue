@@ -29,7 +29,7 @@ const { t } = useI18n()
     <p class="text-sm nv-text-muted">{{ t('common.messages.loadFailed') }}</p>
     <button
       type="button"
-      class="nv-focus-ring mt-2 min-h-11 rounded-md px-2 text-sm font-medium nv-accent-text hover:brightness-95"
+      class="nv-focus-ring mt-2 min-h-11 rounded-md px-2 text-sm font-medium nv-accent-text nv-hover-link"
       :aria-busy="isFetching ? 'true' : undefined"
       :disabled="isFetching"
       @click="emit('retry')"
@@ -56,7 +56,7 @@ const { t } = useI18n()
         @click="emit('select', board.boardUrl)"
         @mouseenter="emit('highlight', index)"
       >
-        <div class="nv-global-search-badge flex-shrink-0 h-8 w-8 rounded flex items-center justify-center font-bold overflow-hidden border">
+        <div class="nv-global-search-badge flex-shrink-0 h-8 w-8 rounded-[var(--nv-radius-xs)] flex items-center justify-center font-bold overflow-hidden border">
           <img v-image-state
             v-if="board.iconUrl"
             :src="getOptimizedBoardIconUrl(board.iconUrl)"

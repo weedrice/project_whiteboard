@@ -1,6 +1,6 @@
 <template>
     <div class="mx-auto max-w-4xl">
-        <div class="nv-surface nv-elevated-surface shadow overflow-hidden sm:rounded-lg transition-colors duration-200">
+        <div class="nv-surface nv-elevated-surface nv-border sm:border shadow-[var(--nv-shadow-soft)] overflow-hidden sm:rounded-[var(--nv-radius-lg)] transition-colors duration-200">
             <div class="px-4 py-4 sm:py-5 sm:px-6 border-b nv-border flex items-center">
                 <Users class="h-5 w-5 mr-2 nv-text-subtle flex-shrink-0" />
                 <h1 class="text-lg leading-6 font-medium nv-title">{{ $t('user.subscriptions.title') }}</h1>
@@ -53,7 +53,7 @@
                             </div>
                             <button
                                 type="button"
-                                class="subscription-order-button nv-focus-ring inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-full nv-text-subtle nv-hover-surface disabled:cursor-not-allowed disabled:opacity-40 sm:min-h-9 sm:min-w-9"
+                                class="subscription-order-button nv-focus-ring inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-full nv-text-subtle nv-hover-surface disabled:cursor-not-allowed disabled:opacity-50 sm:min-h-9 sm:min-w-9"
                                 :aria-label="$t('user.subscriptions.moveUp', { name: board.boardName })"
                                 :disabled="index === 0 || isReordering"
                                 @click.stop="moveSubscription(board.boardUrl, 'up')"
@@ -62,7 +62,7 @@
                             </button>
                             <button
                                 type="button"
-                                class="subscription-order-button nv-focus-ring inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-full nv-text-subtle nv-hover-surface disabled:cursor-not-allowed disabled:opacity-40 sm:min-h-9 sm:min-w-9"
+                                class="subscription-order-button nv-focus-ring inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-full nv-text-subtle nv-hover-surface disabled:cursor-not-allowed disabled:opacity-50 sm:min-h-9 sm:min-w-9"
                                 :aria-label="$t('user.subscriptions.moveDown', { name: board.boardName })"
                                 :disabled="index === accessibleBoards.length - 1 || isReordering"
                                 @click.stop="moveSubscription(board.boardUrl, 'down')"

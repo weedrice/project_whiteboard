@@ -46,7 +46,7 @@ const {
       isMobile && !isExpanded
         ? 'relative w-11 flex-shrink-0 sm:w-10'
         : isMobile && isExpanded
-          ? 'nv-global-search-mobile fixed inset-x-0 top-0 z-[var(--nv-z-popup)] h-16 px-4 shadow-sm border-b'
+          ? 'nv-global-search-mobile fixed inset-x-0 top-0 z-[var(--nv-z-popup)] h-16 px-4 shadow-[var(--nv-shadow-soft)] border-b'
           : 'relative w-full max-w-[5rem] sm:max-w-xs md:max-w-md'
     ">
     <!-- Mobile collapsed search button -->
@@ -75,7 +75,7 @@ const {
           :aria-controls="searchListboxId"
           :aria-activedescendant="activeDescendantId"
           autocomplete="off"
-          inputClass="nv-global-search-input w-full min-w-0 rounded-full pl-9 pr-4 py-2 text-sm"
+          inputClass="nv-global-search-input w-full min-w-0 rounded-full pl-9 pr-4 py-2 text-base sm:text-sm"
           hideLabel>
           <template #prefix>
             <Search class="nv-global-search-prefix h-4 w-4" />
@@ -98,7 +98,7 @@ const {
       <div
         v-if="showDropdown && isMobile && isExpanded"
         ref="mobileResults"
-        class="nv-global-search-dropdown nv-global-search-mobile-results fixed inset-x-0 top-16 z-[var(--nv-z-overlay)] mx-0 rounded-t-none border-t-0 shadow-lg border overflow-y-auto">
+        class="nv-global-search-dropdown nv-global-search-mobile-results fixed inset-x-0 top-16 z-[var(--nv-z-overlay)] mx-0 rounded-t-none border-t-0 shadow-[var(--nv-shadow-popup)] border overflow-y-auto">
         <BoardAutocompleteList
           :boards="filteredBoards"
           :listbox-id="searchListboxId"
@@ -117,7 +117,7 @@ const {
     <!-- Desktop and collapsed mobile autocomplete dropdown -->
     <div
       v-if="showDropdown && (!isMobile || !isExpanded)"
-      class="nv-global-search-dropdown absolute top-full left-0 right-0 z-50 mt-1 w-full min-w-0 sm:min-w-[16rem] rounded-md shadow-lg border max-h-96 overflow-y-auto">
+      class="nv-global-search-dropdown absolute top-full left-0 right-0 z-[var(--nv-z-popup)] mt-1 w-full min-w-0 sm:min-w-[16rem] rounded-md shadow-[var(--nv-shadow-popup)] border max-h-96 overflow-y-auto">
       <BoardAutocompleteList
         :boards="filteredBoards"
         :listbox-id="searchListboxId"
@@ -150,7 +150,7 @@ const {
 }
 
 .nv-global-search-toggle:focus-visible {
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--nv-accent) 40%, transparent);
+  box-shadow: 0 0 0 2px var(--nv-surface), 0 0 0 4px var(--nv-focus);
 }
 
 .nv-global-search-prefix {
@@ -170,8 +170,8 @@ const {
 }
 
 .nv-global-search-input:focus {
-  border-color: color-mix(in srgb, var(--nv-accent) 30%, var(--nv-line));
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--nv-accent) 14%, transparent);
+  border-color: var(--nv-focus);
+  box-shadow: 0 0 0 1px var(--nv-focus);
 }
 
 .nv-global-search-input::placeholder {

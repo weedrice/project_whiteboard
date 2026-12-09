@@ -146,7 +146,7 @@ watch([() => props.isOpen, displayItems], ([isOpen, boards]) => {
       :id="menuId"
       role="menu"
       @keydown="handleMenuKeyDown"
-      class="origin-top-left absolute left-0 mt-2 w-[min(16rem,92vw)] sm:w-64 rounded-md shadow-lg py-1 sm:py-1 nv-surface border nv-border focus:outline-none z-50">
+      class="origin-top-left absolute left-0 mt-2 w-[min(16rem,92vw)] sm:w-64 rounded-md shadow-[var(--nv-shadow-popup)] py-1 sm:py-1 nv-surface border nv-border focus:outline-none z-[var(--nv-z-popup)]">
       <div v-if="loading" class="px-3 py-3 sm:py-3 text-center">
         <div class="mx-auto h-5 w-5 flex items-center justify-center">
           <BaseSpinner size="sm" class="scale-125" />
@@ -166,7 +166,7 @@ watch([() => props.isOpen, displayItems], ([isOpen, boards]) => {
             class="group flex min-h-11 w-full items-center justify-between px-3 py-2.5 text-xs nv-text-muted nv-hover-surface touch-manipulation sm:min-h-0 sm:py-2 sm:text-sm">
             <span class="truncate">{{ board.boardName }}</span>
             <kbd v-if="index < 10"
-              class="hidden sm:inline-block ml-2 px-1.5 py-0.5 text-xs font-medium nv-text-subtle nv-surface-muted border nv-border rounded">
+              class="hidden sm:inline-block ml-2 px-1.5 py-0.5 text-xs font-medium nv-text-subtle nv-surface-muted border nv-border rounded-[var(--nv-radius-xs)]">
               {{ getNumberBadge(index) }}
             </kbd>
           </button>

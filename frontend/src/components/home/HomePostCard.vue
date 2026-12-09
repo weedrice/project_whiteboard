@@ -252,7 +252,7 @@ watch(() => props.post.postId, () => {
           :aria-label="t('home.card.videoPreview')"
           @click.stop="loadVideoPreview"
         >
-          <span class="inline-flex h-12 w-12 items-center justify-center rounded-full bg-[var(--nv-media-control-bg)] shadow-lg">
+          <span class="inline-flex h-12 w-12 items-center justify-center rounded-full bg-[var(--nv-media-control-bg)] shadow-[var(--nv-shadow-popup)]">
             <Video class="h-5 w-5" aria-hidden="true" />
           </span>
         </button>

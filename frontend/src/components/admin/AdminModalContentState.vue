@@ -40,7 +40,7 @@ const resolvedEmptyText = computed(() => props.emptyText ?? t('common.noData'))
 
   <div v-else-if="error" :class="paddingClass" role="alert" aria-live="assertive">
     <slot name="error">
-      <div class="rounded nv-status-danger px-4 py-3 text-sm">
+      <div class="rounded-[var(--nv-radius-xs)] nv-status-danger px-4 py-3 text-sm">
         {{ resolvedErrorText }}
       </div>
     </slot>
