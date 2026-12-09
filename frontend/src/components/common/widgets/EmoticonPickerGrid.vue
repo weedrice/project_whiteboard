@@ -59,7 +59,7 @@ const { t } = useI18n()
 
 .emoticon-btn {
   align-items: center;
-  border-radius: 8px;
+  border-radius: var(--nv-radius-sm);
   cursor: pointer;
   display: flex;
   flex-direction: column;
@@ -73,7 +73,7 @@ const { t } = useI18n()
 }
 
 .emoticon-btn img {
-  border-radius: 4px;
+  border-radius: var(--nv-radius-xs);
   height: 64px;
   object-fit: contain;
   width: 64px;
@@ -97,7 +97,7 @@ const { t } = useI18n()
   }
 
   .emoticon-btn {
-    border-radius: 6px;
+    border-radius: var(--nv-radius-xs);
     padding: 6px;
   }
 

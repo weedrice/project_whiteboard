@@ -94,7 +94,7 @@ const emit = defineEmits<{
   margin-bottom: 6px;
   padding: 10px 12px;
   border: 1px solid var(--nv-line);
-  border-radius: 8px;
+  border-radius: var(--nv-radius-sm);
   background: var(--nv-elevated);
   color: var(--nv-ink);
   box-sizing: border-box;

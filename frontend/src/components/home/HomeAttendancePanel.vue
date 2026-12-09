@@ -140,7 +140,7 @@ defineExpose({ refresh: () => enabled.value ? refetch() : undefined })
   font-weight: 700;
   min-height: 2.75rem;
   padding: 0.5rem 0.9rem;
-  transition: filter 0.15s ease, opacity 0.15s ease;
+  transition: opacity 0.15s ease;
 }
 
 .nv-attendance-button:disabled {
@@ -150,7 +150,7 @@ defineExpose({ refresh: () => enabled.value ? refetch() : undefined })
 }
 
 .nv-attendance-button:not(:disabled):hover {
-  filter: brightness(0.96);
+  background-image: linear-gradient(color-mix(in srgb, var(--nv-hover-tint) 12%, transparent), color-mix(in srgb, var(--nv-hover-tint) 12%, transparent));
 }
 
 .nv-attendance-retry {

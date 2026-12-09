@@ -118,7 +118,7 @@ const { t } = useI18n()
 .nv-board-panel {
   background: color-mix(in srgb, var(--nv-surface) 94%, transparent);
   border: 1px solid var(--nv-line);
-  border-radius: 1rem;
+  border-radius: var(--nv-radius-lg);
   box-shadow: var(--nv-shadow-card);
 }
 
@@ -132,13 +132,13 @@ const { t } = useI18n()
 }
 
 .nv-board-icon-wrap {
-  border-radius: 0.9rem;
+  border-radius: var(--nv-radius-lg);
   display: inline-flex;
 }
 
 .nv-board-icon,
 .nv-board-icon-fallback {
-  border-radius: 0.9rem;
+  border-radius: var(--nv-radius-lg);
   height: 5.5rem;
   width: 5.5rem;
 }
@@ -162,12 +162,12 @@ const { t } = useI18n()
 .nv-board-subscribe-btn,
 .nv-board-write-btn {
   align-items: center;
-  border-radius: 0.55rem;
+  border-radius: var(--nv-radius-sm);
   display: inline-flex;
   font-size: var(--text-compact);
   font-weight: 600;
   justify-content: center;
-  transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, filter 0.2s ease, box-shadow 0.2s ease;
+  transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
 }
 
 .nv-board-subscribe-btn {
@@ -201,7 +201,7 @@ const { t } = useI18n()
 }
 
 .nv-board-write-btn:hover {
-  filter: brightness(0.94);
+  background-image: linear-gradient(color-mix(in srgb, var(--nv-hover-tint) 12%, transparent), color-mix(in srgb, var(--nv-hover-tint) 12%, transparent));
 }
 
 .nv-board-subscribe-btn.btn-secondary:not(:disabled):hover {
@@ -209,7 +209,7 @@ const { t } = useI18n()
 }
 
 .nv-board-subscribe-btn.btn-primary:not(:disabled):hover {
-  filter: brightness(0.94);
+  background-image: linear-gradient(color-mix(in srgb, var(--nv-hover-tint) 12%, transparent), color-mix(in srgb, var(--nv-hover-tint) 12%, transparent));
 }
 
 .nv-board-subscribe-btn:not(:disabled),
@@ -219,7 +219,7 @@ const { t } = useI18n()
 
 .nv-board-subscribe-btn:not(:disabled):active,
 .nv-board-write-btn:active {
-  filter: brightness(0.9);
+  background-image: linear-gradient(color-mix(in srgb, var(--nv-hover-tint) 20%, transparent), color-mix(in srgb, var(--nv-hover-tint) 20%, transparent));
 }
 
 .nv-board-subscribe-btn:focus-visible,
@@ -240,12 +240,12 @@ const { t } = useI18n()
   }
 
   .nv-board-panel {
-    border-radius: 0.85rem;
+    border-radius: var(--nv-radius-md);
   }
 
   .nv-board-icon,
   .nv-board-icon-fallback {
-    border-radius: 0.8rem;
+    border-radius: var(--nv-radius-md);
     height: 4.5rem;
     width: 4.5rem;
   }

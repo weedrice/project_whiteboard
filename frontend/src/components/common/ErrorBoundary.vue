@@ -146,7 +146,7 @@ provide('resetError', resetError)
     margin-top: 0.5rem;
     padding: 1rem;
     background-color: var(--nv-surface-muted);
-    border-radius: 0.375rem;
+    border-radius: var(--nv-radius-xs);
   font-size: var(--text-xs);
     overflow: auto;
     max-height: 16rem;

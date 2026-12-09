@@ -261,7 +261,7 @@ useHead({
 .nv-board-panel {
   background: color-mix(in srgb, var(--nv-surface) 94%, transparent);
   border: 1px solid var(--nv-line);
-  border-radius: 1rem;
+  border-radius: var(--nv-radius-lg);
   box-shadow: var(--nv-shadow-card);
 }
 
@@ -284,7 +284,7 @@ useHead({
 }
 
 .nv-board-search-btn:not(:disabled):active {
-  filter: brightness(0.9);
+  background-image: linear-gradient(color-mix(in srgb, var(--nv-hover-tint) 20%, transparent), color-mix(in srgb, var(--nv-hover-tint) 20%, transparent));
 }
 
 .nv-board-search-btn:focus-visible {
@@ -304,7 +304,7 @@ useHead({
 
 @media (max-width: 639px) {
   .nv-board-panel {
-    border-radius: 0.85rem;
+    border-radius: var(--nv-radius-md);
   }
 
 }

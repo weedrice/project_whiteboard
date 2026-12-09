@@ -211,7 +211,7 @@
   }
 
   .input-base {
-    @apply block w-full rounded-md shadow-sm text-base sm:text-sm px-3 py-2;
+    @apply block w-full rounded-[var(--nv-radius-xs)] text-base sm:text-sm px-3 py-2;
     background: var(--nv-surface);
     border-color: var(--nv-control-border);
     color: var(--nv-ink);
@@ -241,21 +241,21 @@
   }
 
   .btn-primary {
-    @apply inline-flex items-center px-4 py-2 border text-sm font-medium rounded-[var(--nv-radius-sm)] shadow-sm focus:outline-none disabled:opacity-50 disabled:cursor-not-allowed;
+    @apply inline-flex items-center px-4 py-2 border text-sm font-medium rounded-[var(--nv-radius-sm)] focus:outline-none disabled:opacity-50 disabled:cursor-not-allowed;
     background: var(--nv-accent);
     border-color: var(--nv-accent);
     color: var(--nv-on-accent);
   }
 
   .btn-secondary {
-    @apply py-2 px-4 border rounded-[var(--nv-radius-sm)] shadow-sm text-sm font-medium focus:outline-none;
+    @apply py-2 px-4 border rounded-[var(--nv-radius-sm)] text-sm font-medium focus:outline-none;
     background: var(--nv-surface);
     color: var(--nv-ink);
     border-color: var(--nv-line);
   }
 
   .btn-danger {
-    @apply inline-flex items-center px-4 py-2 border text-sm font-medium rounded-[var(--nv-radius-sm)] shadow-sm focus:outline-none;
+    @apply inline-flex items-center px-4 py-2 border text-sm font-medium rounded-[var(--nv-radius-sm)] focus:outline-none;
     background: var(--nv-danger);
     border-color: var(--nv-danger);
     color: var(--nv-on-danger);
@@ -264,6 +264,22 @@
   .btn-ghost {
     @apply bg-transparent inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-[var(--nv-radius-sm)] focus:outline-none;
     color: var(--nv-ink-soft);
+  }
+
+  /* Hover/press for any filled control: a theme-aware tint layered over its own fill
+     (darker in light, lighter in dark). Use instead of `brightness()`, which darkens in both. */
+  .nv-hover-fill:not(:disabled):hover {
+    background-image: linear-gradient(color-mix(in srgb, var(--nv-hover-tint) 12%, transparent), color-mix(in srgb, var(--nv-hover-tint) 12%, transparent));
+  }
+
+  .nv-hover-fill:not(:disabled):active {
+    background-image: linear-gradient(color-mix(in srgb, var(--nv-hover-tint) 20%, transparent), color-mix(in srgb, var(--nv-hover-tint) 20%, transparent));
+  }
+
+  /* Hover for accent/danger text actions: underline, never dim the colour. */
+  .nv-hover-link:hover {
+    text-decoration-line: underline;
+    text-underline-offset: 2px;
   }
 
   .btn-primary:hover {

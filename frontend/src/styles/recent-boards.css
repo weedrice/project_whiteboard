@@ -2,8 +2,9 @@
 
 @layer components {
   .recent-boards-bar {
-    @apply backdrop-blur-sm border-b transition-colors duration-200;
-    background: color-mix(in srgb, var(--nv-surface) 92%, transparent);
+    @apply border-b transition-colors duration-200;
+    background: color-mix(in srgb, var(--nv-surface) 90%, transparent);
+    backdrop-filter: blur(var(--nv-chrome-blur));
     border-color: var(--nv-line);
   }
 

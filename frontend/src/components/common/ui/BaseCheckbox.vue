@@ -1,10 +1,10 @@
 <template>
     <div
         class="grid min-h-11 grid-cols-[2.75rem_minmax(0,1fr)] items-start"
-        :class="[$attrs.class, disabled ? 'opacity-60' : '']"
+        :class="[$attrs.class, disabled ? 'opacity-50' : '']"
     >
         <label
-            class="flex h-11 w-11 items-center justify-center rounded-md focus-within:ring-2 focus-within:ring-[var(--nv-focus)] focus-within:ring-offset-2"
+            class="flex h-11 w-11 items-center justify-center rounded-md focus-within:ring-2 focus-within:ring-[var(--nv-focus)] focus-within:ring-offset-2 focus-within:ring-offset-[var(--nv-surface)]"
             :class="disabled ? 'cursor-not-allowed' : 'cursor-pointer'"
         >
             <input v-bind="{ ...$attrs, class: undefined }" :id="checkboxId" type="checkbox" :checked="checked" @change="updateValue" :disabled="disabled"

@@ -62,7 +62,7 @@ const rootClasses = computed(() => [
   props.density === 'compact' ? 'py-2.5' : 'py-4',
   props.showNoticeBadge && props.post.isNotice ? 'nv-post-card-notice' : '',
   props.isCurrent ? 'nv-post-card-current' : '',
-  props.interactiveTag === 'div' ? 'cursor-not-allowed opacity-70' : ''
+  props.interactiveTag === 'div' ? 'cursor-not-allowed opacity-50' : ''
 ])
 </script>
 

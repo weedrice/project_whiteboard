@@ -46,7 +46,7 @@ import BaseSkeleton from '@/components/common/ui/BaseSkeleton.vue'
 .nv-board-panel {
   background: color-mix(in srgb, var(--nv-surface) 94%, transparent);
   border: 1px solid var(--nv-line);
-  border-radius: 1rem;
+  border-radius: var(--nv-radius-lg);
   box-shadow: var(--nv-shadow-card);
 }
 
@@ -66,7 +66,7 @@ import BaseSkeleton from '@/components/common/ui/BaseSkeleton.vue'
 
 @media (max-width: 639px) {
   .nv-board-panel {
-    border-radius: 0.85rem;
+    border-radius: var(--nv-radius-md);
   }
 }
 </style>

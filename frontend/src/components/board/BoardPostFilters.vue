@@ -240,7 +240,7 @@ onBeforeUnmount(() => {
   align-items: center;
   background: color-mix(in srgb, var(--nv-surface-2) 72%, transparent);
   border: 1px solid var(--nv-line);
-  border-radius: 0.6rem;
+  border-radius: var(--nv-radius-sm);
   color: var(--nv-ink-soft);
   cursor: pointer;
   display: inline-flex;

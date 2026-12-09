@@ -140,7 +140,7 @@ const auditLogs = computed(() => auditData.value?.content ?? [])
           <component :is="item.icon" class="h-6 w-6" />
         </template>
         <template #footer>
-          <router-link :to="item.path" class="text-sm font-medium nv-accent-text hover:brightness-95">
+          <router-link :to="item.path" class="text-sm font-medium nv-accent-text nv-hover-link">
             {{ t('admin.dashboard.viewDetail') }}
           </router-link>
         </template>

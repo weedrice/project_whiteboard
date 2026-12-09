@@ -580,8 +580,8 @@ onUnmounted(cancelPendingCommentReport)
 }
 
 :deep(.comment-mention:focus-visible) {
-  border-radius: 4px;
-  outline: 2px solid var(--nv-accent);
+  border-radius: var(--nv-radius-xs);
+  outline: 2px solid var(--nv-focus);
   outline-offset: 2px;
 }
 </style>

@@ -77,11 +77,12 @@ defineEmits<{
   justify-content: center;
   min-height: 2.75rem;
   padding: 0 1rem;
-  transition: filter 0.15s ease, transform 0.15s ease;
+  transition: background-color 0.15s ease, transform 0.15s ease;
 }
 
 .nv-empty-state-action:hover {
-  filter: brightness(0.94);
+  /* Ink-filled: step toward the page colour, so it lightens in light and darkens in dark. */
+  background: color-mix(in srgb, var(--nv-ink) 86%, var(--nv-bg));
 }
 
 .nv-empty-state-action:active {

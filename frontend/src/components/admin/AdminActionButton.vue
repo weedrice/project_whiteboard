@@ -18,9 +18,9 @@ const emit = defineEmits<{
 
 const toneClasses = {
   neutral: 'nv-text-subtle hover:text-[var(--nv-ink)]',
-  accent: 'nv-accent-text hover:brightness-95',
+  accent: 'nv-accent-text nv-hover-link',
   success: 'text-[var(--nv-success-text)] hover:text-[var(--nv-success-text)]',
-  danger: 'text-[var(--nv-danger-text)] hover:brightness-95',
+  danger: 'text-[var(--nv-danger-text)] nv-hover-link',
 }
 </script>
 

@@ -108,6 +108,8 @@ html {
     --nv-z-overlay: 90;
     --nv-z-popup: 100;
     --nv-z-toast: 110;
+    /* Sticky and floating chrome: surface at 90% over a 16px backdrop blur. */
+    --nv-chrome-blur: 16px;
   }
 
   body {

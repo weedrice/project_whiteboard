@@ -283,7 +283,7 @@ function resolveFromDetail(log: ErrorLogDetail) {
   width: 100%;
   padding: 6px 10px;
   border: 1px solid var(--nv-line);
-  border-radius: 6px;
+  border-radius: var(--nv-radius-xs);
   background: var(--nv-surface);
   color: var(--nv-ink);
   font-size: var(--text-compact);
@@ -292,7 +292,7 @@ function resolveFromDetail(log: ErrorLogDetail) {
 .error-log-table-wrapper {
   overflow-x: auto;
   border: 1px solid var(--nv-line);
-  border-radius: 8px;
+  border-radius: var(--nv-radius-sm);
   background: var(--nv-surface);
 }
 

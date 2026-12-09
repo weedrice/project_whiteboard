@@ -119,7 +119,7 @@ function handleSelectionKeydown(event: KeyboardEvent) {
           index === options.length - 1 && 'rounded-r-lg sm:rounded-r-md',
           index > 0 && '-ml-px',
           modelValue === option.value
-            ? 'bg-[var(--nv-accent)] border-[var(--nv-accent)] text-[var(--nv-on-accent)] hover:brightness-95'
+            ? 'bg-[var(--nv-accent)] border-[var(--nv-accent)] text-[var(--nv-on-accent)] nv-hover-fill'
             : 'nv-surface ring-[var(--nv-control-border)] nv-text nv-hover-surface',
         ],
         variant === 'underline' && [

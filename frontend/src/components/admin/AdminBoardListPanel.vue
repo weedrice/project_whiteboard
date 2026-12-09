@@ -20,7 +20,7 @@
             <div class="flex items-start justify-between gap-2">
               <GripVertical
                 class="mt-0.5 h-4 w-4 shrink-0 nv-text-subtle drag-handle"
-                :class="reorderDisabled ? 'cursor-not-allowed opacity-40' : 'cursor-move'"
+                :class="reorderDisabled ? 'cursor-not-allowed opacity-50' : 'cursor-move'"
                 aria-hidden="true"
               />
               <button type="button" class="min-h-11 min-w-0 flex-1 rounded-md text-left nv-focus-ring" @click="emit('select', board)">

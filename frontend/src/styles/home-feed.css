@@ -57,7 +57,7 @@
   }
 
   .nv-home-card-title-link:focus-visible {
-    border-radius: 0.25rem;
+    border-radius: var(--nv-radius-xs);
     box-shadow: 0 0 0 2px var(--nv-surface), 0 0 0 4px var(--nv-focus);
     outline: none;
   }

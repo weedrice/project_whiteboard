@@ -89,7 +89,7 @@ watch(
 
     <!-- Main content -->
     <div class="min-w-0 flex flex-1 flex-col md:pl-64">
-      <header class="md:hidden sticky top-0 z-[var(--nv-z-sticky)] border-b border-[var(--nv-line)] bg-[var(--nv-surface)]/95 backdrop-blur">
+      <header class="md:hidden sticky top-0 z-[var(--nv-z-sticky)] border-b border-[var(--nv-line)] bg-[color-mix(in_srgb,var(--nv-surface)_90%,transparent)] backdrop-blur-[var(--nv-chrome-blur)]">
         <div class="flex h-14 items-center justify-between gap-3 px-4">
           <router-link to="/" class="min-w-0 text-base font-semibold nv-title">
             {{ t('admin.layout.title') }}

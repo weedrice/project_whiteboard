@@ -349,7 +349,7 @@ onBeforeUnmount(() => {
 .nv-post-hover-preview {
   background: var(--nv-surface);
   border: 1px solid var(--nv-line);
-  border-radius: 0.75rem;
+  border-radius: var(--nv-radius-md);
   box-shadow: var(--nv-shadow-popup);
   overflow: hidden;
   padding: 0.25rem;
@@ -359,7 +359,7 @@ onBeforeUnmount(() => {
 }
 
 .nv-post-hover-preview img {
-  border-radius: 0.5rem;
+  border-radius: var(--nv-radius-sm);
   height: 100%;
   object-fit: cover;
   width: 100%;

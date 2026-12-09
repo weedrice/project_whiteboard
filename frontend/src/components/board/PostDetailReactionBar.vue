@@ -84,7 +84,7 @@ const { t } = useI18n()
   align-items: center;
   background: var(--nv-surface);
   border: 1px solid var(--nv-line);
-  border-radius: 1.1rem;
+  border-radius: var(--nv-radius-lg);
   color: var(--nv-ink-soft);
   display: inline-flex;
   gap: 0.55rem;

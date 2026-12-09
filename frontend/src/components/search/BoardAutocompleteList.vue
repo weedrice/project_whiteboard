@@ -29,7 +29,7 @@ const { t } = useI18n()
     <p class="text-sm nv-text-muted">{{ t('common.messages.loadFailed') }}</p>
     <button
       type="button"
-      class="nv-focus-ring mt-2 min-h-11 rounded-md px-2 text-sm font-medium nv-accent-text hover:brightness-95"
+      class="nv-focus-ring mt-2 min-h-11 rounded-md px-2 text-sm font-medium nv-accent-text nv-hover-link"
       :aria-busy="isFetching ? 'true' : undefined"
       :disabled="isFetching"
       @click="emit('retry')"

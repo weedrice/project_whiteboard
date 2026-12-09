@@ -69,7 +69,7 @@ const emit = defineEmits<{
   min-width: 12rem;
   overflow-y: auto;
   border: 1px solid var(--nv-line);
-  border-radius: 0.5rem;
+  border-radius: var(--nv-radius-sm);
   background: var(--nv-surface);
   box-shadow: var(--nv-shadow-popup);
   padding: 0.25rem;
@@ -80,7 +80,7 @@ const emit = defineEmits<{
   width: 100%;
   align-items: center;
   gap: 0.5rem;
-  border-radius: 0.375rem;
+  border-radius: var(--nv-radius-xs);
   padding: 0.45rem 0.5rem;
   color: var(--nv-ink);
   text-align: left;

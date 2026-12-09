@@ -170,8 +170,8 @@ const {
 }
 
 .nv-global-search-input:focus {
-  border-color: color-mix(in srgb, var(--nv-accent) 30%, var(--nv-line));
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--nv-accent) 14%, transparent);
+  border-color: var(--nv-focus);
+  box-shadow: 0 0 0 1px var(--nv-focus);
 }
 
 .nv-global-search-input::placeholder {

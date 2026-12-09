@@ -256,7 +256,7 @@ onBeforeUnmount(() => {
       <div v-else-if="!props.readOnly" class="text-xs nv-text-subtle sm:text-sm">
         <router-link
           to="/login"
-          class="nv-accent-text underline underline-offset-2 hover:brightness-95"
+          class="nv-accent-text underline underline-offset-2 hover:decoration-2"
         >
           {{ $t('common.login') }}
         </router-link>

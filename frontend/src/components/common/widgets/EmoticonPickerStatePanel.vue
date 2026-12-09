@@ -78,7 +78,7 @@ const emit = defineEmits<{
 }
 
 .retry-btn {
-  border-radius: 6px;
+  border-radius: var(--nv-radius-xs);
   background: var(--nv-accent);
   color: var(--nv-on-accent);
   padding: 6px 10px;

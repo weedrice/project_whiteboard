@@ -103,7 +103,7 @@ async function handleLogin() {
         {{ $t('common.or') }}
         <router-link
           to="/signup"
-          class="nv-focus-ring inline-flex min-h-11 items-center rounded-md px-1 font-medium nv-accent-text hover:brightness-95"
+          class="nv-focus-ring inline-flex min-h-11 items-center rounded-md px-1 font-medium nv-accent-text nv-hover-link"
         >
           {{ $t('auth.createAccount') }}
         </router-link>
