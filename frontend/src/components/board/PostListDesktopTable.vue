@@ -354,7 +354,7 @@ onBeforeUnmount(() => {
   padding: 0.25rem;
   pointer-events: none;
   position: fixed;
-  z-index: 1000;
+  z-index: var(--nv-z-popup);
 }
 
 .nv-post-hover-preview img {

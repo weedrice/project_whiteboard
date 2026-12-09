@@ -227,7 +227,7 @@ useHead({
               <TrendingUpIcon class="h-4 w-4 text-[var(--nv-accent)]" />
               <p id="home-site-stats-label" class="nv-home-section-kicker">{{ $t('home.landing.siteStats') }}</p>
             </div>
-            <div class="overflow-hidden rounded-[16px] border border-[var(--nv-line)] bg-[var(--nv-line)] shadow-[var(--nv-shadow-soft)]">
+            <div class="overflow-hidden rounded-[var(--nv-radius-lg)] border border-[var(--nv-line)] bg-[var(--nv-line)] shadow-[var(--nv-shadow-soft)]">
               <div role="group" aria-labelledby="home-site-stats-label" class="grid grid-cols-2 gap-px">
               <article
                 v-for="card in siteStatsCards"
@@ -283,7 +283,7 @@ useHead({
         </div>
         <div
           v-else
-          class="rounded-[24px] border border-dashed border-[var(--nv-line)] px-5 py-6 text-sm text-[var(--nv-muted)]"
+          class="rounded-[var(--nv-radius-xl)] border border-dashed border-[var(--nv-line)] px-5 py-6 text-sm text-[var(--nv-muted)]"
         >
           {{ $t('home.landing.trendingEmpty') }}
         </div>
@@ -298,7 +298,7 @@ useHead({
         <HomeActivityList v-if="visibleLiveActivity.length" :posts="visibleLiveActivity" />
         <div
           v-else
-          class="rounded-[24px] border border-dashed border-[var(--nv-line)] px-5 py-6 text-sm text-[var(--nv-muted)]"
+          class="rounded-[var(--nv-radius-xl)] border border-dashed border-[var(--nv-line)] px-5 py-6 text-sm text-[var(--nv-muted)]"
         >
           {{ $t('home.landing.liveActivityEmpty') }}
         </div>

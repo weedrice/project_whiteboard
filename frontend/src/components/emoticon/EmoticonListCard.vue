@@ -21,7 +21,7 @@ const { t } = useI18n()
   <button
     type="button"
     :aria-label="emoticon.name"
-    class="relative w-full nv-surface rounded-lg shadow-sm border nv-border overflow-hidden cursor-pointer text-left hover:shadow-md nv-focus-ring transition-shadow"
+    class="relative w-full nv-surface rounded-lg shadow-sm border nv-border overflow-hidden cursor-pointer text-left hover:shadow-[var(--nv-shadow-card)] nv-focus-ring transition-shadow"
     @click="emit('select', emoticon.emoticonId)"
   >
     <span

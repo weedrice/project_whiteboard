@@ -66,7 +66,7 @@ function openFileInput() {
         type="button"
         :aria-label="$t('common.edit')"
         :title="$t('common.edit')"
-        class="absolute -bottom-3 -right-3 flex h-11 w-11 items-center justify-center rounded-full bg-[var(--nv-accent)] text-[var(--nv-on-accent)] shadow-md hover:brightness-95 sm:-bottom-2 sm:-right-2"
+        class="absolute -bottom-3 -right-3 flex h-11 w-11 items-center justify-center rounded-full bg-[var(--nv-accent)] text-[var(--nv-on-accent)] shadow-[var(--nv-shadow-soft)] hover:brightness-95 sm:-bottom-2 sm:-right-2"
         @click="openFileInput"
       >
         <Upload class="w-4 h-4" />
@@ -80,7 +80,7 @@ function openFileInput() {
         type="button"
         :aria-label="$t('common.edit')"
         :title="$t('common.edit')"
-        class="absolute -bottom-3 -right-3 flex h-11 w-11 items-center justify-center rounded-full bg-[var(--nv-accent)] text-[var(--nv-on-accent)] shadow-md hover:brightness-95 sm:-bottom-2 sm:-right-2"
+        class="absolute -bottom-3 -right-3 flex h-11 w-11 items-center justify-center rounded-full bg-[var(--nv-accent)] text-[var(--nv-on-accent)] shadow-[var(--nv-shadow-soft)] hover:brightness-95 sm:-bottom-2 sm:-right-2"
         @click="openFileInput"
       >
         <Upload class="w-4 h-4" />

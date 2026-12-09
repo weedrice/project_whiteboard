@@ -98,7 +98,7 @@ const {
       <div
         v-if="showDropdown && isMobile && isExpanded"
         ref="mobileResults"
-        class="nv-global-search-dropdown nv-global-search-mobile-results fixed inset-x-0 top-16 z-[var(--nv-z-overlay)] mx-0 rounded-t-none border-t-0 shadow-lg border overflow-y-auto">
+        class="nv-global-search-dropdown nv-global-search-mobile-results fixed inset-x-0 top-16 z-[var(--nv-z-overlay)] mx-0 rounded-t-none border-t-0 shadow-[var(--nv-shadow-popup)] border overflow-y-auto">
         <BoardAutocompleteList
           :boards="filteredBoards"
           :listbox-id="searchListboxId"
@@ -117,7 +117,7 @@ const {
     <!-- Desktop and collapsed mobile autocomplete dropdown -->
     <div
       v-if="showDropdown && (!isMobile || !isExpanded)"
-      class="nv-global-search-dropdown absolute top-full left-0 right-0 z-50 mt-1 w-full min-w-0 sm:min-w-[16rem] rounded-md shadow-lg border max-h-96 overflow-y-auto">
+      class="nv-global-search-dropdown absolute top-full left-0 right-0 z-[var(--nv-z-popup)] mt-1 w-full min-w-0 sm:min-w-[16rem] rounded-md shadow-[var(--nv-shadow-popup)] border max-h-96 overflow-y-auto">
       <BoardAutocompleteList
         :boards="filteredBoards"
         :listbox-id="searchListboxId"

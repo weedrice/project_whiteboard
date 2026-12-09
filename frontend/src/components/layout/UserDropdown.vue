@@ -151,7 +151,7 @@ watch(() => props.isOpen, (isOpen) => {
       :id="menuId"
       role="menu"
       @keydown="handleMenuKeyDown"
-      class="origin-top-right absolute right-0 mt-2 w-[min(16rem,92vw)] sm:w-64 rounded-md shadow-lg py-1 nv-surface border nv-border focus:outline-none z-50">
+      class="origin-top-right absolute right-0 mt-2 w-[min(16rem,92vw)] sm:w-64 rounded-md shadow-[var(--nv-shadow-popup)] py-1 nv-surface border nv-border focus:outline-none z-[var(--nv-z-popup)]">
       <!-- User Info -->
       <div class="px-3 py-2.5 sm:py-3 border-b nv-border">
         <p class="text-xs sm:text-sm font-medium nv-title truncate">

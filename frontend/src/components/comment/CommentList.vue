@@ -248,7 +248,7 @@ onBeforeUnmount(() => {
 
     <div
       id="comment-composer"
-      class="mb-6 rounded-[24px] border border-[var(--nv-line)] bg-[color:var(--nv-surface)] px-4 py-4 sm:mb-8 sm:px-5"
+      class="mb-6 rounded-[var(--nv-radius-xl)] border border-[var(--nv-line)] bg-[color:var(--nv-surface)] px-4 py-4 sm:mb-8 sm:px-5"
     >
       <div v-if="authStore.isAuthenticated && !props.readOnly">
         <CommentForm :postId="postId" />

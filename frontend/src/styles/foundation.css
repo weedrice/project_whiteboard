@@ -46,7 +46,7 @@ html {
     --nv-text: var(--nv-ink); /* deprecated alias — use --nv-ink */
     --nv-ink-soft: #3a3a3a;
     --nv-text-muted: var(--nv-ink-soft); /* deprecated alias — use --nv-ink-soft */
-    --nv-muted: #686864;
+    --nv-muted: #666662;
     --nv-text-subtle: var(--nv-muted); /* deprecated alias — use --nv-muted */
     --nv-line: #e2e0da;
     --nv-border: var(--nv-line); /* deprecated alias — use --nv-line */
@@ -127,7 +127,7 @@ html {
     --nv-text: var(--nv-ink); /* deprecated alias — use --nv-ink */
     --nv-ink-soft: #c8c7c2;
     --nv-text-muted: var(--nv-ink-soft); /* deprecated alias — use --nv-ink-soft */
-    --nv-muted: #8f9095;
+    --nv-muted: #919297;
     --nv-text-subtle: var(--nv-muted); /* deprecated alias — use --nv-muted */
     --nv-line: #25252a;
     --nv-border: var(--nv-line); /* deprecated alias — use --nv-line */

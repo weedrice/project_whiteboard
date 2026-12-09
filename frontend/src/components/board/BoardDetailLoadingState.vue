@@ -7,7 +7,7 @@ import BaseSkeleton from '@/components/common/ui/BaseSkeleton.vue'
     <section class="nv-board-panel nv-elevated-surface nv-board-header-panel p-4 sm:p-6">
       <div class="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
         <div class="flex items-start gap-3">
-          <BaseSkeleton width="5rem" height="5rem" rounded="rounded-[14px]" className="flex-shrink-0" />
+          <BaseSkeleton width="5rem" height="5rem" rounded="rounded-[var(--nv-radius-lg)]" className="flex-shrink-0" />
           <div class="space-y-2.5">
             <BaseSkeleton width="220px" height="34px" />
             <div class="flex gap-3">
@@ -18,8 +18,8 @@ import BaseSkeleton from '@/components/common/ui/BaseSkeleton.vue'
           </div>
         </div>
         <div class="space-y-2 lg:w-32">
-          <BaseSkeleton width="100%" height="34px" rounded="rounded-[10px]" />
-          <BaseSkeleton width="100%" height="34px" rounded="rounded-[10px]" />
+          <BaseSkeleton width="100%" height="34px" rounded="rounded-[var(--nv-radius-sm)]" />
+          <BaseSkeleton width="100%" height="34px" rounded="rounded-[var(--nv-radius-sm)]" />
         </div>
       </div>
     </section>
@@ -27,7 +27,7 @@ import BaseSkeleton from '@/components/common/ui/BaseSkeleton.vue'
     <section class="nv-board-panel nv-elevated-surface nv-board-list-panel overflow-hidden">
       <div class="border-b border-[var(--nv-line)] px-4 py-3 sm:px-5">
         <div class="flex gap-2 overflow-hidden">
-          <BaseSkeleton v-for="index in 4" :key="index" width="72px" height="34px" rounded="rounded-[10px]" />
+          <BaseSkeleton v-for="index in 4" :key="index" width="72px" height="34px" rounded="rounded-[var(--nv-radius-sm)]" />
         </div>
       </div>
       <div class="space-y-3 px-4 py-5 sm:px-5">

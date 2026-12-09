@@ -29,7 +29,7 @@ const formatNumber = (value: number) => numberFormatter.value.format(value)
       </RouterLink>
     </div>
 
-    <div v-if="isLoading" class="overflow-hidden rounded-[16px] border border-[var(--nv-line)] bg-[var(--nv-line)]">
+    <div v-if="isLoading" class="overflow-hidden rounded-[var(--nv-radius-lg)] border border-[var(--nv-line)] bg-[var(--nv-line)]">
       <div class="grid grid-cols-2 gap-px xl:grid-cols-7">
         <div
           v-for="index in 7"
@@ -42,7 +42,7 @@ const formatNumber = (value: number) => numberFormatter.value.format(value)
     </div>
     <div
       v-else-if="boards.length"
-      class="overflow-hidden rounded-[16px] border border-[var(--nv-line)] bg-[var(--nv-line)] shadow-[var(--nv-shadow-soft)]"
+      class="overflow-hidden rounded-[var(--nv-radius-lg)] border border-[var(--nv-line)] bg-[var(--nv-line)] shadow-[var(--nv-shadow-soft)]"
     >
       <div class="grid grid-cols-2 gap-px xl:grid-cols-7">
         <RouterLink
@@ -77,7 +77,7 @@ const formatNumber = (value: number) => numberFormatter.value.format(value)
     </div>
     <div
       v-else
-      class="rounded-[24px] border border-dashed border-[var(--nv-line)] px-5 py-6 text-sm text-[var(--nv-muted)]"
+      class="rounded-[var(--nv-radius-xl)] border border-dashed border-[var(--nv-line)] px-5 py-6 text-sm text-[var(--nv-muted)]"
     >
       {{ isError ? t('home.landing.boardsUnavailable') : t('home.landing.emptyBoards') }}
     </div>
