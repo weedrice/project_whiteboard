@@ -92,7 +92,7 @@ describe('BaseTable', () => {
             },
         })
 
-        expect(defaultWrapper.get('.nv-base-table').classes()).toContain('shadow')
+        expect(defaultWrapper.get('.nv-base-table').classes()).toContain('shadow-[var(--nv-shadow-soft)]')
         expect(defaultWrapper.get('th').classes()).toEqual(expect.arrayContaining(['px-3', 'sm:px-6']))
         expect(defaultWrapper.get('td').classes()).toEqual(expect.arrayContaining(['px-3', 'sm:px-6']))
 
@@ -107,7 +107,7 @@ describe('BaseTable', () => {
             },
         })
 
-        expect(compactWrapper.get('.nv-base-table').classes()).not.toContain('shadow')
+        expect(compactWrapper.get('.nv-base-table').classes()).not.toContain('shadow-[var(--nv-shadow-soft)]')
         expect(compactWrapper.get('.overflow-x-auto').classes()).toEqual(expect.arrayContaining(['max-h-[420px]', 'overflow-y-auto']))
         expect(compactWrapper.get('th').classes()).toEqual(expect.arrayContaining(['px-2', 'py-2']))
         expect(compactWrapper.get('td').classes()).toEqual(expect.arrayContaining(['px-2', 'py-1.5']))
@@ -140,7 +140,7 @@ describe('BaseTable', () => {
         expect(root.classes()).toContain('nv-base-table--embedded')
         expect(root.classes()).not.toContain('nv-base-table--standalone')
         expect(root.classes()).not.toContain('nv-elevated-surface')
-        expect(root.classes()).not.toContain('shadow')
+        expect(root.classes()).not.toContain('shadow-[var(--nv-shadow-soft)]')
     })
 
     it('supports keyboard activation when rows opt into interactive behavior', async () => {

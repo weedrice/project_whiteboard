@@ -204,9 +204,10 @@ for (const viewport of viewports) {
     await expect(inquiryHeading).toBeVisible()
     await expect(inquiryHeading).toHaveCSS('font-size', '24px')
     await expect(page.locator('select')).toHaveCount(2)
+    // Form controls stay at 16px below `sm` so iOS Safari does not zoom on focus.
     await expect(page.locator('select').first()).toHaveCSS(
       'font-size',
-      viewport.name === 'mobile' ? '12px' : '14px',
+      viewport.name === 'mobile' ? '16px' : '14px',
     )
     await expect(page.getByRole('heading', { level: 2, name: '공통 UI 문의' })).toBeVisible()
     await expect(page.locator('[data-inquiry-status="IN_PROGRESS"]')).toBeVisible()

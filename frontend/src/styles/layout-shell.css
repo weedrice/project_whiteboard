@@ -12,8 +12,8 @@
     top: 0;
     z-index: var(--nv-z-sticky);
     border-bottom: 1px solid var(--nv-line);
-    background: color-mix(in srgb, var(--nv-surface) 88%, transparent);
-    backdrop-filter: blur(16px);
+    background: color-mix(in srgb, var(--nv-surface) 90%, transparent);
+    backdrop-filter: blur(var(--nv-chrome-blur));
   }
 
   .nv-shell-tab {
@@ -31,7 +31,6 @@
     background: var(--nv-accent-bg);
     box-shadow: inset 0 -2px 0 var(--nv-accent);
     color: var(--nv-accent);
-    font-weight: 700;
   }
 
   .nv-shell-tab-button {
@@ -76,13 +75,13 @@
     @apply fixed inset-x-0 bottom-0 z-[var(--nv-z-nav)] mx-auto grid max-w-xl grid-cols-5 items-center gap-2 px-4 py-3 md:hidden;
     min-height: var(--nv-bottom-nav-height);
     padding-bottom: calc(0.75rem + env(safe-area-inset-bottom));
-    background: color-mix(in srgb, var(--nv-surface) 92%, transparent);
+    background: color-mix(in srgb, var(--nv-surface) 90%, transparent);
     border-top: 1px solid var(--nv-line);
-    backdrop-filter: blur(20px);
+    backdrop-filter: blur(var(--nv-chrome-blur));
   }
 
   .nv-mobile-nav-item {
-    @apply relative min-w-0 inline-flex min-h-[44px] cursor-pointer flex-col items-center justify-center gap-1 rounded-2xl px-1 py-2 text-xs font-semibold tracking-[0.02em] transition-colors;
+    @apply relative min-w-0 inline-flex min-h-[44px] cursor-pointer flex-col items-center justify-center gap-1 rounded-[var(--nv-radius-lg)] px-1 py-2 text-xs font-semibold tracking-[0.02em] transition-colors;
     color: var(--nv-muted);
   }
 
@@ -90,7 +89,7 @@
   .nv-mobile-nav-fab:focus-visible,
   .nv-mobile-sheet-item:focus-visible {
     outline: none;
-    box-shadow: 0 0 0 2px color-mix(in srgb, var(--nv-focus) 44%, transparent);
+    box-shadow: 0 0 0 2px var(--nv-surface), 0 0 0 4px var(--nv-focus);
   }
 
   .nv-mobile-nav-label {
@@ -110,7 +109,7 @@
   }
 
   .nv-mobile-nav-fab {
-    @apply mx-auto inline-flex h-14 w-14 cursor-pointer items-center justify-center rounded-full shadow-lg transition-transform;
+    @apply mx-auto inline-flex h-14 w-14 cursor-pointer items-center justify-center rounded-full shadow-[var(--nv-shadow-popup)] transition-transform;
     background: linear-gradient(135deg, var(--nv-accent), color-mix(in srgb, var(--nv-accent) 70%, white));
     color: var(--nv-on-accent);
     transform: translateY(-0.9rem);
@@ -129,7 +128,7 @@
   }
 
   .nv-mobile-sheet-item {
-    @apply flex w-full cursor-pointer items-center justify-between gap-3 rounded-2xl px-4 py-3 text-left text-sm transition-colors;
+    @apply flex w-full cursor-pointer items-center justify-between gap-3 rounded-[var(--nv-radius-lg)] px-4 py-3 text-left text-sm transition-colors;
     background: var(--nv-surface-2);
     color: var(--nv-ink);
   }
@@ -139,10 +138,6 @@
   }
 
   @media (max-width: 639px) {
-    .nv-topnav {
-      backdrop-filter: blur(12px);
-    }
-
     .nv-shell-icon-button {
       height: 2.75rem;
       width: 2.75rem;

@@ -74,7 +74,7 @@ function runAction(action: TableAction) {
     <div class="tiptap-toolbar-row tiptap-toolbar-row--scrollable">
       <div class="tiptap-toolbar-group">
         <button type="button" class="tiptap-btn tiptap-btn-pill" data-table-action="distributeColumns" :disabled="!isTableActive || !editor.isEditable" @mousedown.prevent @click="distributePostEditorColumns(editor)">{{ t('board.writePost.tableTools.distributeColumns') }}</button>
-        <select data-ui-native="specialized" class="tiptap-select text-xs" :value="cellBackground" :disabled="!isTableActive || !editor.isEditable" :aria-label="t('board.writePost.tableTools.background')" @change="setBackground(($event.target as HTMLSelectElement).value)">
+        <select data-ui-native="specialized" class="tiptap-select text-base sm:text-xs" :value="cellBackground" :disabled="!isTableActive || !editor.isEditable" :aria-label="t('board.writePost.tableTools.background')" @change="setBackground(($event.target as HTMLSelectElement).value)">
           <option value="">{{ t('board.writePost.tableTools.noBackground') }}</option>
           <option v-for="(color, index) in backgroundColors" :key="color" :value="color">{{ colorLabels[index] }}</option>
           <option v-if="cellBackground && !backgroundColors.includes(cellBackground)" :value="cellBackground" disabled>{{ t('board.writePost.tableTools.customBackground') }}</option>

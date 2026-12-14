@@ -29,7 +29,7 @@ const goToPost = (post: FeedPost) => {
       @click="goToPost(post)"
     >
       <div class="flex min-w-0 items-start gap-2 sm:items-center sm:gap-3">
-        <span class="w-auto flex-shrink-0 whitespace-nowrap text-left text-xs font-medium uppercase tracking-[0.14em] text-[var(--nv-muted)] sm:w-[5.75rem]">
+        <span class="w-auto flex-shrink-0 whitespace-nowrap text-left text-xs font-medium uppercase tracking-[0.18em] text-[var(--nv-muted)] sm:w-[5.75rem]">
           {{ formatRelativeDate(post.createdAt) }}
         </span>
         <div class="min-w-0">

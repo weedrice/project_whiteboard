@@ -19,7 +19,7 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border-radius: 0.7rem;
+  border-radius: var(--nv-radius-md);
   border: 1px solid transparent;
   color: var(--nv-ink-soft);
   background: transparent;
@@ -38,7 +38,7 @@
 }
 
 .tiptap-btn:focus-visible {
-  outline: 2px solid var(--nv-accent);
+  outline: 2px solid var(--nv-focus);
   outline-offset: 2px;
 }
 
@@ -98,7 +98,7 @@
   align-items: center;
   background: color-mix(in srgb, var(--nv-surface) 88%, transparent);
   border: 1px solid var(--nv-line);
-  border-radius: 0.85rem;
+  border-radius: var(--nv-radius-md);
   display: inline-flex;
   gap: 0.15rem;
   padding: 0.2rem;
@@ -139,7 +139,7 @@
   align-items: center;
   background: color-mix(in srgb, var(--nv-surface) 92%, transparent);
   border: 1px solid var(--nv-line);
-  border-radius: 0.85rem;
+  border-radius: var(--nv-radius-md);
   color: var(--nv-ink-soft);
   display: inline-flex;
   flex-wrap: wrap;
@@ -188,7 +188,7 @@
   height: 2.25rem;
   min-width: 6.5rem;
   padding: 0 0.6rem;
-  border-radius: 0.7rem;
+  border-radius: var(--nv-radius-md);
   border: 1px solid var(--nv-line);
   background: var(--nv-elevated);
   color: var(--nv-ink);
@@ -284,9 +284,9 @@
   padding: 0.25rem;
   max-width: calc(100vw - 16px);
   border: 1px solid var(--nv-line);
-  border-radius: 0.6rem;
+  border-radius: var(--nv-radius-sm);
   background: var(--nv-surface);
-  box-shadow: 0 4px 16px rgb(0 0 0 / 15%);
+  box-shadow: var(--nv-shadow-popup);
 }
 
 .post-editor-focus {

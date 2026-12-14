@@ -324,6 +324,7 @@ onBeforeUnmount(() => {
 }
 
 .nv-post-count-cell {
+  font-variant-numeric: tabular-nums;
   align-items: center;
   display: inline-flex;
   gap: 0.25rem;
@@ -348,17 +349,17 @@ onBeforeUnmount(() => {
 .nv-post-hover-preview {
   background: var(--nv-surface);
   border: 1px solid var(--nv-line);
-  border-radius: 0.75rem;
-  box-shadow: 0 12px 32px color-mix(in srgb, var(--nv-ink) 22%, transparent);
+  border-radius: var(--nv-radius-md);
+  box-shadow: var(--nv-shadow-popup);
   overflow: hidden;
   padding: 0.25rem;
   pointer-events: none;
   position: fixed;
-  z-index: 1000;
+  z-index: var(--nv-z-popup);
 }
 
 .nv-post-hover-preview img {
-  border-radius: 0.5rem;
+  border-radius: var(--nv-radius-sm);
   height: 100%;
   object-fit: cover;
   width: 100%;
@@ -413,8 +414,8 @@ onBeforeUnmount(() => {
   color: var(--nv-muted);
   font-family: var(--font-mono);
   font-size: var(--nv-type-kicker);
-  font-weight: 700;
-  letter-spacing: 0.14em;
+  font-weight: 600;
+  letter-spacing: 0.18em;
 }
 
 :deep(.post-list-row td) {

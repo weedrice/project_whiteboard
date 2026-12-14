@@ -26,7 +26,7 @@
       <div
         v-for="i in count"
         :key="i"
-        class="block overflow-hidden rounded-lg border nv-border nv-surface nv-elevated-surface shadow transition-colors duration-200"
+        class="block overflow-hidden rounded-lg border nv-border nv-surface nv-elevated-surface shadow-[var(--nv-shadow-soft)] transition-colors duration-200"
       >
         <div class="p-6">
           <div class="flex items-center">

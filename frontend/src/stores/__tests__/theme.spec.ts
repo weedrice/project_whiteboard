@@ -140,6 +140,25 @@ describe('Theme Store', () => {
         })
     })
 
+    describe('browser theme-color sync', () => {
+        it('updates the theme-color meta to match the active theme background', async () => {
+            const meta = document.createElement('meta')
+            meta.setAttribute('name', 'theme-color')
+            meta.setAttribute('content', '#f6f5f2')
+            document.head.appendChild(meta)
+
+            try {
+                await store.toggleTheme()
+                expect(meta.getAttribute('content')).toBe('#0c0c0d')
+
+                await store.toggleTheme()
+                expect(meta.getAttribute('content')).toBe('#f6f5f2')
+            } finally {
+                meta.remove()
+            }
+        })
+    })
+
     describe('localStorage sync', () => {
         it('updates localStorage when theme changes to dark', async () => {
             store.setTheme('DARK')

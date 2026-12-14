@@ -48,7 +48,7 @@ This module owns the Vue 3, TypeScript, Vite, Pinia, Vue Router, and TanStack Vu
 
 - Reuse base UI, toast, modal, and form components. Keep responsive behavior, dark mode, and keyboard accessibility intact.
 - Put changed user-visible copy in the existing locale system, unless the user explicitly requests a one-off local-only label.
-- Prefer `BaseButton`. Custom buttons and action links need a pointer cursor while enabled, visible hover, active/pressed, and focus-visible states. Colored buttons lower brightness on hover; disabled controls use `cursor: not-allowed` with no hover/active motion.
+- Prefer `BaseButton`. Custom buttons and action links need a pointer cursor while enabled, visible hover, active/pressed, and focus-visible states. Filled (colored) buttons show hover with the theme-aware `--nv-hover-tint`, which darkens in light and lightens in dark (`.btn-*` mixes it into the fill; other filled controls use `.nv-hover-fill`), never `brightness()`/`filter`; text actions use `.nv-hover-link`, and icon-only actions need a non-text cue such as a `--nv-surface-hover` background; disabled controls use `cursor: not-allowed` with no hover/active motion.
 - Never place secrets in client code or browser-exposed `VITE_*` values. Use untracked local Vite env files and do not hardcode environment-specific URLs in components.
 - Access tokens remain memory-only through `src/utils/authTokenStorage.ts`; legacy localStorage token keys are removed. Refresh tokens remain backend-issued HttpOnly cookies sent with credentials. Do not introduce another token store.
 

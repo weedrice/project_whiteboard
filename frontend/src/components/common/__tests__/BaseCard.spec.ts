@@ -29,7 +29,7 @@ describe('BaseCard', () => {
     })
 
     expect(wrapper.element.tagName).toBe('SECTION')
-    expect(wrapper.classes()).toEqual(expect.arrayContaining(['rounded-xl', 'shadow-md', 'border']))
+    expect(wrapper.classes()).toEqual(expect.arrayContaining(['rounded-[var(--nv-radius-md)]', 'shadow-[var(--nv-shadow-card)]', 'border']))
     expect(wrapper.get('section > div').classes()).toEqual(expect.arrayContaining(['p-5', 'sm:p-6']))
   })
 })

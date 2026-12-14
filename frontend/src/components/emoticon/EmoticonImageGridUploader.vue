@@ -98,7 +98,7 @@ function openFileInput() {
           type="button"
           :aria-label="$t('common.add')"
           :title="$t('common.add')"
-          class="aspect-square w-full border-2 border-dashed nv-border rounded flex flex-col items-center justify-center nv-text-subtle hover:border-[var(--nv-focus)] hover:text-[var(--nv-accent)] transition-colors"
+          class="aspect-square w-full border-2 border-dashed nv-border rounded-[var(--nv-radius-xs)] flex flex-col items-center justify-center nv-text-subtle hover:border-[var(--nv-focus)] hover:text-[var(--nv-accent)] transition-colors"
           @click="openFileInput"
         >
           <Plus class="w-6 h-6" />

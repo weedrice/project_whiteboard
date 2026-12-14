@@ -36,7 +36,7 @@ const toneClass = computed(() => {
 <style scoped>
 .admin-metric-card {
   border: 1px solid var(--nv-line);
-  border-radius: 8px;
+  border-radius: var(--nv-radius-sm);
   background: var(--nv-surface);
   box-shadow: var(--nv-shadow-card);
   overflow: hidden;

@@ -47,7 +47,7 @@ function deleteBoard() {
       <BaseSpinner size="lg" />
     </div>
 
-    <div v-else-if="canManageBoard" class="nv-surface nv-elevated-surface shadow sm:rounded-lg overflow-hidden">
+    <div v-else-if="canManageBoard" class="nv-surface nv-elevated-surface nv-border sm:border shadow-[var(--nv-shadow-soft)] sm:rounded-[var(--nv-radius-lg)] overflow-hidden">
       <!-- Header -->
       <PageHeader
         :title="$t('board.form.editTitle')"

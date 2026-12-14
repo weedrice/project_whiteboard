@@ -113,11 +113,11 @@ const languageOptions = computed(() => [...new Set([
         <button type="button" class="tiptap-btn" :class="{ active: editor.isActive('strike') }" :title="t('board.writePost.toolbar.strikethrough')" :aria-label="t('board.writePost.toolbar.strikethrough')" :aria-pressed="editor.isActive('strike')" :disabled="formattingDisabled || !editor.can().toggleStrike()" @mousedown.prevent @click="emit('toggle-strike')">
           <span class="line-through">S</span>
         </button>
-        <select data-ui-native="specialized" class="tiptap-select text-xs" :value="currentFontSize" :aria-label="t('board.writePost.fontSize')" :disabled="formattingDisabled || !editor.can().setMark('textStyle')" @change="emit('font-size', ($event.target as HTMLSelectElement).value)">
+        <select data-ui-native="specialized" class="tiptap-select text-base sm:text-xs" :value="currentFontSize" :aria-label="t('board.writePost.fontSize')" :disabled="formattingDisabled || !editor.can().setMark('textStyle')" @change="emit('font-size', ($event.target as HTMLSelectElement).value)">
           <option value="">{{ t('board.writePost.fontSize') || 'Font size' }}</option>
           <option v-for="size in fontSizes" :key="size" :value="size">{{ size }}</option>
         </select>
-        <select data-ui-native="specialized" class="tiptap-select text-xs" :value="currentLineHeight" :aria-label="t('board.writePost.lineHeight')" :disabled="formattingDisabled || !editor.can().setMark('textStyle')" @change="emit('line-height', ($event.target as HTMLSelectElement).value)">
+        <select data-ui-native="specialized" class="tiptap-select text-base sm:text-xs" :value="currentLineHeight" :aria-label="t('board.writePost.lineHeight')" :disabled="formattingDisabled || !editor.can().setMark('textStyle')" @change="emit('line-height', ($event.target as HTMLSelectElement).value)">
           <option value="">{{ t('board.writePost.lineHeight') || 'Line height' }}</option>
           <option v-for="height in lineHeights" :key="height" :value="height">{{ height }}</option>
         </select>
@@ -171,7 +171,7 @@ const languageOptions = computed(() => [...new Set([
         <select
           v-if="editor.isActive('codeBlock')"
           data-ui-native="specialized"
-          class="tiptap-select text-xs"
+          class="tiptap-select text-base sm:text-xs"
           :value="currentCodeBlockLanguage"
           :aria-label="t('board.writePost.codeBlock.language')"
           @change="emit('code-block-language', ($event.target as HTMLSelectElement).value)"

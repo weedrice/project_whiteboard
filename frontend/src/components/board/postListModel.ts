@@ -3,6 +3,7 @@ import type { TableColumn } from '@/components/common/ui/BaseTable.vue'
 import type { PostSummary } from '@/types'
 import { encodePathSegment } from '@/utils/urlPath'
 import { formatUserDisplayName } from '@/utils/userDisplay'
+import { formatInteger } from '@/utils/numberFormat'
 
 export type ResolvePostRoute = (
   post: PostSummary,
@@ -130,7 +131,7 @@ export function getPostListBoardNameLabel(item: PostSummary): string {
 }
 
 export function getPostListCountLabel(value: number): string {
-  return String(value)
+  return formatInteger(value)
 }
 
 export function getPostListNextSort(currentSort: string, field: string): string {

@@ -8,6 +8,7 @@ import UserMenu from '@/components/common/widgets/UserMenu.vue'
 import type { PostDetailViewModel } from '@/features/board/posts/detail/usePostDetailViewModel'
 import { formatDate } from '@/utils/date'
 import { useBadgeTranslation } from '@/features/user/useBadgeTranslation'
+import { formatInteger } from '@/utils/numberFormat'
 
 withDefaults(defineProps<{
   postView: PostDetailViewModel
@@ -148,7 +149,7 @@ const seriesMeta = (postView: PostDetailViewModel) => {
             <button
               v-if="canViewHistory"
               type="button"
-              class="nv-focus-ring cursor-pointer rounded px-1 py-0.5 nv-hover-surface"
+              class="nv-focus-ring cursor-pointer rounded-[var(--nv-radius-xs)] px-1 py-0.5 nv-hover-surface"
               data-testid="post-edit-count"
               :aria-label="t('board.postDetail.versionHistory')"
               @click="emit('show-history')"
@@ -158,13 +159,13 @@ const seriesMeta = (postView: PostDetailViewModel) => {
             <span v-else-if="postView.editCount > 0" data-testid="post-edit-count">
               {{ t('board.postDetail.editedCount', { count: postView.editCount }) }}
             </span>
-            <span class="inline-flex items-center gap-1.5">
+            <span class="inline-flex items-center gap-1.5 tabular-nums">
               <Eye class="h-4 w-4" />
-              {{ postView.viewCount }}
+              {{ formatInteger(postView.viewCount) }}
             </span>
-            <span class="inline-flex items-center gap-1.5">
+            <span class="inline-flex items-center gap-1.5 tabular-nums">
               <MessageSquare class="h-4 w-4" />
-              {{ postView.commentCount }}
+              {{ formatInteger(postView.commentCount) }}
             </span>
           </div>
         </div>
@@ -197,7 +198,7 @@ const seriesMeta = (postView: PostDetailViewModel) => {
   color: var(--nv-ink-soft);
   display: inline-flex;
   font-size: var(--text-compact);
-  font-weight: 600;
+  font-weight: 500;
   gap: 0.35rem;
   min-height: 2.5rem;
   justify-content: center;

@@ -239,7 +239,7 @@ function handleSearchKeyup(event: KeyboardEvent) {
   align-items: stretch;
   background: var(--nv-surface);
   border: 1px solid var(--nv-border-strong);
-  border-radius: 0.375rem;
+  border-radius: var(--nv-radius-xs);
   display: flex;
   flex: 1 1 0%;
   min-width: 0;
@@ -248,14 +248,14 @@ function handleSearchKeyup(event: KeyboardEvent) {
 
 .list-search-group:focus-within {
   border-color: var(--nv-focus);
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--nv-focus) 32%, transparent);
+  box-shadow: 0 0 0 1px var(--nv-focus);
 }
 
 :deep(.list-search-select-inline) {
   appearance: none;
   background: transparent;
   border: 0;
-  border-radius: 0.375rem 0 0 0.375rem;
+  border-radius: var(--nv-radius-xs) 0 0 var(--nv-radius-xs);
   border-right: 1px solid var(--nv-line);
   color: var(--nv-ink);
   cursor: pointer;

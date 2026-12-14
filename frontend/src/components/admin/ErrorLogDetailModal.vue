@@ -136,7 +136,7 @@ const emit = defineEmits<{
   max-height: 300px;
   overflow-x: auto;
   padding: 12px 16px;
-  border-radius: 6px;
+  border-radius: var(--nv-radius-xs);
   background: var(--nv-code-surface);
   color: var(--nv-code-ink);
   font-family: var(--font-mono);

@@ -3,6 +3,7 @@ import { Image as ImageIcon, Lock } from 'lucide-vue-next'
 import { useI18n } from 'vue-i18n'
 import type { PostSummary } from '@/types'
 import { isDefaultCategory } from '@/utils/board'
+import { formatInteger } from '@/utils/numberFormat'
 
 const props = withDefaults(defineProps<{
   post: PostSummary
@@ -60,7 +61,7 @@ const hasPreviewImage = (post: PostSummary) => (
     {{ post.title }}
   </span>
   <span v-if="showCommentCount && post.commentCount > 0" class="nv-post-comment-count flex-shrink-0 text-[var(--nv-accent)]">
-    [{{ post.commentCount }}]
+    [{{ formatInteger(post.commentCount) }}]
   </span>
 </template>
 
@@ -107,6 +108,7 @@ const hasPreviewImage = (post: PostSummary) => (
 
 .nv-post-title-text,
 .nv-post-comment-count {
+  font-variant-numeric: tabular-nums;
   line-height: 1.35;
 }
 </style>

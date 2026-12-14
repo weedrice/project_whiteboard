@@ -57,8 +57,8 @@
   }
 
   .nv-home-card-title-link:focus-visible {
-    border-radius: 0.25rem;
-    box-shadow: 0 0 0 2px color-mix(in srgb, var(--nv-focus) 44%, transparent);
+    border-radius: var(--nv-radius-xs);
+    box-shadow: 0 0 0 2px var(--nv-surface), 0 0 0 4px var(--nv-focus);
     outline: none;
   }
 
@@ -80,7 +80,7 @@
   }
 
   .nv-home-card-hit-area:focus-visible {
-    box-shadow: 0 0 0 3px color-mix(in srgb, var(--nv-focus) 52%, transparent);
+    box-shadow: 0 0 0 2px var(--nv-surface), 0 0 0 4px var(--nv-focus);
     outline: none;
   }
 
@@ -91,7 +91,7 @@
   }
 
   .nv-home-card-board-link:focus-visible {
-    box-shadow: 0 0 0 2px color-mix(in srgb, var(--nv-focus) 52%, transparent);
+    box-shadow: 0 0 0 2px var(--nv-surface), 0 0 0 4px var(--nv-focus);
     outline: none;
   }
 
@@ -230,7 +230,6 @@
 
   .nv-home-card-personal .nv-home-card-title {
     font-size: var(--text-lg);
-    letter-spacing: -0.03em;
     line-height: 1.4;
   }
 
@@ -287,7 +286,7 @@
   .nv-home-card-body:focus-visible,
   .nv-home-card-image-link:focus-visible {
     border-radius: var(--nv-radius-md);
-    box-shadow: 0 0 0 2px color-mix(in srgb, var(--nv-focus) 44%, transparent);
+    box-shadow: 0 0 0 2px var(--nv-surface), 0 0 0 4px var(--nv-focus);
     outline: none;
   }
 

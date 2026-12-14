@@ -155,7 +155,7 @@ watch(() => props.boardUrl, () => {
           @dragenter.prevent @drop="onDrop(index)">
           <div class="flex items-center">
             <div :draggable="!isReordering && !isMutating" @dragstart="onDragStart($event, index)"
-              class="mr-3 nv-text-subtle p-1 rounded"
+              class="mr-3 nv-text-subtle p-1 rounded-[var(--nv-radius-xs)]"
               :class="isReordering || isMutating
                 ? 'cursor-not-allowed opacity-50'
                 : 'cursor-move nv-hover-surface'">
@@ -231,7 +231,7 @@ watch(() => props.boardUrl, () => {
 .list-move,
 .list-enter-active,
 .list-leave-active {
-  transition: all 0.5s ease;
+  transition: all 0.3s ease;
 }
 
 .list-enter-from,

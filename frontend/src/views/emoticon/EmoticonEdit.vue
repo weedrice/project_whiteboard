@@ -147,13 +147,13 @@ onBeforeRouteUpdate(confirmNavigation)
         <div class="flex gap-6">
           <div class="w-32 h-32 nv-surface-muted rounded-lg"></div>
           <div class="flex-1">
-            <div class="h-10 nv-surface-muted rounded w-full"></div>
+            <div class="h-10 nv-surface-muted rounded-[var(--nv-radius-xs)] w-full"></div>
           </div>
         </div>
       </BaseCard>
       <BaseCard bordered elevation="none" padding="lg">
         <div class="grid grid-cols-5 gap-2">
-          <div v-for="i in 5" :key="i" class="aspect-square nv-surface-muted rounded"></div>
+          <div v-for="i in 5" :key="i" class="aspect-square nv-surface-muted rounded-[var(--nv-radius-xs)]"></div>
         </div>
       </BaseCard>
     </div>

@@ -2,8 +2,9 @@
 
 @layer components {
   .recent-boards-bar {
-    @apply backdrop-blur-sm border-b transition-colors duration-200;
-    background: color-mix(in srgb, var(--nv-surface) 92%, transparent);
+    @apply border-b transition-colors duration-200;
+    background: color-mix(in srgb, var(--nv-surface) 90%, transparent);
+    backdrop-filter: blur(var(--nv-chrome-blur));
     border-color: var(--nv-line);
   }
 
@@ -33,7 +34,7 @@
   }
 
   .recent-board-chip {
-    @apply inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium whitespace-nowrap shrink-0 transition-all duration-200 cursor-pointer;
+    @apply inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium whitespace-nowrap shrink-0 transition-colors duration-200 cursor-pointer;
     background: color-mix(in srgb, var(--nv-surface-2) 88%, transparent);
     border: 1px solid var(--nv-line);
     color: var(--nv-ink-soft);
@@ -54,7 +55,7 @@
 
   .recent-board-chip:focus-visible,
   .recent-board-link:focus-visible {
-    outline: 2px solid color-mix(in srgb, var(--nv-accent) 65%, transparent);
+    outline: 2px solid var(--nv-focus);
     outline-offset: 2px;
   }
 
@@ -104,7 +105,7 @@
 
   .recent-board-remove:focus-visible,
   .recent-boards-clear:focus-visible {
-    outline: 2px solid color-mix(in srgb, var(--nv-accent) 65%, transparent);
+    outline: 2px solid var(--nv-focus);
     outline-offset: 2px;
   }
 

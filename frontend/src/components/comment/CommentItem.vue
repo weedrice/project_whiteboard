@@ -27,6 +27,7 @@ import { useBadgeTranslation } from '@/features/user/useBadgeTranslation'
 import BaseBadge from '@/components/common/ui/BaseBadge.vue'
 import BaseButton from '@/components/common/ui/BaseButton.vue'
 import { buildPostDetailPath } from '@/utils/urlPath'
+import { formatInteger } from '@/utils/numberFormat'
 
 defineOptions({
   name: 'CommentItem',
@@ -413,7 +414,7 @@ onUnmounted(cancelPendingCommentReport)
           <button
             v-if="!props.readOnly && canUseCommentActions && !isBlinded"
             type="button"
-            class="nv-touch-target nv-focus-ring inline-flex cursor-pointer items-center gap-1 rounded-md px-2 py-1.5 text-xs font-medium nv-text-subtle nv-hover-surface active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60"
+            class="nv-touch-target nv-focus-ring inline-flex cursor-pointer items-center gap-1 rounded-md px-2 py-1.5 text-xs font-medium nv-text-subtle nv-hover-surface active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
             :class="{ 'text-[var(--nv-danger-text)]': comment.liked }"
             :aria-label="comment.liked ? $t('comment.unlike') : $t('comment.like')"
             :aria-pressed="Boolean(comment.liked)"
@@ -421,7 +422,7 @@ onUnmounted(cancelPendingCommentReport)
             @click="handleLike"
           >
             <Heart class="h-3.5 w-3.5" :fill="comment.liked ? 'currentColor' : 'none'" aria-hidden="true" />
-            <span>{{ comment.likeCount }}</span>
+            <span class="tabular-nums">{{ formatInteger(comment.likeCount) }}</span>
           </button>
 
           <button
@@ -579,8 +580,8 @@ onUnmounted(cancelPendingCommentReport)
 }
 
 :deep(.comment-mention:focus-visible) {
-  border-radius: 4px;
-  outline: 2px solid var(--nv-accent);
+  border-radius: var(--nv-radius-xs);
+  outline: 2px solid var(--nv-focus);
   outline-offset: 2px;
 }
 </style>

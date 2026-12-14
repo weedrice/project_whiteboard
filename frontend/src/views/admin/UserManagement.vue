@@ -205,7 +205,7 @@ const pageSizeOptions = [10, 20, 50]
             id="admin-user-page-size"
             v-model="size"
             :options="pageSizeOptions"
-            input-class="px-2 py-1 text-xs"
+            input-class="px-2 py-1 text-base sm:text-xs"
           />
         </template>
 

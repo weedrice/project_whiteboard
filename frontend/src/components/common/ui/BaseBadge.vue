@@ -43,7 +43,7 @@ const classes = computed(() => {
         outline: 'border border-[var(--nv-line)] nv-text-subtle'
     }
 
-    const roundedClass = props.rounded ? 'rounded-full' : 'rounded'
+    const roundedClass = props.rounded ? 'rounded-full' : 'rounded-[var(--nv-radius-xs)]'
 
     return `${baseClasses} ${sizeClasses[props.size]} ${variantClasses[props.variant]} ${roundedClass}`
 })

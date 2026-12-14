@@ -201,7 +201,7 @@
       </div>
 
       <EmptyState v-else-if="!hasSearchQuery" data-testid="search-page-empty" title-tag="h2" :title="$t('search.placeholder')" :icon="Search"
-                  container-class="nv-surface nv-elevated-surface shadow rounded-lg" />
+                  container-class="nv-surface nv-elevated-surface border nv-border shadow-[var(--nv-shadow-soft)] rounded-[var(--nv-radius-lg)]" />
 
       <ErrorState
         v-else-if="hasSearchError"
@@ -214,7 +214,7 @@
 
       <EmptyState v-else-if="!hasAnyResults && !isSemanticLoading" data-testid="search-page-empty" title-tag="h2" :title="$t('search.noResults')"
                   :description="searchQuery ? `${$t('search.noResultsFor', { query: searchQuery })} ${$t('search.noResultsSuggestion')}` : $t('search.noResultsSuggestion')" :icon="Search"
-                  container-class="nv-surface nv-elevated-surface shadow rounded-lg" />
+                  container-class="nv-surface nv-elevated-surface border nv-border shadow-[var(--nv-shadow-soft)] rounded-[var(--nv-radius-lg)]" />
 
       <div v-else class="space-y-8">
         <div v-if="keywordResultsEmpty && isSemanticLoading" class="text-center py-6">

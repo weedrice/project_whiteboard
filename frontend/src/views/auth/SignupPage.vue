@@ -65,7 +65,7 @@ const { confirmNavigation, allowNextNavigation } = useUnsavedChangesGuard(comput
       </button>
     </div>
     <div class="text-center mb-12 mt-16">
-      <h1 class="text-3xl font-extrabold nv-title">
+      <h1 class="text-3xl font-bold nv-title">
         {{ $t('auth.createAccountTitle') }}
       </h1>
     </div>

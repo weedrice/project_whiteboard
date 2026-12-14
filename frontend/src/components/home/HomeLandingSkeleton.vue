@@ -32,7 +32,7 @@ import BaseSkeleton from '@/components/common/ui/BaseSkeleton.vue'
             </div>
             <BaseSkeleton width="5rem" height="1.5rem" rounded="rounded-full" />
           </div>
-          <BaseSkeleton width="100%" height="min(26rem, 52vw)" rounded="rounded-[14px]" />
+          <BaseSkeleton width="100%" height="min(26rem, 52vw)" rounded="rounded-[var(--nv-radius-lg)]" />
           <div class="space-y-3">
             <BaseSkeleton width="82%" height="1.75rem" />
             <BaseSkeleton width="100%" height="1rem" />
@@ -50,7 +50,7 @@ import BaseSkeleton from '@/components/common/ui/BaseSkeleton.vue'
             <BaseSkeleton width="1rem" height="1rem" rounded="rounded-full" />
             <BaseSkeleton width="7.5rem" height="0.75rem" />
           </div>
-          <div class="overflow-hidden rounded-[16px] border border-[var(--nv-line)] bg-[var(--nv-line)] shadow-[var(--nv-shadow-soft)]">
+          <div class="overflow-hidden rounded-[var(--nv-radius-lg)] border border-[var(--nv-line)] bg-[var(--nv-line)] shadow-[var(--nv-shadow-soft)]">
             <div class="grid grid-cols-2 gap-px">
               <article
                 v-for="index in 6"
@@ -72,7 +72,7 @@ import BaseSkeleton from '@/components/common/ui/BaseSkeleton.vue'
         <BaseSkeleton width="7rem" height="1.75rem" />
         <BaseSkeleton width="4.5rem" height="1rem" />
       </div>
-      <div class="overflow-hidden rounded-[16px] border border-[var(--nv-line)] bg-[var(--nv-line)] shadow-[var(--nv-shadow-soft)]">
+      <div class="overflow-hidden rounded-[var(--nv-radius-lg)] border border-[var(--nv-line)] bg-[var(--nv-line)] shadow-[var(--nv-shadow-soft)]">
         <div class="grid grid-cols-2 gap-px xl:grid-cols-7">
           <div
             v-for="index in 7"
@@ -114,7 +114,7 @@ import BaseSkeleton from '@/components/common/ui/BaseSkeleton.vue'
             <BaseSkeleton width="4.5rem" height="1.5rem" rounded="rounded-full" />
           </div>
           <div class="nv-home-media">
-            <BaseSkeleton width="100%" height="100%" rounded="rounded-[14px]" />
+            <BaseSkeleton width="100%" height="100%" rounded="rounded-[var(--nv-radius-lg)]" />
           </div>
           <div class="nv-home-card-content space-y-3">
             <BaseSkeleton width="80%" height="1.5rem" />

@@ -73,7 +73,7 @@ defineExpose({ refresh: refetch })
       :title="$t('home.personal.emptyTitle')"
       :description="$t('home.personal.emptyDescription')"
       :icon="Rss"
-      container-class="nv-surface nv-elevated-surface rounded-[24px] border border-[var(--nv-line)]"
+      container-class="nv-surface nv-elevated-surface rounded-[var(--nv-radius-xl)] border border-[var(--nv-line)]"
     >
       <template #action>
         <div class="flex flex-wrap justify-center gap-2">

@@ -20,7 +20,7 @@
             <div class="flex items-start justify-between gap-2">
               <GripVertical
                 class="mt-0.5 h-4 w-4 shrink-0 nv-text-subtle drag-handle"
-                :class="reorderDisabled ? 'cursor-not-allowed opacity-40' : 'cursor-move'"
+                :class="reorderDisabled ? 'cursor-not-allowed opacity-50' : 'cursor-move'"
                 aria-hidden="true"
               />
               <button type="button" class="min-h-11 min-w-0 flex-1 rounded-md text-left nv-focus-ring" @click="emit('select', board)">
@@ -36,7 +36,7 @@
               <div class="flex shrink-0 items-center gap-1">
                 <button
                   type="button"
-                  class="nv-touch-target-square nv-focus-ring inline-flex items-center justify-center rounded-md nv-text-subtle nv-hover-surface disabled:cursor-not-allowed disabled:opacity-40"
+                  class="nv-touch-target-square nv-focus-ring inline-flex items-center justify-center rounded-md nv-text-subtle nv-hover-surface disabled:cursor-not-allowed disabled:opacity-50"
                   :aria-label="t('common.moveUp', { name: board.boardName })"
                   :disabled="reorderDisabled || index === 0"
                   @click="moveBoard(index, -1)"
@@ -45,7 +45,7 @@
                 </button>
                 <button
                   type="button"
-                  class="nv-touch-target-square nv-focus-ring inline-flex items-center justify-center rounded-md nv-text-subtle nv-hover-surface disabled:cursor-not-allowed disabled:opacity-40"
+                  class="nv-touch-target-square nv-focus-ring inline-flex items-center justify-center rounded-md nv-text-subtle nv-hover-surface disabled:cursor-not-allowed disabled:opacity-50"
                   :aria-label="t('common.moveDown', { name: board.boardName })"
                   :disabled="reorderDisabled || index === boards.length - 1"
                   @click="moveBoard(index, 1)"

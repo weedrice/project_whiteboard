@@ -83,8 +83,8 @@ useHead({
           <div class="flex-1">
             <div class="flex items-start justify-between mb-4 gap-2 flex-wrap">
               <div class="space-y-3 min-w-0 flex-1">
-                <div class="h-8 nv-surface-muted rounded w-1/2 max-w-sm"></div>
-                <div class="h-5 nv-surface-muted rounded w-20"></div>
+                <div class="h-8 nv-surface-muted rounded-[var(--nv-radius-xs)] w-1/2 max-w-sm"></div>
+                <div class="h-5 nv-surface-muted rounded-[var(--nv-radius-xs)] w-20"></div>
               </div>
               <div class="flex items-center gap-2">
                 <div class="h-8 nv-surface-muted rounded-lg w-20"></div>
@@ -92,16 +92,16 @@ useHead({
               </div>
             </div>
             <div class="space-y-3">
-              <div class="h-4 nv-surface-muted rounded w-40"></div>
-              <div class="h-4 nv-surface-muted rounded w-52"></div>
-              <div class="h-4 nv-surface-muted rounded w-36"></div>
+              <div class="h-4 nv-surface-muted rounded-[var(--nv-radius-xs)] w-40"></div>
+              <div class="h-4 nv-surface-muted rounded-[var(--nv-radius-xs)] w-52"></div>
+              <div class="h-4 nv-surface-muted rounded-[var(--nv-radius-xs)] w-36"></div>
             </div>
           </div>
         </div>
       </BaseCard>
 
       <BaseCard bordered padding="lg" class="mb-8">
-        <div class="h-6 nv-surface-muted rounded w-40 mb-4"></div>
+        <div class="h-6 nv-surface-muted rounded-[var(--nv-radius-xs)] w-40 mb-4"></div>
         <div class="grid grid-cols-[repeat(auto-fill,minmax(4.5rem,1fr))] gap-3">
           <div
             v-for="i in 10"
@@ -141,7 +141,7 @@ useHead({
           <div class="flex-1">
             <div class="flex items-start justify-between mb-4 gap-2 flex-wrap">
               <div class="flex items-center gap-2 flex-wrap">
-                <h1 class="text-2xl font-bold nv-title">{{ emoticonView.name }}</h1>
+                <h1 class="text-2xl font-semibold nv-title">{{ emoticonView.name }}</h1>
                 <BaseBadge v-if="!emoticonView.isActive" variant="gray" size="sm" :rounded="false">
                   {{ $t('emoticon.visibility.hidden') }}
                 </BaseBadge>

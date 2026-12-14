@@ -27,9 +27,9 @@ const { t } = useI18n()
       <div v-if="ranked" class="absolute top-2 left-2 z-10 w-6 h-6 nv-surface-muted rounded-full"></div>
       <div class="aspect-square nv-surface-muted"></div>
       <div class="p-3 space-y-2">
-        <div class="h-4 nv-surface-muted rounded w-3/4"></div>
-        <div class="h-3 nv-surface-muted rounded w-1/2"></div>
-        <div class="h-3 nv-surface-muted rounded w-2/3"></div>
+        <div class="h-4 nv-surface-muted rounded-[var(--nv-radius-xs)] w-3/4"></div>
+        <div class="h-3 nv-surface-muted rounded-[var(--nv-radius-xs)] w-1/2"></div>
+        <div class="h-3 nv-surface-muted rounded-[var(--nv-radius-xs)] w-2/3"></div>
       </div>
     </BaseCard>
   </div>

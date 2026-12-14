@@ -58,7 +58,7 @@ const { t } = useI18n()
 }
 
 .image-btn {
-  border-radius: 6px;
+  border-radius: var(--nv-radius-xs);
   cursor: pointer;
   padding: 6px;
   transition: background-color 0.2s;
@@ -82,7 +82,7 @@ const { t } = useI18n()
   }
 
   .image-btn {
-    border-radius: 4px;
+    border-radius: var(--nv-radius-xs);
     padding: 4px;
   }
 }

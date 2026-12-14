@@ -89,7 +89,7 @@ onUnmounted(() => {
 
 .network-status-retry {
     border: 1px solid currentColor;
-    border-radius: 0.5rem;
+    border-radius: var(--nv-radius-sm);
     cursor: pointer;
     font: inherit;
     padding: 0.25rem 0.75rem;

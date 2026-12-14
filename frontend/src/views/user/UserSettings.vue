@@ -64,7 +64,7 @@ useUnsavedChangesGuard(
 
 <template>
   <div class="mx-auto max-w-2xl">
-    <div class="nv-surface nv-elevated-surface shadow overflow-hidden sm:rounded-lg transition-colors duration-200">
+    <div class="nv-surface nv-elevated-surface nv-border sm:border shadow-[var(--nv-shadow-soft)] overflow-hidden sm:rounded-[var(--nv-radius-lg)] transition-colors duration-200">
       <PageHeader :title="$t('common.settings')" size="compact" class="border-b nv-border px-4 py-5 sm:px-6">
         <template #icon>
           <Settings class="h-5 w-5 shrink-0 nv-text-subtle" aria-hidden="true" />

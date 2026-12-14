@@ -13,6 +13,7 @@ import BaseSegmentedControl from '@/components/common/ui/BaseSegmentedControl.vu
 import BaseSpinner from '@/components/common/ui/BaseSpinner.vue'
 import ErrorState from '@/components/common/ui/ErrorState.vue'
 import type { DashboardStats, ModerationAuditSearchParams } from '@/types/admin'
+import { formatInteger } from '@/utils/numberFormat'
 
 const { t } = useI18n()
 const admin = useAdmin()
@@ -139,7 +140,7 @@ const auditLogs = computed(() => auditData.value?.content ?? [])
           <component :is="item.icon" class="h-6 w-6" />
         </template>
         <template #footer>
-          <router-link :to="item.path" class="text-sm font-medium nv-accent-text hover:brightness-95">
+          <router-link :to="item.path" class="text-sm font-medium nv-accent-text nv-hover-link">
             {{ t('admin.dashboard.viewDetail') }}
           </router-link>
         </template>
@@ -215,7 +216,7 @@ const auditLogs = computed(() => auditData.value?.content ?? [])
               <p class="truncate font-medium nv-title">{{ board.boardName }}</p>
               <p class="text-sm nv-text-subtle">/{{ board.boardUrl }}</p>
             </div>
-            <span class="text-sm font-semibold nv-title">{{ board.activityCount }}</span>
+            <span class="text-sm font-semibold nv-title">{{ formatInteger(board.activityCount) }}</span>
           </li>
         </ul>
         <p v-else class="px-4 py-5 text-center nv-text-subtle">{{ t('admin.dashboard.noActivity') }}</p>

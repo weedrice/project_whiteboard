@@ -69,7 +69,7 @@ const changeMonth = (offset: number) => {
 </script>
 
 <template>
-  <section class="nv-surface rounded-[var(--nv-radius-lg)] border nv-border p-4 shadow sm:p-6">
+  <section class="nv-surface rounded-[var(--nv-radius-lg)] border nv-border p-4 shadow-[var(--nv-shadow-soft)] sm:p-6">
     <div class="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
       <div>
         <p class="nv-kicker">{{ $t('user.navigation.activity') }}</p>

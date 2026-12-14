@@ -21,7 +21,7 @@ defineEmits<{
 <template>
   <div class="nv-compose-header">
     <div class="min-w-0">
-      <h1 class="truncate text-2xl font-semibold tracking-[-0.05em] text-[var(--nv-ink)] sm:text-3xl">
+      <h1 class="truncate text-2xl font-semibold tracking-[-0.04em] text-[var(--nv-ink)] sm:text-3xl">
         {{ pageTitle }}
       </h1>
       <p
@@ -65,10 +65,10 @@ defineEmits<{
     z-index: calc(var(--nv-z-sticky) - 1);
     padding: 0.75rem;
     border: 1px solid var(--nv-line);
-    border-radius: 0.875rem;
-    background: color-mix(in srgb, var(--nv-surface) 94%, transparent);
+    border-radius: var(--nv-radius-lg);
+    background: color-mix(in srgb, var(--nv-surface) 90%, transparent);
     box-shadow: var(--nv-shadow-card);
-    backdrop-filter: blur(12px);
+    backdrop-filter: blur(var(--nv-chrome-blur));
   }
 }
 </style>

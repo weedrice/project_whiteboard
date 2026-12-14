@@ -244,7 +244,7 @@ const { isTopDialog } = useEmoticonPickerDialogLifecycle({
   min-height: 44px;
   min-width: 44px;
   padding: 4px;
-  border-radius: 4px;
+  border-radius: var(--nv-radius-xs);
   color: var(--nv-ink-soft);
   cursor: pointer;
   transition: all 0.2s;
@@ -278,7 +278,7 @@ const { isTopDialog } = useEmoticonPickerDialogLifecycle({
   padding: 8px 8px 8px 32px;
   background: var(--nv-surface);
   border: 1px solid var(--nv-line);
-  border-radius: 6px;
+  border-radius: var(--nv-radius-xs);
   color: var(--nv-ink);
   font-size: var(--text-compact);
   min-height: 44px;
@@ -292,7 +292,7 @@ const { isTopDialog } = useEmoticonPickerDialogLifecycle({
 
 :deep(.search-input:focus) {
   border-color: var(--nv-focus);
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--nv-focus) 28%, transparent);
+  box-shadow: 0 0 0 1px var(--nv-focus);
 }
 
 </style>

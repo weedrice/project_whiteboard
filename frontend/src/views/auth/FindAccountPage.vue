@@ -158,7 +158,7 @@ const switchTab = (tab: string) => {
         class="text-center py-8 nv-surface-muted rounded-lg border nv-border animate-fade-in"
       >
         <p class="nv-text-muted mb-2">{{ t('auth.yourIdIs', { id: '' }).replace('{id}', '') }}</p>
-        <p class="text-2xl font-bold nv-accent-text mb-6">{{ status.foundId }}</p>
+        <p class="text-2xl font-semibold nv-accent-text mb-6">{{ status.foundId }}</p>
         <BaseButton full-width @click="router.push('/login')">
           {{ t('auth.login') }}
         </BaseButton>

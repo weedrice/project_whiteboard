@@ -149,5 +149,6 @@ describe('postListModel', () => {
     expect(getPostListBoardNameLabel(post({ boardName: '' }))).toBe('-')
     expect(getPostListBoardNameLabel(post({ boardName: 'Free board' }))).toBe('Free board')
     expect(getPostListCountLabel(12)).toBe('12')
+    expect(getPostListCountLabel(12345)).toBe(new Intl.NumberFormat().format(12345))
   })
 })

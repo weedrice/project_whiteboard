@@ -94,7 +94,7 @@ const filteredBoards = computed(() => {
       <!-- All Boards -->
       <div class="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h2 class="text-xl font-bold nv-title"
+          <h2 class="text-xl font-semibold nv-title"
             v-if="authStore.isAuthenticated && subscribedBoards.length > 0">{{ $t('board.list.title') }}</h2>
           <p class="mt-1 text-sm nv-text-subtle">
             {{ $t('board.list.resultCount', { count: filteredBoards.length }) }}

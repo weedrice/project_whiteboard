@@ -52,7 +52,7 @@ const descriptionId = `raw-html-block-description-${useId()}`
   overflow: hidden;
   margin: 0.75rem 0;
   border: 1px solid var(--nv-line);
-  border-radius: 0.75rem;
+  border-radius: var(--nv-radius-md);
   background: var(--nv-surface);
 }
 

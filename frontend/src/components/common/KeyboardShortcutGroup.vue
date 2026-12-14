@@ -20,7 +20,7 @@ defineProps<{
                 class="flex items-center justify-between rounded-md px-3 py-1.5 nv-surface-muted"
             >
                 <span class="text-sm nv-text-muted">{{ shortcut.description }}</span>
-                <kbd class="ml-2 whitespace-nowrap rounded border px-2 py-0.5 text-xs font-semibold shadow-sm nv-border nv-surface-muted nv-text">
+                <kbd class="ml-2 whitespace-nowrap rounded-[var(--nv-radius-xs)] border px-2 py-0.5 text-xs font-semibold nv-border nv-surface-muted nv-text">
                     {{ shortcut.key }}
                 </kbd>
             </div>
