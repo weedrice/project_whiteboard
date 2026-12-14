@@ -16,7 +16,6 @@ import software.amazon.awssdk.services.s3.model.NoSuchKeyException;
 import software.amazon.awssdk.services.s3.model.PutObjectRequest;
 import software.amazon.awssdk.services.s3.model.S3Exception;
 
-import java.io.IOException;
 import java.io.InputStream;
 import java.util.UUID;
 
@@ -45,17 +44,15 @@ public class FileStorageService {
     }
 
     public void storeFileAs(MultipartFile file, String validatedMimeType, String fileName) {
-        try {
+        try (InputStream contents = file.getInputStream()) {
             PutObjectRequest putOb = PutObjectRequest.builder()
                     .bucket(bucket)
                     .key(fileName)
                     .contentType(validatedMimeType)
                     .build();
 
-            RequestBody requestBody = RequestBody.fromInputStream(file.getInputStream(), file.getSize());
+            RequestBody requestBody = RequestBody.fromInputStream(contents, file.getSize());
             s3Client.putObject(putOb, requestBody);
-        } catch (IOException ex) {
-            throw new BusinessException(ErrorCode.FILE_UPLOAD_ERROR);
         } catch (Exception ex) {
             throw new BusinessException(ErrorCode.FILE_UPLOAD_ERROR);
         }

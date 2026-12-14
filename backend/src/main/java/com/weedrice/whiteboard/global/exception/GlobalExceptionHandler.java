@@ -160,7 +160,8 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(HttpMessageNotReadableException.class)
     public ResponseEntity<ApiResponse<Object>> handleHttpMessageNotReadableException(HttpMessageNotReadableException e,
             HttpServletRequest request) {
-        log.warn("[{}] Request body parse exception: {}", request.getRequestURI(), e.getMessage());
+        // Parser messages may quote submitted credentials, including push subscription keys.
+        log.warn("[{}] Request body parse exception: {}", request.getRequestURI(), e.getMostSpecificCause().getClass().getSimpleName());
 
         // 어느 필드가 문제인지 특정할 수 없는 유일한 검증 경로이므로 details 없이 응답한다.
         return validationErrorResponse(null);
