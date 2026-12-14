@@ -1,6 +1,6 @@
 import { mount } from '@vue/test-utils'
 import { describe, expect, it, vi } from 'vitest'
-import { reactive } from 'vue'
+import { nextTick, reactive } from 'vue'
 import EmailVerificationModal from '../EmailVerificationModal.vue'
 import type { EmailVerificationState } from '@/composables/useEmailVerificationState'
 
@@ -126,6 +126,24 @@ describe('EmailVerificationModal', () => {
     await wrapper.setProps({ currentEmail: 'Next@Example.com' })
     expect(wrapper.find('#email-verification-current-password').exists()).toBe(false)
     expect(wrapper.get('[data-test="modal-footer"] button').attributes('disabled')).toBeUndefined()
+  })
+
+  it('locks the email during delivery and allows edits again after a failed send', async () => {
+    const verification = createVerification({ email: 'next@example.com', loading: true })
+    const wrapper = mountModal(verification)
+    await wrapper.setProps({ currentEmailVerified: true })
+    const email = wrapper.get('#email-verification-email')
+    expect(email.attributes('disabled')).toBeDefined()
+
+    verification.loading = false
+    await nextTick()
+    expect(email.attributes('disabled')).toBeUndefined()
+    await email.setValue('retry@example.com')
+    expect(wrapper.emitted('update:email')).toEqual([['retry@example.com']])
+
+    verification.isCodeSent = true
+    await nextTick()
+    expect(email.attributes('disabled')).toBeDefined()
   })
 
   it('validates email display state with trimmed input', () => {

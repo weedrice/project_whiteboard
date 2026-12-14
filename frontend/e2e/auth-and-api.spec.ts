@@ -32,7 +32,11 @@ for (const verified of [true, false]) {
     await page.route('**/api/v1/users/me/agents', route =>
       route.fulfill({ json: { success: true, data: { agents: [] } } }))
     await page.route('**/api/v1/users/me', route => route.fulfill({ json: { success: true, data: profile } }))
-    await page.route('**/api/v1/auth/email/send-verification', route => route.fulfill({ json: { success: true } }))
+    const sendResponse = Promise.withResolvers<void>()
+    await page.route('**/api/v1/auth/email/send-verification', async route => {
+      await sendResponse.promise
+      await route.fulfill({ json: { success: true } })
+    })
     await page.route('**/api/v1/auth/email/verify', route => route.fulfill({
       json: { success: true, data: { verificationTicket: 'new-mailbox-proof' } },
     }))
@@ -50,8 +54,11 @@ for (const verified of [true, false]) {
     await expect(dialog.getByRole('heading', { name: verified ? '이메일 변경' : '이메일 인증이 필요합니다.' })).toBeVisible()
     const sendCode = dialog.getByRole('button', { name: '인증 코드 발송' })
     if (verified) await expect(sendCode).toBeDisabled()
-    await dialog.locator('#email-verification-email').fill(newEmail)
+    const email = dialog.locator('#email-verification-email')
+    await email.fill(newEmail)
     await sendCode.click()
+    await expect(email).toBeDisabled()
+    sendResponse.resolve()
     await dialog.locator('#email-verification-code').fill('123456')
     const confirm = dialog.getByRole('button', { name: '인증하기' })
     await expect(confirm).toBeDisabled()
