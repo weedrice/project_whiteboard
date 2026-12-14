@@ -598,11 +598,12 @@ describe('Router Navigation Guards', () => {
         expect(router.currentRoute.value.query.status).toBe('503')
     })
 
-    it('redirects to login when fetchUser clears auth for protected route', async () => {
+    it('redirects after terminal hydration without issuing a second explicit logout', async () => {
         mockAuthStore.accessToken = 'token'
         mockAuthStore.user = null
         mockAuthStore.isAuthenticated = true
         mockAuthStore.fetchUser.mockImplementationOnce(async () => {
+            mockAuthStore.accessToken = null
             mockAuthStore.isAuthenticated = false
             return false
         })
@@ -610,7 +611,7 @@ describe('Router Navigation Guards', () => {
         await router.push('/mypage')
 
         expect(mockAuthStore.fetchUser).toHaveBeenCalled()
-        expect(mockAuthStore.logout).toHaveBeenCalled()
+        expect(mockAuthStore.logout).not.toHaveBeenCalled()
         expect(router.currentRoute.value.name).toBe('login')
         expect(router.currentRoute.value.query.redirect).toBe('/mypage')
     })

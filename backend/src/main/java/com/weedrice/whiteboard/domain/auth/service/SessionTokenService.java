@@ -58,7 +58,7 @@ public class SessionTokenService {
             return;
         }
         refreshTokenRepository.revokeTokenFamily(candidate.getSessionFamilyId());
-        notificationAccessInvalidationService.disconnectSessionFamilyAfterCommit(
+        notificationAccessInvalidationService.revokeSessionFamilyForLockedUser(
                 candidate.getUserId(),
                 candidate.getSessionFamilyId());
     }
@@ -83,10 +83,14 @@ public class SessionTokenService {
         User user = renewalContext.user();
 
         if (Boolean.TRUE.equals(refreshToken.getIsRevoked())) {
-            refreshTokenRepository.revokeTokenFamily(refreshToken.getSessionFamilyId());
-            notificationAccessInvalidationService.disconnectSessionFamilyAfterCommit(
-                    user.getUserId(),
-                    refreshToken.getSessionFamilyId());
+            UUID familyId = refreshToken.getSessionFamilyId();
+            // A replay against a live family revokes its successor. A family already
+            // closed by a credential change has no access left and keeps its paused push registration.
+            if (refreshTokenRepository.existsBySessionFamilyIdAndUser_UserIdAndIsRevokedFalseAndExpiresAtGreaterThanEqual(
+                    familyId, user.getUserId(), now())) {
+                refreshTokenRepository.revokeTokenFamily(familyId);
+                notificationAccessInvalidationService.revokeSessionFamilyForLockedUser(user.getUserId(), familyId);
+            }
             return RefreshTokenRefreshOutcome.failure(ErrorCode.INVALID_REFRESH_TOKEN);
         }
         if (refreshToken.isExpiredAt(now())) {
@@ -98,7 +102,7 @@ public class SessionTokenService {
 
         if (!loginAccountEligibilityService.evaluate(user).isLoginAllowed()) {
             refreshTokenRepository.revokeTokenFamily(refreshToken.getSessionFamilyId());
-            notificationAccessInvalidationService.disconnectSessionFamilyAfterCommit(
+            notificationAccessInvalidationService.revokeSessionFamilyForLockedUser(
                     user.getUserId(),
                     refreshToken.getSessionFamilyId());
             return RefreshTokenRefreshOutcome.failure(ErrorCode.USER_NOT_ACTIVE);

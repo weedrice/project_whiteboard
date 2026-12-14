@@ -1,6 +1,7 @@
 import { createAuthScopedQueryOptions } from '@/utils/authScopedQuery'
 import { watch } from 'vue'
 import type { QueryClient } from '@tanstack/vue-query'
+import { restoreLegacyBrowserPushSubscription } from '@/features/notifications/pushSubscriptions'
 import { userApi } from '@/api/user'
 import { unwrapApiData } from '@/api/response'
 import { userSettingsSessionQueryKey } from '@/features/user/useUser'
@@ -84,6 +85,13 @@ export function useAppUserSettingsSync(
                 && authStore.isAuthenticated
                 && settings
             ) {
+                if (settings.pushEnabled) {
+                    // The server restores only a registration without a live session, with matching owner and keys.
+                    void restoreLegacyBrowserPushSubscription({
+                        expectedSession,
+                        skipGlobalErrorHandler: true,
+                    }).catch(() => undefined)
+                }
                 await applySettings(settings, expectedSession, loadGeneration)
             }
         } catch (error) {

@@ -128,6 +128,16 @@ export const userAccountApi = {
     getPushSubscriptionStatus(endpoint: string, config?: AxiosRequestConfig) {
         return api.post<ApiResponse<boolean>>('/users/me/push-subscriptions/status', { endpoint }, config)
     },
+    getPushSubscriptionRecoveryStatus(data: PushSubscriptionPayload) {
+        return api.post<ApiResponse<boolean>>('/push/subscription-recovery-status', data, {
+            preserveAuthHeader: true,
+            skipAuthRefresh: true,
+            skipGlobalErrorHandler: true,
+        })
+    },
+    restoreLegacyPushSubscription(data: PushSubscriptionPayload, config?: AxiosRequestConfig) {
+        return api.post<ApiResponse<boolean>>('/users/me/push-subscriptions/restore', data, config)
+    },
     createPushSubscription(data: PushSubscriptionPayload, config?: AxiosRequestConfig) {
         return api.post<ApiResponse<PushSubscriptionResponse>>('/users/me/push-subscriptions', data, config)
     },

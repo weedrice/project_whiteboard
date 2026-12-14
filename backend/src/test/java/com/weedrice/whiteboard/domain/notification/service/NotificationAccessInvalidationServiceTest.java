@@ -20,6 +20,7 @@ class NotificationAccessInvalidationServiceTest {
 
     private static final UUID FAMILY_ID = UUID.fromString("00000000-0000-0000-0000-000000000021");
 
+    @Mock com.weedrice.whiteboard.domain.user.repository.UserSettingsRepository settings;
     @Mock PushSubscriptionRepository subscriptions;
     @Mock PushDeliveryJobRepository jobs;
     @Mock ApplicationEventPublisher eventPublisher;
@@ -28,7 +29,7 @@ class NotificationAccessInvalidationServiceTest {
     @Test
     void revokeDeletesPushSubscriptionsBeforePublishingDisconnect() {
         NotificationAccessInvalidationService service =
-                new NotificationAccessInvalidationService(subscriptions, jobs, eventPublisher);
+                new NotificationAccessInvalidationService(subscriptions, jobs, eventPublisher, settings);
 
         service.revokeForLockedUser(7L);
 
@@ -41,7 +42,7 @@ class NotificationAccessInvalidationServiceTest {
     @Test
     void disconnectUserPreservesPushSubscriptionsAndQueuedJobs() {
         NotificationAccessInvalidationService service =
-                new NotificationAccessInvalidationService(subscriptions, jobs, eventPublisher);
+                new NotificationAccessInvalidationService(subscriptions, jobs, eventPublisher, settings);
 
         service.disconnectUserAfterCommit(7L);
 
@@ -71,9 +72,9 @@ class NotificationAccessInvalidationServiceTest {
     @Test
     void familyDisconnectPublishesTransactionalEvent() {
         NotificationAccessInvalidationService service =
-                new NotificationAccessInvalidationService(subscriptions, jobs, eventPublisher);
+                new NotificationAccessInvalidationService(subscriptions, jobs, eventPublisher, settings);
 
-        service.disconnectSessionFamilyAfterCommit(7L, FAMILY_ID);
+        service.revokeSessionFamilyForLockedUser(7L, FAMILY_ID);
 
         verify(eventPublisher).publishEvent(
                 NotificationStreamInvalidationEvent.disconnectSessionFamily(7L, FAMILY_ID));
@@ -82,7 +83,7 @@ class NotificationAccessInvalidationServiceTest {
     @Test
     void boardInvalidationPublishesTransactionalEvent() {
         NotificationAccessInvalidationService service =
-                new NotificationAccessInvalidationService(subscriptions, jobs, eventPublisher);
+                new NotificationAccessInvalidationService(subscriptions, jobs, eventPublisher, settings);
 
         service.invalidateCommentTopicsForBoardAfterCommit(4L);
 

@@ -1,20 +1,74 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { userApi } from '@/api/user'
+import { createDeferred } from '@/test/async'
 import {
+  checkExpiredBrowserPushSubscription,
   detachBrowserPushSubscriptionForSession,
+  restoreLegacyBrowserPushSubscription,
   getBrowserPushSubscription,
   isPushSubscriptionForApplicationServerKey,
 } from '@/features/notifications/pushSubscriptions'
 
 vi.mock('@/api/user', () => ({
   userApi: {
+    getPushSubscriptionRecoveryStatus: vi.fn(),
     deletePushSubscription: vi.fn(),
+    restoreLegacyPushSubscription: vi.fn(),
   },
 }))
 
 describe('push service worker registration', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+  })
+
+  it.each(['inactive', 'active', 'unavailable'] as const)('settles %s device recovery before a new login tries to restore the browser', async result => {
+    let subscribed = true
+    const subscription = {
+      endpoint: 'https://push.example/previous',
+      toJSON: () => ({ keys: { p256dh: 'key', auth: 'auth' } }),
+      unsubscribe: vi.fn(async () => { subscribed = false; return true }),
+    }
+    vi.stubGlobal('PushManager', class PushManager {})
+    vi.stubGlobal('Notification', { permission: 'granted' })
+    vi.stubGlobal('navigator', {
+      userAgent: 'test-agent',
+      serviceWorker: {
+        getRegistration: async () => ({ active: {}, pushManager: { getSubscription: async () => subscribed ? subscription : null } }),
+      },
+    })
+    const proof = createDeferred<Awaited<ReturnType<typeof userApi.getPushSubscriptionRecoveryStatus>>>()
+    vi.mocked(userApi.getPushSubscriptionRecoveryStatus).mockReturnValueOnce(proof.promise)
+    const checking = checkExpiredBrowserPushSubscription()
+    const restoring = restoreLegacyBrowserPushSubscription({ expectedSession: { sessionGeneration: 3, userId: 7 } })
+    await vi.waitFor(() => expect(userApi.getPushSubscriptionRecoveryStatus).toHaveBeenCalledOnce())
+    expect(userApi.restoreLegacyPushSubscription).not.toHaveBeenCalled()
+
+    if (result === 'unavailable') proof.reject(new Error('offline'))
+    else proof.resolve({ data: { success: true, data: result === 'inactive' } } as never)
+    await Promise.all([checking, restoring])
+    expect(subscription.unsubscribe).toHaveBeenCalledTimes(result === 'inactive' ? 0 : 1)
+    expect(userApi.restoreLegacyPushSubscription).toHaveBeenCalledTimes(result === 'inactive' ? 1 : 0)
+  })
+
+  it('sends the existing browser keys and session guard for legacy restoration without subscribing', async () => {
+    const subscription = {
+      endpoint: 'https://push.example/legacy',
+      toJSON: () => ({ keys: { p256dh: 'key', auth: 'auth' } }),
+    } as unknown as PushSubscription
+    vi.stubGlobal('PushManager', class PushManager {})
+    vi.stubGlobal('Notification', { permission: 'granted' })
+    vi.stubGlobal('navigator', {
+      userAgent: 'test-agent',
+      serviceWorker: {
+        getRegistration: async () => ({ active: {}, pushManager: { getSubscription: async () => subscription } }),
+      },
+    })
+    const config = { expectedSession: { sessionGeneration: 1, userId: 7 } }
+    await restoreLegacyBrowserPushSubscription(config)
+    expect(userApi.restoreLegacyPushSubscription).toHaveBeenCalledWith({
+      endpoint: subscription.endpoint, keys: { p256dh: 'key', auth: 'auth' }, userAgent: 'test-agent',
+    }, config)
   })
 
   it('compares the browser subscription application server key by value', () => {

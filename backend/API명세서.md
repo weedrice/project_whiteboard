@@ -510,8 +510,10 @@ BAN 등록 시 커밋 후 작성자 관련 익명 조회 캐시를 무효화한�
 | `GET` | `/api/v1/users/me/keyword-subscriptions` | 키워드 알림 구독 목록 |
 | `POST` | `/api/v1/users/me/keyword-subscriptions` | 키워드 알림 구독 생성 |
 | `DELETE` | `/api/v1/users/me/keyword-subscriptions` | 요청 body 기준 키워드 알림 구독 해지 |
-| `POST` | `/api/v1/users/me/push-subscriptions` | Web Push 구독 등록. 같은 사용자가 같은 endpoint와 전송 키를 다시 등록하면 대기 중인 푸시는 계속 발송한다. |
-| `POST` | `/api/v1/users/me/push-subscriptions/status` | 현재 사용자·기기 endpoint의 서버 등록 여부 조회 (`{ "endpoint": "..." }` → `ApiResponse<boolean>`); 미등록·다른 사용자 소유는 모두 false |
+| `POST` | `/api/v1/users/me/push-subscriptions` | Web Push 구독 등록. 현재 로그인 세션에 연결한다. 같은 세션에서 같은 endpoint와 키로 재등록하면 대기 중인 푸시를 유지한다. |
+| `POST` | `/api/v1/users/me/push-subscriptions/status` | 본문의 `endpoint`가 현재 사용자와 로그인 세션에 등록되어 있으면 `true`를 반환한다. 조회 전용. |
+| `POST` | `/api/v1/users/me/push-subscriptions/restore` | 활성 세션이 없는 본인 기기의 기존 구독을 현재 세션에 연결하고 `ApiResponse<boolean>`을 반환한다. |
+| `POST` | `/api/v1/push/subscription-recovery-status` | 인증 만료 후 브라우저가 구독의 endpoint와 두 키를 제출한다. 해당 구독과 키가 일치하고 연결된 세션이 없거나 비활성이면 `true`를 반환한다. 로그인과 무관하게 조회할 수 있다. |
 | `DELETE` | `/api/v1/users/me/push-subscriptions` | Web Push 구독 해지 |
 | `DELETE` | `/api/v1/users/me/push-subscriptions/all` | 현재 사용자의 Web Push 구독 전체 해지 및 push 설정 비활성화 |
 | `GET` | `/api/v1/push/public-key` | Web Push VAPID 공개키 조회 |
@@ -530,6 +532,12 @@ BAN 등록 시 커밋 후 작성자 관련 익명 조회 캐시를 무효화한�
 | `POST` | `/api/v1/admin/feed-generation/jobs/{jobId}/redrive` | 영구 실패한 피드 생성 작업 단건 재시도(SUPER_ADMIN) |
 
 `stats.postViewsToday`는 홈에 노출 가능한 게시글에서 오늘 인정된 조회 횟수이고, `stats.postLikesToday`는 같은 게시글에 오늘 추가되어 현재 유지 중인 좋아요 수다. 두 필드는 한국 시간 자정부터 집계하며 게시글 작성일과 무관하다. 일별 조회수는 새 집계가 시작된 시점부터 반영한다.
+
+푸시 구독의 소유자와 세션은 인증 정보에서 확인한다. `/restore`는 등록과 같은 `endpoint`, `keys.p256dh`, `keys.auth`, 선택 항목 `userAgent`를 받는다. 구독의 소유자와 두 키가 일치하고 이전 세션이 없거나 비활성이면 현재 세션에 연결하고 `true`를 반환한다. 미등록·다른 소유자·키 불일치·활성 세션에 이미 연결된 구독은 `false`다.
+
+서버는 대기 작업을 만들 때와 발송 직전에 해당 세션이 유효한지 확인한다. 비밀번호 재설정이나 세션 만료 후에는 브라우저가 다시 로그인해 구독을 연결하면 발송을 재개한다. 선택한 세션 또는 다른 모든 세션을 명시적으로 종료하면 해당 세션의 구독을 삭제하고 대기 작업의 전송 정보를 지운다. 같은 세션의 토큰 갱신은 구독을 유지한다.
+
+새 기기 등록으로 계정별 구독 한도를 초과할 때는 유효한 세션이 없는 구독을 마지막 수정 시각이 오래된 순서로 필요한 수만큼 교체하고 해당 구독의 대기 발송을 취소한다. 교체할 구독이 부족하면 기존 구독을 보존하고 등록 요청을 거절한다.
 
 `GET /api/v1/users/me/feeds`의 `POST` 항목은 공통 작성자 노출 필터를 목록과 전체 개수 조회에 적용한다. 게시글이 아닌 시스템·기타 피드 항목의 기존 조회 계약은 유지한다.
 

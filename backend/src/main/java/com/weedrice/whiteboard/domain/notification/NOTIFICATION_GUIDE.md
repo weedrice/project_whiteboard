@@ -31,10 +31,13 @@
 | `POST` | `/api/v1/notifications/comment-topics/{postId}/subscriptions` | 실시간 댓글 topic 구독 |
 | `DELETE` | `/api/v1/notifications/comment-topics/{postId}/subscriptions/{subscriberId}` | 실시간 댓글 topic 구독 해지 |
 | `GET` | `/api/v1/push/public-key` | Web Push VAPID 공개키 조회 |
+| `POST` | `/api/v1/push/subscription-recovery-status` | 브라우저의 endpoint와 두 키로 세션이 만료된 기존 구독의 복구 가능 여부 조회 |
 | `GET` | `/api/v1/users/me/keyword-subscriptions` | 내 키워드 구독 목록 조회 |
 | `POST` | `/api/v1/users/me/keyword-subscriptions` | 키워드 구독 등록 |
 | `DELETE` | `/api/v1/users/me/keyword-subscriptions` | 요청 본문의 키워드로 구독 해지 |
-| `POST` | `/api/v1/users/me/push-subscriptions` | Web Push 구독 등록 |
+| `POST` | `/api/v1/users/me/push-subscriptions` | 현재 로그인 세션에 Web Push 구독 등록 |
+| `POST` | `/api/v1/users/me/push-subscriptions/status` | 현재 세션의 기기 등록 상태 조회 |
+| `POST` | `/api/v1/users/me/push-subscriptions/restore` | 본인 브라우저의 기존 구독을 유효한 세션에 다시 연결 |
 | `DELETE` | `/api/v1/users/me/push-subscriptions` | endpoint 기준 Web Push 구독 해지 |
 | `DELETE` | `/api/v1/users/me/push-subscriptions/all` | Web Push 구독 전체 해지 |
 

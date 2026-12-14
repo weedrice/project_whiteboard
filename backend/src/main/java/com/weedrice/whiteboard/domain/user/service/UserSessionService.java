@@ -13,7 +13,6 @@ import com.weedrice.whiteboard.domain.user.repository.UserRepository;
 import com.weedrice.whiteboard.global.common.util.PageRequestUtils;
 import com.weedrice.whiteboard.global.exception.BusinessException;
 import com.weedrice.whiteboard.global.exception.ErrorCode;
-import com.weedrice.whiteboard.global.security.CustomUserDetails;
 import com.weedrice.whiteboard.global.security.SessionAuthenticationToken;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.Authentication;
@@ -53,7 +52,7 @@ public class UserSessionService {
 
     public List<UserSessionResponse> getActiveSessions(Long userId, Authentication authentication) {
         User user = userReadableResolver.resolveActive(userId);
-        UUID currentSessionFamilyId = currentSessionFamilyId(userId, authentication);
+        UUID currentSessionFamilyId = SessionAuthenticationToken.requireFamily(userId, authentication);
         LocalDateTime now = now();
         LinkedHashMap<UUID, RefreshToken> latestByFamily = new LinkedHashMap<>();
         refreshTokenRepository.findByUserAndIsRevokedAndExpiresAtGreaterThanEqual(user, false, now).stream()
@@ -72,7 +71,7 @@ public class UserSessionService {
         userReadableResolver.resolveActive(userId);
         userRepository.findByIdForUpdate(userId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.USER_NOT_FOUND));
-        UUID currentSessionFamilyId = currentSessionFamilyId(userId, authentication);
+        UUID currentSessionFamilyId = SessionAuthenticationToken.requireFamily(userId, authentication);
         RefreshToken refreshToken = refreshTokenRepository.findByTokenIdForUpdate(sessionId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND));
         if (refreshToken.getUser() == null || !Objects.equals(refreshToken.getUser().getUserId(), userId)) {
@@ -86,7 +85,7 @@ public class UserSessionService {
             throw new BusinessException(ErrorCode.NOT_FOUND);
         }
         refreshTokenRepository.revokeTokenFamily(refreshToken.getSessionFamilyId());
-        notificationAccessInvalidationService.disconnectSessionFamilyAfterCommit(
+        notificationAccessInvalidationService.revokeSessionFamilyForLockedUser(
                 userId,
                 refreshToken.getSessionFamilyId());
 
@@ -100,10 +99,10 @@ public class UserSessionService {
         userReadableResolver.resolveActive(userId);
         userRepository.findByIdForUpdate(userId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.USER_NOT_FOUND));
-        UUID currentSessionFamilyId = currentSessionFamilyId(userId, authentication);
+        UUID currentSessionFamilyId = SessionAuthenticationToken.requireFamily(userId, authentication);
         // JWT authentication checks the active session family on subsequent requests.
         refreshTokenRepository.revokeActiveTokensByUserIdExceptFamily(userId, currentSessionFamilyId, now());
-        notificationAccessInvalidationService.disconnectOtherSessionFamiliesAfterCommit(
+        notificationAccessInvalidationService.revokeOtherSessionFamiliesForLockedUser(
                 userId,
                 currentSessionFamilyId);
     }
@@ -117,19 +116,6 @@ public class UserSessionService {
                 ALLOWED_LOGIN_HISTORY_SORTS);
         Page<LoginHistory> histories = loginHistoryRepository.findByUser(user, safePageable);
         return histories.map(LoginHistoryResponse::from);
-    }
-
-    private UUID currentSessionFamilyId(Long userId, Authentication authentication) {
-        // /users/me/sessions is outside the refresh-cookie path. Use only the session
-        // identity already verified by JwtTokenProvider, never a client-supplied cookie/header.
-        if (!(authentication instanceof SessionAuthenticationToken sessionAuthentication)
-                || !sessionAuthentication.isAuthenticated()
-                || !(sessionAuthentication.getPrincipal() instanceof CustomUserDetails principal)
-                || userId == null
-                || !Objects.equals(userId, principal.getUserId())) {
-            throw new BusinessException(ErrorCode.UNAUTHORIZED);
-        }
-        return sessionAuthentication.getSessionFamilyId();
     }
 
     private LocalDateTime now() {

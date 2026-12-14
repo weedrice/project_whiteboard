@@ -17,6 +17,8 @@ import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 
+import java.util.UUID;
+
 @Entity
 @Table(name = "push_subscriptions", uniqueConstraints = {
         @UniqueConstraint(name = "uk_push_subscriptions_endpoint", columnNames = "endpoint")
@@ -34,6 +36,9 @@ public class PushSubscription extends BaseTimeEntity {
     @JoinColumn(name = "user_id", nullable = false)
     private User user;
 
+    @Column(name = "session_family_id")
+    private UUID sessionFamilyId;
+
     @Column(name = "endpoint", nullable = false, length = 500)
     private String endpoint;
 
@@ -47,16 +52,18 @@ public class PushSubscription extends BaseTimeEntity {
     private String userAgent;
 
     @Builder
-    public PushSubscription(User user, String endpoint, String p256dh, String auth, String userAgent) {
+    public PushSubscription(User user, String endpoint, String p256dh, String auth, String userAgent, UUID sessionFamilyId) {
         this.user = user;
+        this.sessionFamilyId = sessionFamilyId;
         this.endpoint = endpoint;
         this.p256dh = p256dh;
         this.auth = auth;
         this.userAgent = userAgent;
     }
 
-    public void update(User user, String p256dh, String auth, String userAgent) {
+    public void update(User user, String p256dh, String auth, String userAgent, UUID sessionFamilyId) {
         this.user = user;
+        this.sessionFamilyId = sessionFamilyId;
         this.p256dh = p256dh;
         this.auth = auth;
         this.userAgent = userAgent;

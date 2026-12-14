@@ -1,5 +1,6 @@
 package com.weedrice.whiteboard.domain.notification.service;
 
+import com.weedrice.whiteboard.domain.auth.repository.RefreshTokenRepository;
 import com.weedrice.whiteboard.domain.notification.dto.PushSubscriptionRequest;
 import com.weedrice.whiteboard.domain.notification.dto.PushSubscriptionResponse;
 import com.weedrice.whiteboard.domain.notification.config.WebPushProperties;
@@ -12,11 +13,15 @@ import com.weedrice.whiteboard.domain.user.service.UserWritableResolver;
 import com.weedrice.whiteboard.global.exception.BusinessException;
 import com.weedrice.whiteboard.global.exception.ErrorCode;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Clock;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Objects;
+import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
@@ -29,13 +34,63 @@ public class PushSubscriptionService {
     private final UserSettingsService userSettingsService;
     private final WebPushSubscriptionValidator subscriptionValidator;
     private final WebPushProperties webPushProperties;
+    private final RefreshTokenRepository refreshTokenRepository;
+    private final Clock clock;
 
-    public boolean isSubscribed(Long userId, String endpoint) {
-        return pushSubscriptionRepository.existsByUser_UserIdAndEndpoint(userId, endpoint);
+    public boolean isSubscribed(Long userId, UUID familyId, String endpoint) {
+        return pushSubscriptionRepository.isRegisteredForActiveFamily(userId, endpoint, familyId, LocalDateTime.now(clock));
+    }
+
+    public boolean isRecoverable(PushSubscriptionRequest request) {
+        return pushSubscriptionRepository.findDormantByEndpoint(request.getEndpoint(), LocalDateTime.now(clock))
+                .filter(subscription -> matchesRegistrationKeys(subscription, request.getKeys()))
+                .isPresent();
+    }
+
+    private boolean matchesRegistrationKeys(PushSubscription subscription, PushSubscriptionRequest.Keys keys) {
+        return WebPushSubscriptionValidator.matchesRegisteredKey(subscription.getP256dh(), keys.getP256dh())
+                && WebPushSubscriptionValidator.matchesRegisteredKey(subscription.getAuth(), keys.getAuth());
     }
 
     @Transactional
-    public PushSubscriptionResponse subscribe(Long userId, PushSubscriptionRequest request) {
+    public boolean restoreLegacySubscription(Long userId, UUID familyId, PushSubscriptionRequest request) {
+        String endpoint = request.getEndpoint();
+        if (!pushSubscriptionRepository.hasRestorableRegistration(userId, endpoint, LocalDateTime.now(clock))) {
+            return false;
+        }
+
+        // Recheck after the owner lock: another request may have restored or revoked this endpoint.
+        pushSubscriptionRepository.lockEndpoint(endpoint);
+        User owner = userWritableResolver.resolveForUpdate(userId);
+        requireActiveSession(userId, familyId);
+        PushSubscription previous = pushSubscriptionRepository.findByEndpoint(endpoint).orElse(null);
+        if (previous == null || !userId.equals(previous.getUser().getUserId())
+                || !matchesRegistrationKeys(previous, request.getKeys())) {
+            return false;
+        }
+        if (previous.getSessionFamilyId() != null && isActiveSession(userId, previous.getSessionFamilyId())) {
+            return false;
+        }
+        LocalDateTime previousModifiedAt = previous.getModifiedAt();
+        previous.update(owner, previous.getP256dh(), previous.getAuth(), previous.getUserAgent(), familyId);
+        pushSubscriptionRepository.saveAndFlush(previous);
+        redactSupersededSnapshot(previous.getSubscriptionId(), previousModifiedAt);
+        return true;
+    }
+
+    private boolean isActiveSession(Long userId, UUID familyId) {
+        return refreshTokenRepository.existsBySessionFamilyIdAndUser_UserIdAndIsRevokedFalseAndExpiresAtGreaterThanEqual(
+                familyId, userId, LocalDateTime.now(clock));
+    }
+
+    private void requireActiveSession(Long userId, UUID familyId) {
+        if (!isActiveSession(userId, familyId)) {
+            throw new BusinessException(ErrorCode.UNAUTHORIZED);
+        }
+    }
+
+    @Transactional
+    public PushSubscriptionResponse subscribe(Long userId, UUID familyId, PushSubscriptionRequest request) {
         String endpoint = request.getEndpoint();
         try {
             subscriptionValidator.validateForRegistration(
@@ -52,6 +107,7 @@ public class PushSubscriptionService {
                 userId,
                 ownerId == null || ownerId.equals(userId) ? List.of() : List.of(ownerId));
         User user = findLockedUser(lockedUsers, userId);
+        requireActiveSession(userId, familyId);
         // Unsubscribe-all is serialized by the owner lock and can remove the row while we wait.
         PushSubscription existingSubscription = pushSubscriptionRepository.findByEndpoint(endpoint).orElse(null);
         Long previousUserId = existingSubscription == null ? null : existingSubscription.getUser().getUserId();
@@ -63,19 +119,16 @@ public class PushSubscriptionService {
         boolean createsSubscriptionForCurrentUser = existingSubscription == null
                 || !userId.equals(previousUserId);
         if (!createsSubscriptionForCurrentUser
-                && WebPushSubscriptionValidator.matchesRegisteredKey(
-                        existingSubscription.getP256dh(), request.getKeys().getP256dh())
-                && WebPushSubscriptionValidator.matchesRegisteredKey(
-                        existingSubscription.getAuth(), request.getKeys().getAuth())) {
+                && familyId.equals(existingSubscription.getSessionFamilyId())
+                && matchesRegistrationKeys(existingSubscription, request.getKeys())) {
             if (!Objects.equals(existingSubscription.getUserAgent(), request.getUserAgent())) {
                 pushSubscriptionRepository.updateUserAgent(previousSubscriptionId, request.getUserAgent());
             }
             userSettingsService.setPushEnabledForLockedUser(user, true);
             return PushSubscriptionResponse.from(existingSubscription);
         }
-        if (createsSubscriptionForCurrentUser
-                && pushSubscriptionRepository.countByUser_UserId(userId) >= maxSubscriptionsPerUser()) {
-            throw new BusinessException(ErrorCode.VALIDATION_ERROR);
+        if (createsSubscriptionForCurrentUser) {
+            makeRoomForNewSubscription(userId);
         }
 
         PushSubscription subscription = existingSubscription == null
@@ -91,7 +144,8 @@ public class PushSubscriptionService {
                 user,
                 request.getKeys().getP256dh(),
                 request.getKeys().getAuth(),
-                request.getUserAgent());
+                request.getUserAgent(),
+                familyId);
         PushSubscription saved = pushSubscriptionRepository.saveAndFlush(subscription);
         redactSupersededSnapshot(previousSubscriptionId, previousModifiedAt);
         userSettingsService.setPushEnabledForLockedUser(user, true);
@@ -106,15 +160,16 @@ public class PushSubscriptionService {
     }
 
     @Transactional
-    public void unsubscribe(Long userId, PushSubscriptionRequest request) {
+    public void unsubscribe(Long userId, UUID familyId, PushSubscriptionRequest request) {
         pushSubscriptionRepository.lockEndpoint(request.getEndpoint());
         User user = userWritableResolver.resolveForUpdate(userId);
         PushSubscription current = pushSubscriptionRepository.findByEndpoint(request.getEndpoint())
-                .filter(subscription -> userId.equals(subscription.getUser().getUserId()))
+                .filter(subscription -> userId.equals(subscription.getUser().getUserId())
+                        && familyId.equals(subscription.getSessionFamilyId()))
                 .orElse(null);
-        pushSubscriptionRepository.deleteByUser_UserIdAndEndpoint(userId, request.getEndpoint());
-        pushSubscriptionRepository.flush();
         if (current != null) {
+            pushSubscriptionRepository.delete(current);
+            pushSubscriptionRepository.flush();
             pushDeliveryJobRepository.redactForSubscriptionSnapshot(
                     current.getSubscriptionId(), current.getModifiedAt());
         }
@@ -146,6 +201,21 @@ public class PushSubscriptionService {
             throw new IllegalStateException("web-push.max-subscriptions-per-user must be positive");
         }
         return configuredLimit;
+    }
+
+    private void makeRoomForNewSubscription(Long userId) {
+        long slotsNeeded = pushSubscriptionRepository.countByUser_UserId(userId) - maxSubscriptionsPerUser() + 1;
+        if (slotsNeeded <= 0) {
+            return;
+        }
+        // The owner lock serializes registrations, transfers, session rotation and restoration.
+        List<Long> dormantIds = pushSubscriptionRepository.findOldestDormantIdsByUserId(
+                userId, LocalDateTime.now(clock), PageRequest.ofSize(Math.toIntExact(slotsNeeded)));
+        if (dormantIds.size() < slotsNeeded) {
+            throw new BusinessException(ErrorCode.VALIDATION_ERROR);
+        }
+        pushDeliveryJobRepository.redactForRemovedSubscriptions(dormantIds);
+        pushSubscriptionRepository.deleteAllByIdInBatch(dormantIds);
     }
 
     private void redactSupersededSnapshot(Long subscriptionId, java.time.LocalDateTime modifiedAt) {

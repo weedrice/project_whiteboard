@@ -99,7 +99,7 @@ class UserSessionServiceTest {
         assertTrue(service.revokeSession(1L, 12L, session(1L, "hash")).currentSessionRevoked());
         verify(tokens).revokeTokenFamily(family("hash"));
         verify(notificationAccessInvalidationService)
-                .disconnectSessionFamilyAfterCommit(1L, family("hash"));
+                .revokeSessionFamilyForLockedUser(1L, family("hash"));
     }
 
     @Test
@@ -154,7 +154,7 @@ class UserSessionServiceTest {
                         family("rotated"), 1L, NOW);
         order.verify(tokens).revokeTokenFamily(family("rotated"));
         order.verify(notificationAccessInvalidationService)
-                .disconnectSessionFamilyAfterCommit(1L, family("rotated"));
+                .revokeSessionFamilyForLockedUser(1L, family("rotated"));
     }
 
     @Test
@@ -164,7 +164,7 @@ class UserSessionServiceTest {
         verify(tokens).revokeActiveTokensByUserIdExceptFamily(1L, family("keep-hash"), NOW);
         verify(tokens, never()).revokeActiveTokensByUserId(any(), any());
         verify(notificationAccessInvalidationService)
-                .disconnectOtherSessionFamiliesAfterCommit(1L, family("keep-hash"));
+                .revokeOtherSessionFamiliesForLockedUser(1L, family("keep-hash"));
     }
 
     @Test

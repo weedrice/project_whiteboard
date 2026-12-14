@@ -1,5 +1,6 @@
 package com.weedrice.whiteboard.domain.notification.service;
 
+import com.weedrice.whiteboard.domain.auth.repository.RefreshTokenRepository;
 import com.weedrice.whiteboard.domain.notification.dto.PushSubscriptionRequest;
 import com.weedrice.whiteboard.domain.notification.config.WebPushProperties;
 import com.weedrice.whiteboard.domain.notification.entity.PushSubscription;
@@ -17,10 +18,13 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.test.util.ReflectionTestUtils;
 
+import java.time.Clock;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.UUID;
 import java.util.Optional;
 import java.util.Base64;
 import java.util.HexFormat;
@@ -28,6 +32,11 @@ import java.util.HexFormat;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyList;
+import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -46,6 +55,8 @@ class PushSubscriptionServiceTest {
                 .contains("endpointPresent=true", "keysPresent=true");
     }
 
+    private static final UUID FAMILY = UUID.randomUUID();
+    @Mock RefreshTokenRepository refreshTokens;
     @Mock PushSubscriptionRepository repository;
     @Mock PushDeliveryJobRepository jobs;
     @Mock UserWritableResolver userResolver;
@@ -64,18 +75,40 @@ class PushSubscriptionServiceTest {
                 userResolver,
                 settingsService,
                 new WebPushSubscriptionValidator(properties, hostResolver),
-                properties);
+                properties, refreshTokens, Clock.systemUTC());
+        lenient().when(refreshTokens.existsBySessionFamilyIdAndUser_UserIdAndIsRevokedFalseAndExpiresAtGreaterThanEqual(
+                eq(FAMILY), anyLong(), any())).thenReturn(true);
     }
 
     @Test
     void subscriptionStatusUsesTheCurrentUserAndExactEndpoint() {
-        when(repository.existsByUser_UserIdAndEndpoint(7L, "https://push.example/device-a")).thenReturn(true);
+        when(repository.isRegisteredForActiveFamily(eq(7L), eq("https://push.example/device-a"), eq(FAMILY), any())).thenReturn(true);
 
-        assertThat(service.isSubscribed(7L, "https://push.example/device-a")).isTrue();
-        assertThat(service.isSubscribed(7L, "https://push.example/device-b")).isFalse();
-        assertThat(service.isSubscribed(8L, "https://push.example/device-a")).isFalse();
+        assertThat(service.isSubscribed(7L, FAMILY, "https://push.example/device-a")).isTrue();
+        assertThat(service.isSubscribed(7L, FAMILY, "https://push.example/device-b")).isFalse();
+        assertThat(service.isSubscribed(8L, FAMILY, "https://push.example/device-a")).isFalse();
         verify(repository, never()).findByEndpoint(org.mockito.ArgumentMatchers.anyString());
         verify(settingsService, never()).setPushEnabled(org.mockito.ArgumentMatchers.anyLong(), org.mockito.ArgumentMatchers.anyBoolean());
+    }
+
+    @Test
+    void recoveryProbeRequiresBothBrowserKeysAndNeverChangesTheSubscription() {
+        PushSubscriptionRequest proof = request("https://push.example/paused");
+        PushSubscriptionRequest.Keys keys = proof.getKeys();
+        PushSubscription stored = PushSubscription.builder().endpoint(proof.getEndpoint())
+                .p256dh(keys.getP256dh()).auth(keys.getAuth()).build();
+        when(repository.findDormantByEndpoint(eq(proof.getEndpoint()), any())).thenReturn(Optional.of(stored));
+
+        assertThat(service.isRecoverable(proof)).isTrue();
+        keys.setP256dh("different-key");
+        assertThat(service.isRecoverable(proof)).isFalse();
+        keys.setP256dh(stored.getP256dh());
+        keys.setAuth("different-secret");
+        assertThat(service.isRecoverable(proof)).isFalse();
+        assertThat(service.isRecoverable(request("https://push.example/missing"))).isFalse();
+        verify(repository, never()).lockEndpoint(any());
+        verify(repository, never()).saveAndFlush(any());
+        verifyNoInteractions(refreshTokens, userResolver, hostResolver, jobs, settingsService);
     }
 
     @Test
@@ -87,7 +120,7 @@ class PushSubscriptionServiceTest {
         when(userResolver.resolveForUpdateWithRelatedUsers(7L, List.of())).thenReturn(List.of(user));
         when(repository.saveAndFlush(org.mockito.ArgumentMatchers.any())).thenAnswer(invocation -> invocation.getArgument(0));
 
-        assertEquals(request.getEndpoint(), service.subscribe(7L, request).getEndpoint());
+        assertEquals(request.getEndpoint(), service.subscribe(7L, FAMILY, request).getEndpoint());
 
         verify(repository).lockEndpoint(request.getEndpoint());
         verify(repository).saveAndFlush(org.mockito.ArgumentMatchers.argThat(subscription ->
@@ -115,14 +148,14 @@ class PushSubscriptionServiceTest {
         when(existing.getEndpoint()).thenReturn(request.getEndpoint());
         when(repository.existsByUser_UserId(7L)).thenReturn(false);
 
-        service.subscribe(8L, request);
+        service.subscribe(8L, FAMILY, request);
 
         verify(repository).lockEndpoint(request.getEndpoint());
         verify(existing).update(
                 currentUser,
                 request.getKeys().getP256dh(),
                 request.getKeys().getAuth(),
-                "browser");
+                "browser", FAMILY);
         verify(settingsService).setPushEnabledForLockedUser(currentUser, true);
         verify(settingsService).setPushEnabledForLockedUser(previousUser, false);
         verify(jobs).redactForSubscriptionSnapshot(13L, snapshotTime);
@@ -145,7 +178,7 @@ class PushSubscriptionServiceTest {
         when(repository.saveAndFlush(existing)).thenReturn(existing);
         when(repository.existsByUser_UserId(11L)).thenReturn(true);
 
-        service.subscribe(12L, request);
+        service.subscribe(12L, FAMILY, request);
 
         verify(settingsService).setPushEnabledForLockedUser(previousUser, true);
     }
@@ -154,7 +187,7 @@ class PushSubscriptionServiceTest {
     void subscribeRejectsDisallowedEndpointBeforeTakingLocks() {
         PushSubscriptionRequest request = request("https://attacker.example/push");
 
-        assertThatThrownBy(() -> service.subscribe(7L, request))
+        assertThatThrownBy(() -> service.subscribe(7L, FAMILY, request))
                 .isInstanceOfSatisfying(BusinessException.class,
                         exception -> assertEquals(ErrorCode.VALIDATION_ERROR, exception.getErrorCode()));
 
@@ -173,10 +206,29 @@ class PushSubscriptionServiceTest {
         when(userResolver.resolveForUpdateWithRelatedUsers(7L, List.of())).thenReturn(List.of(user));
         when(repository.countByUser_UserId(7L)).thenReturn(2L);
 
-        assertThatThrownBy(() -> service.subscribe(7L, request))
+        assertThatThrownBy(() -> service.subscribe(7L, FAMILY, request))
                 .isInstanceOf(BusinessException.class);
 
         verify(repository, never()).saveAndFlush(org.mockito.ArgumentMatchers.any());
+    }
+
+    @Test
+    void loweredLimitRejectsRegistrationWithoutRemovingAnyDormantSubscriptionWhenActiveDevicesFillTheLimit() {
+        properties.setMaxSubscriptionsPerUser(2);
+        User user = mock(User.class);
+        when(user.getUserId()).thenReturn(7L);
+        when(userResolver.resolveForUpdateWithRelatedUsers(7L, List.of())).thenReturn(List.of(user));
+        when(repository.countByUser_UserId(7L)).thenReturn(3L);
+        when(repository.findOldestDormantIdsByUserId(eq(7L), any(), eq(PageRequest.ofSize(2))))
+                .thenReturn(List.of(13L));
+
+        assertThatThrownBy(() -> service.subscribe(7L, FAMILY, request("https://push.example/new")))
+                .isInstanceOfSatisfying(BusinessException.class,
+                        exception -> assertEquals(ErrorCode.VALIDATION_ERROR, exception.getErrorCode()));
+
+        verifyNoInteractions(jobs, settingsService);
+        verify(repository, never()).deleteAllByIdInBatch(anyList());
+        verify(repository, never()).saveAndFlush(any());
     }
 
     @Test
@@ -191,16 +243,17 @@ class PushSubscriptionServiceTest {
         LocalDateTime snapshotTime = LocalDateTime.of(2026, 11, 20, 10, 0);
         when(existing.getSubscriptionId()).thenReturn(13L);
         when(existing.getModifiedAt()).thenReturn(snapshotTime);
+        when(existing.getSessionFamilyId()).thenReturn(FAMILY);
         when(existing.getP256dh()).thenReturn(request.getKeys().getP256dh());
         when(existing.getAuth()).thenReturn("previous-auth");
         when(repository.findByEndpoint(request.getEndpoint())).thenReturn(Optional.of(existing));
         when(userResolver.resolveForUpdateWithRelatedUsers(7L, List.of())).thenReturn(List.of(user));
         when(repository.saveAndFlush(existing)).thenReturn(existing);
 
-        service.subscribe(7L, request);
+        service.subscribe(7L, FAMILY, request);
 
         verify(repository, never()).countByUser_UserId(7L);
-        verify(existing).update(user, request.getKeys().getP256dh(), request.getKeys().getAuth(), "browser");
+        verify(existing).update(user, request.getKeys().getP256dh(), request.getKeys().getAuth(), "browser", FAMILY);
         verify(jobs).redactForSubscriptionSnapshot(13L, snapshotTime);
     }
 
@@ -210,7 +263,7 @@ class PushSubscriptionServiceTest {
         User user = mock(User.class);
         when(user.getUserId()).thenReturn(7L);
         PushSubscriptionRequest request = request("https://push.example/same");
-        PushSubscription subscription = PushSubscription.builder().user(user).endpoint(request.getEndpoint())
+        PushSubscription subscription = PushSubscription.builder().user(user).sessionFamilyId(FAMILY).endpoint(request.getEndpoint())
                 .p256dh(request.getKeys().getP256dh()).auth(request.getKeys().getAuth())
                 .userAgent(previousUserAgent).build();
         ReflectionTestUtils.setField(subscription, "subscriptionId", 13L);
@@ -219,7 +272,7 @@ class PushSubscriptionServiceTest {
         when(userResolver.resolveForUpdateWithRelatedUsers(7L, List.of())).thenReturn(List.of(user));
         when(repository.findByEndpoint(request.getEndpoint())).thenReturn(Optional.of(subscription));
 
-        assertThat(service.subscribe(7L, request).getSubscriptionId()).isEqualTo(13L);
+        assertThat(service.subscribe(7L, FAMILY, request).getSubscriptionId()).isEqualTo(13L);
 
         var registration = org.mockito.Mockito.inOrder(repository, userResolver);
         registration.verify(repository).lockEndpoint(request.getEndpoint());
@@ -241,7 +294,7 @@ class PushSubscriptionServiceTest {
         String storedPublicKey = request.getKeys().getP256dh() + "=";
         String storedAuth = request.getKeys().getAuth();
         request.getKeys().setAuth(storedAuth + "==");
-        PushSubscription subscription = PushSubscription.builder().user(user).endpoint(request.getEndpoint())
+        PushSubscription subscription = PushSubscription.builder().user(user).sessionFamilyId(FAMILY).endpoint(request.getEndpoint())
                 .p256dh(storedPublicKey).auth(storedAuth).userAgent("browser").build();
         ReflectionTestUtils.setField(subscription, "subscriptionId", 13L);
         ReflectionTestUtils.setField(subscription, "modifiedAt", LocalDateTime.of(2026, 11, 20, 10, 0));
@@ -249,12 +302,83 @@ class PushSubscriptionServiceTest {
         when(userResolver.resolveForUpdateWithRelatedUsers(7L, List.of())).thenReturn(List.of(user));
         when(repository.findByEndpoint(request.getEndpoint())).thenReturn(Optional.of(subscription));
 
-        assertThat(service.subscribe(7L, request).getSubscriptionId()).isEqualTo(13L);
+        assertThat(service.subscribe(7L, FAMILY, request).getSubscriptionId()).isEqualTo(13L);
 
         assertThat(subscription.getP256dh()).isEqualTo(storedPublicKey);
         assertThat(subscription.getAuth()).isEqualTo(storedAuth);
         verify(repository, never()).saveAndFlush(org.mockito.ArgumentMatchers.any());
         verifyNoInteractions(jobs);
+    }
+
+    @Test
+    void registrationRequiresFamilyToStillBeActiveAfterOwnerLock() {
+        User user = mock(User.class);
+        when(user.getUserId()).thenReturn(7L);
+        when(userResolver.resolveForUpdateWithRelatedUsers(7L, List.of())).thenReturn(List.of(user));
+        when(refreshTokens.existsBySessionFamilyIdAndUser_UserIdAndIsRevokedFalseAndExpiresAtGreaterThanEqual(
+                eq(FAMILY), eq(7L), any())).thenReturn(false);
+
+        assertThatThrownBy(() -> service.subscribe(7L, FAMILY, request("https://push.example/new")))
+                .isInstanceOfSatisfying(BusinessException.class,
+                        failure -> assertEquals(ErrorCode.UNAUTHORIZED, failure.getErrorCode()));
+        var order = org.mockito.Mockito.inOrder(userResolver, refreshTokens);
+        order.verify(userResolver).resolveForUpdateWithRelatedUsers(7L, List.of());
+        order.verify(refreshTokens).existsBySessionFamilyIdAndUser_UserIdAndIsRevokedFalseAndExpiresAtGreaterThanEqual(
+                eq(FAMILY), eq(7L), any());
+        verify(repository, never()).saveAndFlush(any());
+    }
+
+    @Test
+    void legacyRestoreRequiresBothKeysAndDiscardsPendingUnboundSnapshots() {
+        User owner = mock(User.class);
+        when(owner.getUserId()).thenReturn(7L);
+        PushSubscriptionRequest request = request("https://push.example/legacy");
+        PushSubscription legacy = PushSubscription.builder().user(owner).endpoint(request.getEndpoint())
+                .auth(request.getKeys().getAuth()).p256dh(request.getKeys().getP256dh()).build();
+        LocalDateTime previousVersion = LocalDateTime.of(2026, 11, 15, 12, 0);
+        ReflectionTestUtils.setField(legacy, "subscriptionId", 9L);
+        ReflectionTestUtils.setField(legacy, "modifiedAt", previousVersion);
+        when(repository.hasRestorableRegistration(eq(7L), eq(request.getEndpoint()), any()))
+                .thenReturn(true);
+        when(userResolver.resolveForUpdate(7L)).thenReturn(owner);
+        when(repository.findByEndpoint(request.getEndpoint())).thenReturn(Optional.of(legacy));
+
+        request.getKeys().setAuth("different");
+        assertThat(service.restoreLegacySubscription(7L, FAMILY, request)).isFalse();
+        assertThat(legacy.getSessionFamilyId()).isNull();
+        verify(repository, never()).saveAndFlush(any());
+        request.getKeys().setAuth(legacy.getAuth());
+        assertThat(service.restoreLegacySubscription(7L, FAMILY, request)).isTrue();
+        assertThat(legacy.getSessionFamilyId()).isEqualTo(FAMILY);
+        verify(jobs).redactForSubscriptionSnapshot(9L, previousVersion);
+        assertThat(service.restoreLegacySubscription(7L, FAMILY, request)).isFalse();
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {true, false})
+    void restoresAnInactiveBindingButNeverTakesAnActiveFamily(boolean previousActive) {
+        User owner = mock(User.class);
+        when(owner.getUserId()).thenReturn(7L);
+        UUID previousFamily = UUID.randomUUID();
+        PushSubscriptionRequest request = request("https://push.example/expired");
+        PushSubscription prior = PushSubscription.builder().user(owner).endpoint(request.getEndpoint())
+                .sessionFamilyId(previousFamily).auth(request.getKeys().getAuth()).p256dh(request.getKeys().getP256dh()).build();
+        when(repository.hasRestorableRegistration(eq(7L), eq(request.getEndpoint()), any())).thenReturn(true);
+        when(userResolver.resolveForUpdate(7L)).thenReturn(owner);
+        when(repository.findByEndpoint(request.getEndpoint())).thenReturn(Optional.of(prior));
+        when(refreshTokens.existsBySessionFamilyIdAndUser_UserIdAndIsRevokedFalseAndExpiresAtGreaterThanEqual(
+                eq(previousFamily), eq(7L), any())).thenReturn(previousActive);
+
+        assertThat(service.restoreLegacySubscription(7L, FAMILY, request)).isEqualTo(!previousActive);
+        assertThat(prior.getSessionFamilyId()).isEqualTo(previousActive ? previousFamily : FAMILY);
+    }
+
+    @Test
+    void legacyRestoreNeverCreatesOrTransfersAnEndpoint() {
+        PushSubscriptionRequest request = request("https://push.example/missing");
+        assertThat(service.restoreLegacySubscription(7L, FAMILY, request)).isFalse();
+        verify(repository, never()).saveAndFlush(any());
+        verifyNoInteractions(userResolver, jobs);
     }
 
     @Test
@@ -264,11 +388,14 @@ class PushSubscriptionServiceTest {
         when(userResolver.resolveForUpdate(9L)).thenReturn(user);
         when(repository.existsByUser_UserId(9L)).thenReturn(true);
 
-        service.unsubscribe(9L, request);
+        PushSubscription subscription = PushSubscription.builder().user(user).sessionFamilyId(FAMILY).build();
+        when(user.getUserId()).thenReturn(9L);
+        when(repository.findByEndpoint(request.getEndpoint())).thenReturn(Optional.of(subscription));
+        service.unsubscribe(9L, FAMILY, request);
 
         verify(repository).lockEndpoint(request.getEndpoint());
         verify(userResolver).resolveForUpdate(9L);
-        verify(repository).deleteByUser_UserIdAndEndpoint(9L, request.getEndpoint());
+        verify(repository).delete(subscription);
         verify(repository).flush();
         verify(settingsService).setPushEnabledForLockedUser(user, true);
         verify(settingsService, never()).setPushEnabledForLockedUser(user, false);

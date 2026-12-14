@@ -75,12 +75,6 @@ public class PushDeliveryJobProcessor {
                         "invalid_payload",
                         false);
             }
-            if (!snapshotReader.isCurrentAndEnabled(lease.subscription())) {
-                DeliveryJobTransitionResult result = jobTransaction.expire(
-                        lease,
-                        "Subscription changed or push disabled");
-                return recordTerminalResult(jobId, result, "stale_subscription", true);
-            }
             Long actorUserId = payloadFactory.readActorUserId(lease.payload());
             if (actorUserId != null
                     && userBlockRepository.existsEitherDirection(lease.subscription().userId(), actorUserId)) {
@@ -106,6 +100,12 @@ public class PushDeliveryJobProcessor {
             if (publicPayload == null) {
                 DeliveryJobTransitionResult result = jobTransaction.expire(lease, "Notification presentation is unavailable");
                 return recordTerminalResult(jobId, result, "stale_presentation", true);
+            }
+            if (!snapshotReader.isCurrentAndEnabled(lease.subscription())) {
+                DeliveryJobTransitionResult result = jobTransaction.expire(
+                        lease,
+                        "Subscription changed or push disabled");
+                return recordTerminalResult(jobId, result, "stale_subscription", true);
             }
             PushDeliveryOutcome outcome = dispatcher.send(lease.subscription(), publicPayload);
             switch (outcome) {

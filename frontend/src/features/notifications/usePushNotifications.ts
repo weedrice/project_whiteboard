@@ -11,6 +11,7 @@ import {
   isPushSupported,
   isPushSubscriptionForApplicationServerKey,
   requestPushPermission,
+  restoreLegacyBrowserPushSubscription,
   saveBrowserPushSubscription,
   subscribeBrowserPush,
 } from '@/features/notifications/pushSubscriptions'
@@ -93,11 +94,12 @@ export function usePushNotifications(resolveServerEnabled: () => boolean = () =>
       if (!isCurrent()) return
       browserSubscription.value = subscription
       if (subscription && intent.userId != null) {
-        const registered = unwrapAxiosApiData(await userApi.getPushSubscriptionStatus(subscription.endpoint, {
-          expectedSession: intent,
-          signal: controller.signal,
-          skipGlobalErrorHandler: true,
-        }))
+        const config = { expectedSession: intent, signal: controller.signal, skipGlobalErrorHandler: true }
+        if (resolveServerEnabled()) {
+          await restoreLegacyBrowserPushSubscription(config).catch(() => undefined)
+          if (!isCurrent() || membershipAtStart !== membershipRevision) return
+        }
+        const registered = unwrapAxiosApiData(await userApi.getPushSubscriptionStatus(subscription.endpoint, config))
         if (isCurrent() && membershipAtStart === membershipRevision) {
           browserSubscriptionRegistered.value = registered === true
         }

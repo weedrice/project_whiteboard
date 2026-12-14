@@ -67,6 +67,7 @@ vi.mock('@/features/notifications/pushSubscriptions', () => ({
   isPushSupported: () => true,
   isPushSubscriptionForApplicationServerKey: vi.fn(() => true),
   requestPushPermission: vi.fn(),
+  restoreLegacyBrowserPushSubscription: vi.fn(async () => undefined),
   saveBrowserPushSubscription: vi.fn(),
   subscribeBrowserPush: vi.fn(),
 }))
@@ -130,6 +131,20 @@ describe('usePushNotifications', () => {
     await resource.enablePush()
     expect(registeredEndpoints.has('device-b')).toBe(true)
     expect(resource.syncState.value).toBe('enabled')
+  })
+
+  it('checks current membership after restoring an existing legacy device', async () => {
+    const subscription = { endpoint: 'old-device' } as PushSubscription
+    vi.mocked(pushSubscriptions.getBrowserPushSubscription).mockResolvedValue(subscription)
+    vi.mocked(pushSubscriptions.restoreLegacyBrowserPushSubscription).mockImplementationOnce(async () => {
+      vi.mocked(userApi.getPushSubscriptionStatus).mockResolvedValue({
+        data: { success: true, data: true },
+      } as never)
+    })
+    const resource = usePushNotifications(() => true)
+    await flushPromises()
+    expect(resource.syncState.value).toBe('enabled')
+    expect(pushSubscriptions.saveBrowserPushSubscription).not.toHaveBeenCalled()
   })
 
   it('allows repair when refreshed account settings report all subscriptions removed', async () => {

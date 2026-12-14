@@ -38,8 +38,7 @@ class WebPushSubscriptionValidator {
     }
 
     static boolean matchesRegisteredKey(String stored, String validated) {
-        if (stored == null) return false;
-        if (stored.equals(validated)) return true;
+        if (stored == null || validated == null) return false;
         try {
             var decoder = Base64.getUrlDecoder();
             return MessageDigest.isEqual(decoder.decode(stored), decoder.decode(validated));

@@ -2,6 +2,15 @@ import { userApi, type PushSubscriptionPayload } from '@/api/user'
 import type { AxiosRequestConfig } from 'axios'
 
 const SERVICE_WORKER_READY_TIMEOUT_MS = 5000
+let pushRegistrationWork: Promise<void> = Promise.resolve()
+
+// Recovery must finish checking the old binding before a new session can bind these keys.
+async function withPushRegistrationLock<T>(work: () => Promise<T>): Promise<T> {
+  if (navigator.locks) return navigator.locks.request('noviis-push-registration', work)
+  const result = pushRegistrationWork.then(work)
+  pushRegistrationWork = result.then(() => undefined, () => undefined)
+  return result
+}
 
 export function isPushSupported() {
   return 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window
@@ -18,12 +27,38 @@ export async function requestPushPermission() {
   return Notification.requestPermission()
 }
 
-export async function getBrowserPushSubscription() {
+async function readBrowserPushSubscription() {
   if (!isPushSupported()) {
     return null
   }
   const registration = await getPushServiceWorkerRegistration()
   return registration.pushManager.getSubscription()
+}
+
+export function getBrowserPushSubscription() {
+  return withPushRegistrationLock(readBrowserPushSubscription)
+}
+
+export async function restoreLegacyBrowserPushSubscription(config: AxiosRequestConfig) {
+  await withPushRegistrationLock(async () => {
+    const subscription = await readBrowserPushSubscription()
+    if (subscription) await userApi.restoreLegacyPushSubscription(toPushSubscriptionPayload(subscription), config)
+  })
+}
+
+export async function checkExpiredBrowserPushSubscription() {
+  if (!isPushSupported() || Notification.permission !== 'granted') return
+  await withPushRegistrationLock(async () => {
+    const subscription = await readBrowserPushSubscription().catch(() => null)
+    if (!subscription) return
+    try {
+      const response = await userApi.getPushSubscriptionRecoveryStatus(toPushSubscriptionPayload(subscription))
+      if (response.data.success && response.data.data === true) return
+    } catch {
+      // A missing cookie or an unavailable server cannot prove that the previous family stopped receiving pushes.
+    }
+    await subscription.unsubscribe().catch(() => false)
+  })
 }
 
 export async function subscribeBrowserPush(publicKey: string) {
@@ -38,7 +73,7 @@ export async function subscribeBrowserPush(publicKey: string) {
 }
 
 export async function saveBrowserPushSubscription(subscription: PushSubscription, config?: AxiosRequestConfig) {
-  return userApi.createPushSubscription(toPushSubscriptionPayload(subscription), config)
+  return withPushRegistrationLock(() => userApi.createPushSubscription(toPushSubscriptionPayload(subscription), config))
 }
 
 export function isPushSubscriptionForApplicationServerKey(
@@ -91,17 +126,17 @@ export async function deleteBrowserPushSubscription(subscription: PushSubscripti
  * server request runs.
  */
 export async function detachBrowserPushSubscriptionForSession(accessToken: string | null) {
-  const subscription = await getBrowserPushSubscription().catch(() => null)
-  if (!subscription) return
-
-  const payload = (() => {
+  const payload = await withPushRegistrationLock(async () => {
+    const subscription = await readBrowserPushSubscription().catch(() => null)
+    if (!subscription) return null
     try {
       return toPushSubscriptionPayload(subscription)
     } catch {
       return null
+    } finally {
+      await subscription.unsubscribe().catch(() => false)
     }
-  })()
-  await subscription.unsubscribe().catch(() => false)
+  })
 
   if (!accessToken || !payload) return
   await userApi.deletePushSubscription(payload, {

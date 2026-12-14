@@ -1,5 +1,7 @@
 package com.weedrice.whiteboard.global.config;
 
+import com.weedrice.whiteboard.domain.notification.controller.PushSubscriptionRecoveryController;
+import com.weedrice.whiteboard.domain.notification.service.PushSubscriptionService;
 import com.weedrice.whiteboard.global.security.CustomUserDetails;
 import com.weedrice.whiteboard.global.security.JwtAuthenticationFilter;
 import com.weedrice.whiteboard.global.security.JwtAuthenticationEntryPoint;
@@ -16,6 +18,7 @@ import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.ComponentScan;
 import org.springframework.context.annotation.FilterType;
 import org.springframework.context.annotation.Import;
+import org.springframework.http.MediaType;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
@@ -34,9 +37,11 @@ import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @WebMvcTest(controllers = {
+        PushSubscriptionRecoveryController.class,
         SecurityConfigAuthorizationTest.TestController.class,
         SecurityConfigAuthorizationTest.ActuatorTestController.class
 },
@@ -45,6 +50,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
         })
 @Import({
         SecurityConfig.class,
+        PushSubscriptionRecoveryController.class,
         JwtAuthenticationEntryPoint.class,
         SecurityConfigAuthorizationTest.TestController.class,
         SecurityConfigAuthorizationTest.ActuatorTestController.class
@@ -56,6 +62,9 @@ class SecurityConfigAuthorizationTest {
 
     @MockitoBean
     private JwtAuthenticationFilter jwtAuthenticationFilter;
+
+    @MockitoBean
+    private PushSubscriptionService pushSubscriptionService;
 
     @MockitoBean
     private CustomOAuth2UserService customOAuth2UserService;
@@ -201,6 +210,20 @@ class SecurityConfigAuthorizationTest {
                 .andExpect(status().isOk());
         mockMvc.perform(get("/api/v1/users/1/comments").with(user(adminDetails)))
                 .andExpect(status().isOk());
+    }
+
+    @Test
+    void onlyTheReadOnlyPushRecoveryProbeIsPublic() throws Exception {
+        String path = "/api/v1/push/subscription-recovery-status";
+        when(pushSubscriptionService.isRecoverable(any())).thenReturn(true);
+        mockMvc.perform(post(path).contentType(MediaType.APPLICATION_JSON).content("""
+                        {"endpoint":"https://push.example/device","keys":{"p256dh":"public-key","auth":"test-secret"}}
+                        """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data").value(true));
+        mockMvc.perform(get(path)).andExpect(status().isUnauthorized());
+        mockMvc.perform(post(path + "/other")).andExpect(status().isUnauthorized());
+        mockMvc.perform(post("/api/v1/users/me/push-subscriptions/restore")).andExpect(status().isUnauthorized());
     }
 
     @Test

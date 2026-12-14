@@ -6,6 +6,8 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Clock;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Objects;
 
@@ -15,13 +17,14 @@ class PushDispatchSnapshotReader {
 
     private final PushSubscriptionRepository pushSubscriptionRepository;
     private final UserSettingsRepository userSettingsRepository;
+    private final Clock clock;
 
     @Transactional(readOnly = true)
     public List<PushSubscriptionSnapshot> loadEnabledSubscriptions(Long userId) {
         if (userId == null || !isPushEnabled(userId)) {
             return List.of();
         }
-        return pushSubscriptionRepository.findDispatchableByUserId(userId).stream()
+        return pushSubscriptionRepository.findDispatchableByUserId(userId, LocalDateTime.now(clock)).stream()
                 .map(PushSubscriptionSnapshot::from)
                 .toList();
     }
@@ -31,7 +34,7 @@ class PushDispatchSnapshotReader {
         if (expected == null || !isPushEnabled(expected.userId())) {
             return false;
         }
-        return pushSubscriptionRepository.findById(expected.subscriptionId())
+        return pushSubscriptionRepository.findDispatchableById(expected.userId(), expected.subscriptionId(), LocalDateTime.now(clock))
                 .map(PushSubscriptionSnapshot::from)
                 .filter(current -> Objects.equals(current.userId(), expected.userId()))
                 .filter(current -> Objects.equals(current.endpoint(), expected.endpoint()))

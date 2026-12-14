@@ -1,6 +1,12 @@
 package com.weedrice.whiteboard.domain.notification.repository;
 
+import com.weedrice.whiteboard.domain.auth.entity.RefreshToken;
 import com.weedrice.whiteboard.domain.notification.entity.PushSubscription;
+import com.weedrice.whiteboard.domain.notification.entity.PushDeliveryJob;
+import com.weedrice.whiteboard.domain.notification.service.NotificationAccessInvalidationService;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
+import java.util.UUID;
 import com.weedrice.whiteboard.domain.user.entity.User;
 import com.weedrice.whiteboard.global.config.QuerydslConfig;
 import org.junit.jupiter.api.Test;
@@ -15,7 +21,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 
 @DataJpaTest
-@Import(QuerydslConfig.class)
+@Import({QuerydslConfig.class, NotificationAccessInvalidationService.class})
 class PushSubscriptionRepositoryTest {
 
     @Autowired
@@ -23,6 +29,98 @@ class PushSubscriptionRepositoryTest {
 
     @Autowired
     private TestEntityManager entityManager;
+
+    @Autowired
+    private PushDeliveryJobRepository jobs;
+    @Autowired
+    private NotificationAccessInvalidationService invalidation;
+
+    @ParameterizedTest
+    @ValueSource(booleans = {true, false})
+    void revocationRedactsOnlyTargetFamiliesAndUnboundRowsStayUndeliverable(boolean revokeOthers) {
+        User user = persistUser("push-sessions");
+        UUID keep = UUID.randomUUID();
+        UUID remove = UUID.randomUUID();
+        LocalDateTime now = LocalDateTime.of(2026, 11, 30, 12, 0);
+        persistFamily(user, keep, now.plusHours(1));
+        persistFamily(user, remove, now.plusHours(1));
+        PushSubscription retained = persistSubscription(user, "keep", keep);
+        PushSubscription revoked = persistSubscription(user, "remove", remove);
+        PushSubscription legacy = persistSubscription(user, "legacy");
+        entityManager.flush();
+        Long ownerId = user.getUserId();
+        entityManager.clear();
+        PushDeliveryJob keptJob = queue(retained.getSubscriptionId(), ownerId, now);
+        PushDeliveryJob removedJob = queue(revoked.getSubscriptionId(), ownerId, now);
+        entityManager.clear();
+
+        if (revokeOthers) {
+            invalidation.revokeOtherSessionFamiliesForLockedUser(ownerId, keep);
+        } else {
+            invalidation.revokeSessionFamilyForLockedUser(ownerId, remove);
+        }
+        entityManager.flush();
+        entityManager.clear();
+
+        assertThat(repository.findDispatchableByUserId(ownerId, now)).extracting(PushSubscription::getEndpoint)
+                .containsExactly("keep");
+        assertThat(repository.findDispatchableById(ownerId, legacy.getSubscriptionId(), now)).isEmpty();
+        assertThat(repository.findDormantByEndpoint("legacy", now))
+                .map(PushSubscription::getSubscriptionId).contains(legacy.getSubscriptionId());
+        assertThat(repository.findDormantByEndpoint("keep", now)).isEmpty();
+        assertThat(repository.findDormantByEndpoint("remove", now)).isEmpty();
+        assertThat(repository.findById(revoked.getSubscriptionId())).isEmpty();
+        assertThat(jobs.findById(removedJob.getJobId())).hasValueSatisfying(job -> {
+            assertThat(job.getStatus()).isEqualTo(PushDeliveryJob.Status.EXPIRED);
+            assertThat(job.getPayload()).isNull();
+        });
+        assertThat(jobs.findById(keptJob.getJobId())).hasValueSatisfying(job -> {
+            assertThat(job.getStatus()).isEqualTo(PushDeliveryJob.Status.PENDING);
+            assertThat(job.getPayload()).isEqualTo("message");
+        });
+    }
+
+    @Test
+    void enqueueSendAndRestoreUseTheSameAccountAndFamilyLifetime() {
+        LocalDateTime now = LocalDateTime.of(2026, 11, 30, 12, 0);
+        User owner = persistUser("push-lifetime");
+        User other = persistUser("push-foreign");
+        UUID family = UUID.randomUUID();
+        PushSubscription subscription = persistSubscription(owner, "device", family);
+        persistFamily(other, family, now.plusDays(1));
+        persistFamily(owner, family, now.minusSeconds(1));
+        persistFamily(owner, family, now.plusDays(1)).revoke();
+        entityManager.flush();
+
+        Long ownerId = owner.getUserId();
+        Long id = subscription.getSubscriptionId();
+        assertThat(repository.findDispatchableById(ownerId, id, now)).isEmpty();
+        assertThat(repository.findDispatchableByUserId(ownerId, now)).isEmpty();
+        assertThat(repository.isRegisteredForActiveFamily(ownerId, "device", family, now)).isFalse();
+        assertThat(repository.hasRestorableRegistration(ownerId, "device", now)).isTrue();
+        assertThat(repository.findDormantByEndpoint("device", now)).isPresent();
+        assertThat(repository.hasRestorableRegistration(other.getUserId(), "device", now)).isFalse();
+
+        persistFamily(owner, family, now.plusHours(2));
+        entityManager.flush();
+        assertThat(repository.findDispatchableById(ownerId, id, now)).isPresent();
+        assertThat(repository.findDispatchableByUserId(ownerId, now)).hasSize(1);
+        assertThat(repository.isRegisteredForActiveFamily(ownerId, "device", family, now)).isTrue();
+        assertThat(repository.hasRestorableRegistration(ownerId, "device", now)).isFalse();
+        assertThat(repository.findDormantByEndpoint("device", now)).isEmpty();
+        assertThat(repository.findDispatchableById(ownerId, id, now.plusHours(3))).isEmpty();
+    }
+
+    private RefreshToken persistFamily(User user, UUID family, LocalDateTime expiresAt) {
+        return entityManager.persist(RefreshToken.builder().user(user).sessionFamilyId(family)
+                .ipAddress("127.0.0.1").tokenHash(UUID.randomUUID().toString()).expiresAt(expiresAt).build());
+    }
+
+    private PushDeliveryJob queue(Long subscriptionId, Long ownerId, LocalDateTime now) {
+        PushSubscription current = repository.findById(subscriptionId).orElseThrow();
+        return jobs.saveAndFlush(PushDeliveryJob.pending(UUID.randomUUID(), subscriptionId, ownerId,
+                current.getEndpoint(), current.getP256dh(), current.getAuth(), current.getModifiedAt(), "message", now));
+    }
 
     @Test
     void lockEndpointUsesTransactionScopedH2Fallback() {
@@ -69,7 +167,7 @@ class PushSubscriptionRepositoryTest {
         Long userId = user.getUserId();
         LocalDateTime staleModifiedAt = subscription.getModifiedAt();
 
-        subscription.update(user, "new-key", "new-auth", "browser");
+        subscription.update(user, "new-key", "new-auth", "browser", java.util.UUID.randomUUID());
         repository.saveAndFlush(subscription);
 
         int staleDeleted = repository.deleteIfSnapshotMatches(
@@ -114,7 +212,7 @@ class PushSubscriptionRepositoryTest {
         Long previousUserId = previousUser.getUserId();
         LocalDateTime staleModifiedAt = subscription.getModifiedAt();
 
-        subscription.update(currentUser, "same-key", "same-auth", "browser");
+        subscription.update(currentUser, "same-key", "same-auth", "browser", java.util.UUID.randomUUID());
         repository.saveAndFlush(subscription);
 
         int deleted = repository.deleteIfSnapshotMatches(
@@ -166,7 +264,7 @@ class PushSubscriptionRepositoryTest {
         User current = persistUser("push-current");
         PushSubscription transferred = persistSubscription(previous, "shared-device");
         persistSubscription(previous, "other-device");
-        transferred.update(current, "test-key", "test-auth", "test-browser");
+        transferred.update(current, "test-key", "test-auth", "test-browser", java.util.UUID.randomUUID());
         entityManager.flush();
         entityManager.clear();
 
@@ -182,7 +280,11 @@ class PushSubscriptionRepositoryTest {
     }
 
     private PushSubscription persistSubscription(User user, String endpoint) {
-        return entityManager.persist(PushSubscription.builder().user(user).endpoint(endpoint)
+        return persistSubscription(user, endpoint, null);
+    }
+
+    private PushSubscription persistSubscription(User user, String endpoint, UUID family) {
+        return entityManager.persist(PushSubscription.builder().user(user).sessionFamilyId(family).endpoint(endpoint)
                 .p256dh("test-key").auth("test-auth").userAgent("test-browser").build());
     }
 }
