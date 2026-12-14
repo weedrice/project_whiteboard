@@ -11,6 +11,7 @@ import com.weedrice.whiteboard.domain.post.entity.Post;
 import com.weedrice.whiteboard.domain.post.repository.PostListSummaryProjection;
 import com.weedrice.whiteboard.domain.post.repository.PostRepository;
 import com.weedrice.whiteboard.domain.post.port.PostUserReadPort;
+import com.weedrice.whiteboard.domain.search.service.SearchReadResult;
 import com.weedrice.whiteboard.domain.search.service.SearchRequestNormalizer;
 import com.weedrice.whiteboard.global.common.util.PageRequestUtils;
 import com.weedrice.whiteboard.global.exception.BusinessException;
@@ -74,7 +75,7 @@ public class PostListReadService {
     private final InquiryLegacyWritePolicy inquiryLegacyWritePolicy;
     private final Clock clock;
 
-    public Page<PostSummary> getPosts(String boardUrl, Long categoryId, String keyword, Integer minLikes,
+    public SearchReadResult<Page<PostSummary>> getPosts(String boardUrl, Long categoryId, String keyword, Integer minLikes,
             Long currentUserId, @NonNull Pageable pageable) {
         BoardReadContext boardContext = resolveReadableBoardContext(boardUrl, currentUserId);
         String canonicalKeyword = SearchRequestNormalizer.canonicalizeOptionalKeyword(keyword);
@@ -87,11 +88,12 @@ public class PostListReadService {
                 boardContext.context(),
                 boardContext.includeSecret(),
                 pageable);
-        return postSummaryAssembler.assembleBoardListProjectionPage(
+        Page<PostSummary> response = postSummaryAssembler.assembleBoardListProjectionPage(
                 posts,
                 posts.getPageable(),
                 true,
                 true, currentUserId);
+        return new SearchReadResult<>(response, SearchReadResult.includesBoardInPopularKeywords(boardContext.board()));
     }
 
     public List<PostSummary> getNoticeSummaries(String boardUrl, Long currentUserId) {

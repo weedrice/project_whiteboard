@@ -131,6 +131,7 @@ public class SecurityConfig {
                                                               "/api/v1/push/public-key")
                                                 .permitAll()
                                                 .requestMatchers(HttpMethod.POST,
+                                                                "/api/v1/push/subscription-recovery-status",
                                                                 "/api/v1/ads/{adId}/impression", // 광고 노출 기록 허용
                                                                 "/api/v1/ads/{adId}/click", // 광고 클릭 기록 허용
                                                                 "/api/v1/posts/*/view" // 게시글 조회수 증가 허용

@@ -94,6 +94,15 @@ class ScheduledPostRequestPolicyTest {
     }
 
     @Test
+    void rejectsNsfwThatTheBoardDoesNotAllow() {
+        ScheduledPostRequest request = request(null, false, null);
+        ReflectionTestUtils.setField(request, "isNsfw", true);
+        org.mockito.Mockito.doCallRealMethod().when(postAuthorCommandPolicy).validateNsfwAllowed(board, true);
+
+        assertError(() -> policy.validate(user, board, request), ErrorCode.INVALID_INPUT_VALUE);
+    }
+
+    @Test
     void rejectsSeriesNotOwnedByAuthor() {
         ScheduledPostRequest request = request(null, false, 30L);
         when(postSeriesRepository.findBySeriesIdAndOwnerUserId(30L, 1L)).thenReturn(Optional.empty());

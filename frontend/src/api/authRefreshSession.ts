@@ -1,4 +1,5 @@
 import type { AxiosRequestConfig } from 'axios'
+import { publishAuthBoundary } from '@/api/authBoundaryChannel'
 import { clearStoredAuthTokens, persistAccessToken } from '@/utils/authTokenStorage'
 
 export const SESSION_EXPIRED_TOAST_DEBOUNCE_MS = 5000
@@ -14,7 +15,7 @@ export interface AuthStoreLike {
   fetchUser: (config?: AxiosRequestConfig, expectedUserId?: number | null) => Promise<boolean>
   setTokens: (token: string) => void
   applyTokenIfCurrent: (generation: number, previousToken: string | null, token: string) => boolean
-  clearSessionState: () => void
+  clearSessionState: (reason?: 'logout' | 'expired') => void
 }
 
 interface FailedRequest {
@@ -110,9 +111,12 @@ export const applyRefreshedAccessToken = (
 
 export const clearExpiredAuthSession = (authStore: AuthStoreLike | null) => {
   if (authStore) {
-    authStore.clearSessionState()
+    authStore.clearSessionState('expired')
     return
   }
 
-  clearStoredAuthTokens()
+  void import('@/features/notifications/pushSubscriptions').then(({ checkExpiredBrowserPushSubscription }) =>
+    checkExpiredBrowserPushSubscription())
+  clearStoredAuthTokens(false)
+  publishAuthBoundary('expired')
 }

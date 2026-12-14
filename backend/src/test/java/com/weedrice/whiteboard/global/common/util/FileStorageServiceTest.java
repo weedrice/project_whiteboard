@@ -51,9 +51,11 @@ class FileStorageServiceTest {
 
     @Test
     @DisplayName("파일 저장 성공")
-    void storeFile_success() {
+    void storeFile_success() throws IOException {
         // given
-        MockMultipartFile file = new MockMultipartFile("file", "test.jpg", "image/jpg", "content".getBytes());
+        MockMultipartFile file = spy(new MockMultipartFile("file", "test.jpg", "image/jpg", "content".getBytes()));
+        InputStream contents = mock(InputStream.class);
+        doReturn(contents).when(file).getInputStream();
         when(s3Client.putObject(any(PutObjectRequest.class), any(RequestBody.class))).thenReturn(null);
 
         // when
@@ -64,6 +66,7 @@ class FileStorageServiceTest {
         assertThat(fileName).endsWith(".jpg");
         ArgumentCaptor<PutObjectRequest> requestCaptor = ArgumentCaptor.forClass(PutObjectRequest.class);
         verify(s3Client).putObject(requestCaptor.capture(), any(RequestBody.class));
+        verify(contents).close();
         assertThat(requestCaptor.getValue().contentType()).isEqualTo("image/jpeg");
     }
 
@@ -83,9 +86,11 @@ class FileStorageServiceTest {
 
     @Test
     @DisplayName("파일 저장 실패 - S3 오류")
-    void storeFile_failure() {
+    void storeFile_failure() throws IOException {
         // given
-        MockMultipartFile file = new MockMultipartFile("file", "test.txt", "text/plain", "content".getBytes());
+        MockMultipartFile file = spy(new MockMultipartFile("file", "test.txt", "text/plain", "content".getBytes()));
+        InputStream contents = mock(InputStream.class);
+        doReturn(contents).when(file).getInputStream();
         // Simulating SdkClientException or general Exception during S3 putObject
         when(s3Client.putObject(any(PutObjectRequest.class), any(RequestBody.class))).thenThrow(new RuntimeException("S3 Error"));
 
@@ -95,6 +100,7 @@ class FileStorageServiceTest {
                 .hasFieldOrPropertyWithValue("errorCode", ErrorCode.FILE_UPLOAD_ERROR)
                 .hasMessage(ErrorCode.FILE_UPLOAD_ERROR.getMessage())
                 .hasMessageNotContaining("S3 Error");
+        verify(contents).close();
     }
 
     @Test

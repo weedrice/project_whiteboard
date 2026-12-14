@@ -4,6 +4,7 @@ import com.weedrice.whiteboard.domain.auth.entity.VerificationPurpose;
 import com.weedrice.whiteboard.domain.auth.repository.PasswordResetTokenRepository;
 import com.weedrice.whiteboard.domain.auth.service.AccountUniquenessPolicy;
 import com.weedrice.whiteboard.domain.auth.service.AuthEmailNormalizer;
+import com.weedrice.whiteboard.domain.auth.service.LoginAccountRateLimiter;
 import com.weedrice.whiteboard.domain.auth.service.RefreshTokenLifecycleService;
 import com.weedrice.whiteboard.domain.auth.service.VerificationCodeService;
 import com.weedrice.whiteboard.domain.user.entity.User;
@@ -33,15 +34,14 @@ public class UserSecurityService {
     private final AccountUniquenessPolicy accountUniquenessPolicy;
     private final EntityManager entityManager;
     private final UserWritableResolver userWritableResolver;
+    private final LoginAccountRateLimiter loginAccountRateLimiter;
 
     @Transactional
     public void updatePassword(Long userId, String currentPassword, String newPassword) {
         validateCurrentPasswordInput(currentPassword);
         User user = userWritableResolver.resolveForUpdate(userId);
 
-        if (!passwordEncoder.matches(currentPassword, user.getPassword())) {
-            throw new BusinessException(ErrorCode.INVALID_CURRENT_PASSWORD);
-        }
+        requireMatchingPassword(user, currentPassword);
 
         passwordHistoryPolicy.validateNotRecentlyUsed(user, newPassword);
         String newPasswordHash = passwordHistoryPolicy.encode(newPassword);
@@ -53,6 +53,16 @@ public class UserSecurityService {
         refreshTokenLifecycleService.revokeActiveRefreshTokens(user);
     }
 
+    private void requireMatchingPassword(User user, String currentPassword) {
+        String loginId = user.getLoginId();
+        loginAccountRateLimiter.assertAllowed(loginId);
+        if (!passwordEncoder.matches(currentPassword, user.getPassword())) {
+            loginAccountRateLimiter.recordFailure(loginId);
+            throw new BusinessException(ErrorCode.INVALID_CURRENT_PASSWORD);
+        }
+        loginAccountRateLimiter.reset(loginId);
+    }
+
     private void validateCurrentPasswordInput(String currentPassword) {
         if (currentPassword == null || currentPassword.isBlank()
                 || currentPassword.length() > MAX_PASSWORD_LENGTH) {
@@ -61,19 +71,22 @@ public class UserSecurityService {
     }
 
     @Transactional
-    public void verifyAndChangeEmail(Long userId, String email, String verificationTicket) {
+    public void verifyAndChangeEmail(Long userId, String email, String verificationTicket, String currentPassword) {
         User user = userWritableResolver.resolveForUpdate(userId);
         String normalizedEmail = AuthEmailNormalizer.normalize(email);
         String normalizedCurrentEmail = AuthEmailNormalizer.normalize(user.getEmail());
-
-        if (!normalizedCurrentEmail.equals(normalizedEmail)) {
-            accountUniquenessPolicy.validateChangeEmailAvailable(normalizedEmail, user);
-        }
 
         verificationCodeService.validateVerificationTicket(
                 normalizedEmail,
                 VerificationPurpose.CHANGE_EMAIL,
                 verificationTicket);
+
+        boolean addressChanged = !normalizedCurrentEmail.equals(normalizedEmail);
+        if (addressChanged) {
+            validateCurrentPasswordInput(currentPassword);
+            requireMatchingPassword(user, currentPassword);
+            accountUniquenessPolicy.validateChangeEmailAvailable(normalizedEmail, user);
+        }
 
         if (!user.getEmail().equals(normalizedEmail)) {
             user.updateEmail(normalizedEmail);
@@ -85,6 +98,9 @@ public class UserSecurityService {
         } catch (DataIntegrityViolationException ex) {
             entityManager.clear();
             throw accountUniquenessPolicy.resolveChangeEmailConflict(normalizedEmail, user.getUserId(), ex);
+        }
+        if (addressChanged) {
+            passwordResetTokenRepository.invalidateAllUnusedTokens(user);
         }
         verificationCodeService.consumeValidatedVerificationTicket(
                 normalizedEmail,

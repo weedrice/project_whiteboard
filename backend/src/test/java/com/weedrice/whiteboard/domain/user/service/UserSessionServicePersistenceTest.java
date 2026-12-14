@@ -108,7 +108,7 @@ class UserSessionServicePersistenceTest {
         assertThat(assertThrows(BusinessException.class,
                 () -> userSessionService.revokeSession(fixture.userId(), listedSessionId, authentication))
                 .getErrorCode()).isEqualTo(ErrorCode.NOT_FOUND);
-        verify(notificationAccessInvalidationService).disconnectSessionFamilyAfterCommit(fixture.userId(), familyId);
+        verify(notificationAccessInvalidationService).revokeSessionFamilyForLockedUser(fixture.userId(), familyId);
     }
 
     private SessionFixture persistSessions(String suffix, String oldRawToken, UUID familyId) {

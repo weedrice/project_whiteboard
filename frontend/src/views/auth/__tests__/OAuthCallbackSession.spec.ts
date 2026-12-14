@@ -22,6 +22,7 @@ vi.mock('@/api/auth', () => ({
     authApi: { login: vi.fn(), logout: vi.fn(), refreshToken: vi.fn(), getMe: vi.fn() },
 }))
 vi.mock('@/features/notifications/pushSubscriptions', () => ({
+    checkExpiredBrowserPushSubscription: vi.fn().mockResolvedValue(undefined),
     detachBrowserPushSubscriptionForSession: vi.fn().mockResolvedValue(undefined),
 }))
 vi.mock('@/api/authRefreshCoordinator', () => ({

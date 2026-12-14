@@ -8,6 +8,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.jdbc.core.JdbcTemplate;
 
 import java.time.LocalDate;
 import java.util.List;
@@ -21,28 +22,51 @@ class SearchStatisticRepositoryTest {
     @Autowired
     private SearchStatisticRepository searchStatisticRepository;
 
+    @Autowired
+    private JdbcTemplate jdbc;
+
+    @Test
+    void legacyCountsStayOutOfRankingsAfterTheFirstPublicSearch() {
+        LocalDate day = LocalDate.of(2026, 11, 30);
+        jdbc.update("""
+                INSERT INTO search_statistics (keyword, search_date, search_count, created_at, modified_at)
+                VALUES (?, ?, 42, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
+                """, "existing", day);
+        PageRequest firstPage = PageRequest.of(0, 10);
+        assertThat(searchStatisticRepository.findPopularKeywords(day, day, firstPage)).isEmpty();
+
+        assertThat(searchStatisticRepository.incrementSearchCount("existing", day)).isOne();
+        assertThat(searchStatisticRepository.findPopularKeywords(day, day, firstPage))
+                .singleElement().satisfies(result -> {
+                    assertThat(result.getKeyword()).isEqualTo("existing");
+                    assertThat(result.getCount()).isEqualTo(1L);
+                });
+        assertThat(jdbc.queryForObject("SELECT search_count FROM search_statistics WHERE keyword = ?",
+                Integer.class, "existing")).isEqualTo(43);
+    }
+
     @Test
     @DisplayName("인기 검색어 집계는 합산 순으로 정렬하고 상위 N개만 반환한다")
     void findPopularKeywords_returnsTopKeywordsWithinLimit() {
         searchStatisticRepository.save(SearchStatistic.builder()
                 .keyword("Alpha")
                 .searchDate(LocalDate.of(2026, 4, 15))
-                .initialSearchCount(3)
+                .initialPublicSearchCount(3)
                 .build());
         searchStatisticRepository.save(SearchStatistic.builder()
                 .keyword("alpha")
                 .searchDate(LocalDate.of(2026, 4, 16))
-                .initialSearchCount(4)
+                .initialPublicSearchCount(4)
                 .build());
         searchStatisticRepository.save(SearchStatistic.builder()
                 .keyword("beta")
                 .searchDate(LocalDate.of(2026, 4, 16))
-                .initialSearchCount(10)
+                .initialPublicSearchCount(10)
                 .build());
         searchStatisticRepository.save(SearchStatistic.builder()
                 .keyword("gamma")
                 .searchDate(LocalDate.of(2026, 4, 16))
-                .initialSearchCount(2)
+                .initialPublicSearchCount(2)
                 .build());
 
         List<SearchStatisticRepository.PopularKeywordProjection> results = searchStatisticRepository.findPopularKeywords(

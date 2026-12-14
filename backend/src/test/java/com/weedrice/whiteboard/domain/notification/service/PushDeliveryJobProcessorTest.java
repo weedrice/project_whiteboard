@@ -71,6 +71,10 @@ class PushDeliveryJobProcessorTest {
 
         assertThat(processor.processJob(JOB_ID)).isTrue();
 
+        var dispatchOrder = org.mockito.Mockito.inOrder(sourceDeliveryPolicy, snapshotReader, dispatcher);
+        dispatchOrder.verify(sourceDeliveryPolicy).payloadForDelivery(2L, "payload");
+        dispatchOrder.verify(snapshotReader).isCurrentAndEnabled(subscription);
+        dispatchOrder.verify(dispatcher).send(subscription, "payload");
         verify(jobTransaction).complete(lease);
         verify(metrics).recordOutcome("success");
     }
@@ -91,7 +95,6 @@ class PushDeliveryJobProcessorTest {
 
     @Test
     void missingPublicPresentationExpiresWithoutSendingOriginal() {
-        when(snapshotReader.isCurrentAndEnabled(subscription)).thenReturn(true);
         when(sourceDeliveryPolicy.payloadForDelivery(2L, "payload")).thenReturn(null);
         when(jobTransaction.expire(lease, "Notification presentation is unavailable"))
                 .thenReturn(DeliveryJobTransitionResult.APPLIED_SUCCESS);
@@ -144,7 +147,6 @@ class PushDeliveryJobProcessorTest {
 
     @Test
     void blockedActorExpiresQueuedPushWithoutSending() {
-        when(snapshotReader.isCurrentAndEnabled(subscription)).thenReturn(true);
         when(payloadFactory.readActorUserId("payload")).thenReturn(7L);
         when(userBlockRepository.existsEitherDirection(2L, 7L)).thenReturn(true);
         when(jobTransaction.expire(lease, "Notification actor is blocked"))
@@ -159,7 +161,6 @@ class PushDeliveryJobProcessorTest {
 
     @Test
     void newlyHiddenActorExpiresQueuedPushWithoutSendingStoredPayload() {
-        when(snapshotReader.isCurrentAndEnabled(subscription)).thenReturn(true);
         when(payloadFactory.readActorUserId("payload")).thenReturn(7L);
         when(authorVisibilityRepository.findVisibleUserIds(List.of(7L))).thenReturn(Set.of());
         when(jobTransaction.expire(lease, "Notification actor is not visible"))
@@ -242,7 +243,6 @@ class PushDeliveryJobProcessorTest {
     }
     @Test
     void hiddenKeywordSourceExpiresWithoutSendingOrRetrying() {
-        when(snapshotReader.isCurrentAndEnabled(subscription)).thenReturn(true);
         when(sourceDeliveryPolicy.canDeliver(2L, "payload")).thenReturn(false);
         when(jobTransaction.expire(lease, "Notification source is no longer visible"))
                 .thenReturn(DeliveryJobTransitionResult.APPLIED_SUCCESS);
@@ -255,7 +255,6 @@ class PushDeliveryJobProcessorTest {
 
     @Test
     void hiddenKeywordSourceWithLostLeaseDoesNotReportSuccess() {
-        when(snapshotReader.isCurrentAndEnabled(subscription)).thenReturn(true);
         when(sourceDeliveryPolicy.canDeliver(2L, "payload")).thenReturn(false);
         when(jobTransaction.expire(lease, "Notification source is no longer visible"))
                 .thenReturn(DeliveryJobTransitionResult.LEASE_LOST);
@@ -284,7 +283,6 @@ class PushDeliveryJobProcessorTest {
 
     @Test
     void sourceLookupFailureRetriesInsteadOfSendingOrSilentlyDropping() {
-        when(snapshotReader.isCurrentAndEnabled(subscription)).thenReturn(true);
         when(sourceDeliveryPolicy.canDeliver(2L, "payload")).thenThrow(new IllegalStateException("Unavailable"));
         when(jobTransaction.retry(lease, "IllegalStateException", now, now.plusMinutes(1)))
                 .thenReturn(DeliveryJobTransitionResult.APPLIED_RETRY);

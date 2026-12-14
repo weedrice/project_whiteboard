@@ -56,6 +56,8 @@ function json(route: Route, data: unknown, status = 200) {
 export type MockApiState = {
   authenticated: boolean
   postContents?: string
+  boardAllowsNsfw?: boolean
+  postIsNsfw?: boolean
   postAuthor?: typeof post.author
   homeUnauthorizedOnce?: boolean
   refreshCount: number
@@ -230,7 +232,9 @@ export async function installMockApi(
     if (path === '/users/me/keyword-subscriptions') return json(route, apiResponse([]))
     if (path === '/users/me/post-series') return json(route, apiResponse([]))
     if (path === '/boards/general/categories') return json(route, apiResponse([]))
-    if (path === '/boards/general' && method === 'GET') return json(route, apiResponse(board))
+    if (path === '/boards/general' && method === 'GET') {
+      return json(route, apiResponse({ ...board, allowNsfw: state.boardAllowsNsfw ?? board.allowNsfw }))
+    }
     if (path === '/boards') return json(route, apiResponse([board]))
     if (path === '/files/31' && method === 'GET') {
       return route.fulfill({
@@ -245,7 +249,7 @@ export async function installMockApi(
     if (path === '/posts/1' && method === 'GET') {
       const contents = state.postContents ?? post.contents
       const author = state.postAuthor ?? post.author
-      return json(route, apiResponse({ ...post, author, contents, content: contents }))
+      return json(route, apiResponse({ ...post, author, contents, content: contents, isNsfw: state.postIsNsfw ?? post.isNsfw }))
     }
     if (path === '/posts/1/related') return json(route, apiResponse([]))
     if (path === '/posts/1/comments') return json(route, apiResponse(emptyPage))

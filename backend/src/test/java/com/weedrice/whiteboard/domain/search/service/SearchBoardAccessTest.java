@@ -20,6 +20,7 @@ import com.weedrice.whiteboard.global.exception.ErrorCode;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.mockito.InOrder;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Sort;
@@ -27,6 +28,7 @@ import org.springframework.test.util.ReflectionTestUtils;
 
 import java.util.Optional;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
@@ -222,6 +224,31 @@ class SearchBoardAccessTest {
         assertError(endpoint, 1L, ErrorCode.BOARD_NOT_FOUND);
         verify(admins, times(2)).existsByUser_UserIdAndBoard_BoardIdAndIsActive(1L, 10L, true);
         verifySearchIncludesSecrets(true);
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+            "test-board, true, true, true, true",
+            "test-board, true, true, false, false",
+            "test-board, true, false, true, false",
+            "test-board, false, true, true, false",
+            "inquiry, true, true, true, false"
+    })
+    void successfulSearchCapturesPublicStatisticsScope(String boardUrl, boolean active, boolean publiclyReadable,
+            boolean listed, boolean expected) {
+        board.updateBoardUrl(boardUrl);
+        ReflectionTestUtils.setField(board, "isActive", active);
+        ReflectionTestUtils.setField(board, "isPublic", publiclyReadable);
+        ReflectionTestUtils.setField(board, "isListed", listed);
+        viewer.grantSuperAdminRole();
+
+        var postsResult = preview.readSearchPosts("needle", "TITLE", boardUrl, null, null, null, null,
+                0, 5, Sort.unsorted(), 1L);
+        var integratedResult = preview.readFilteredSearch("needle", "TITLE", boardUrl, null, null, null, null,
+                0, 5, null, null, Sort.unsorted(), 1L);
+
+        assertThat(postsResult.includeInPopularKeywords()).isEqualTo(expected);
+        assertThat(integratedResult.includeInPopularKeywords()).isEqualTo(expected);
     }
 
     private void run(Endpoint endpoint, Long viewerId) {

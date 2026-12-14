@@ -21,18 +21,20 @@ public interface SearchStatisticRepository extends JpaRepository<SearchStatistic
     @Modifying
     @Query("""
             update SearchStatistic s
-            set s.searchCount = s.searchCount + 1
+            set s.searchCount = s.searchCount + 1,
+                s.publicSearchCount = coalesce(s.publicSearchCount, 0) + 1
             where s.keyword = :keyword
               and s.searchDate = :searchDate
             """)
     int incrementSearchCount(@Param("keyword") String keyword, @Param("searchDate") LocalDate searchDate);
 
     @Query("""
-            SELECT LOWER(s.keyword) AS keyword, SUM(s.searchCount) AS count
+            SELECT LOWER(s.keyword) AS keyword, SUM(s.publicSearchCount) AS count
             FROM SearchStatistic s
             WHERE s.searchDate BETWEEN :startDate AND :endDate
+              AND s.publicSearchCount > 0
             GROUP BY LOWER(s.keyword)
-            ORDER BY SUM(s.searchCount) DESC, LOWER(s.keyword) ASC
+            ORDER BY SUM(s.publicSearchCount) DESC, LOWER(s.keyword) ASC
             """)
     List<PopularKeywordProjection> findPopularKeywords(@Param("startDate") LocalDate startDate,
             @Param("endDate") LocalDate endDate,

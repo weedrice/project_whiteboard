@@ -95,7 +95,7 @@ class SessionTokenServiceTest {
         order.verify(refreshTokenRepository).findRenewalCandidateByTokenHash(tokenHash);
         order.verify(userRepository).findByIdForUpdate(1L);
         order.verify(refreshTokenRepository).revokeTokenFamily(familyId);
-        verify(notificationAccessInvalidationService).disconnectSessionFamilyAfterCommit(1L, familyId);
+        verify(notificationAccessInvalidationService).revokeSessionFamilyForLockedUser(1L, familyId);
     }
 
     @Test
@@ -125,12 +125,14 @@ class SessionTokenServiceTest {
                 .thenReturn(Optional.of(renewalCandidate));
         when(userRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(user));
         when(refreshTokenRepository.findByTokenHash(tokenHash)).thenReturn(Optional.of(rotatedToken));
+        when(refreshTokenRepository.existsBySessionFamilyIdAndUser_UserIdAndIsRevokedFalseAndExpiresAtGreaterThanEqual(
+                familyId, 1L, NOW)).thenReturn(true);
 
         BusinessException exception = assertThrows(BusinessException.class, () -> service.refresh(rawToken));
 
         assertThat(exception.getErrorCode()).isEqualTo(ErrorCode.INVALID_REFRESH_TOKEN);
         verify(refreshTokenRepository).revokeTokenFamily(familyId);
-        verify(notificationAccessInvalidationService).disconnectSessionFamilyAfterCommit(1L, familyId);
+        verify(notificationAccessInvalidationService).revokeSessionFamilyForLockedUser(1L, familyId);
         verify(jwtTokenProvider, never()).createAccessToken(any(), any(UUID.class));
         verify(jwtTokenProvider, never()).createRefreshToken(any());
     }

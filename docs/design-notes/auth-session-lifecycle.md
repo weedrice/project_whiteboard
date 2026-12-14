@@ -23,6 +23,7 @@
 - 같은 파일의 `applyAuthenticatedSession`, `clearSessionState`, `setTokens`, `applyNewSessionIfCurrent` 등은 필요한 경우 `advanceSessionGeneration`을 거친다. 따라서 모든 토큰 변경을 동일 세션 갱신으로 취급해서는 안 된다.
 - `onSessionBoundary`와 `onPrincipalChange`는 구분된다. 부트스트랩은 세대 경계를 만들 수 있지만 사용자 주체 변경에 따른 기기 저장값 정리를 항상 수행하지는 않는다.
 - [main.ts](../../frontend/src/main.ts)는 세션 경계 통지, 알림 스트림 상태 초기화, 인증 범위 query 정리를 연결한다. [authBoundaryChannel.ts](../../frontend/src/api/authBoundaryChannel.ts)와 auth store는 탭 사이의 로그인·로그아웃 경계를 전달하고 처리한다.
+- 열린 탭의 인증이 만료되면 다른 탭에도 만료 사유를 전달한다. 브라우저는 서버에서 자신의 푸시 구독 키와 비활성 세션 상태를 확인한 경우에만 재로그인용 구독을 보존한다. 직접 로그아웃하거나 계정을 전환하면 이전 기기 구독을 해제한다.
 
 사용자 ID만 비교하면 동일 계정 재로그인을 구분하지 못한다. access token 문자열만 비교하면 정상 refresh까지 다른 세션으로 취급하게 된다.
 
@@ -34,7 +35,7 @@
 | --- | --- |
 | [AuthController](../../backend/src/main/java/com/weedrice/whiteboard/domain/auth/controller/AuthController.java) | 로그인·refresh 응답 본문에는 access token과 만료 정보를 반환하고 refresh token은 쿠키 writer로 전달한다. 로그아웃은 해당 쿠키를 읽어 처리한 뒤 정리한다. |
 | [RefreshTokenCookieWriter](../../backend/src/main/java/com/weedrice/whiteboard/global/security/RefreshTokenCookieWriter.java) | `refreshToken` 쿠키에 HttpOnly, SameSite=Lax, `/api/v1/auth` 경로를 사용한다. `prod`에서는 Secure를 강제하고 다른 환경에서는 요청 정보를 사용한다. 과거 쿠키 경로도 정리한다. |
-| [SessionTokenService](../../backend/src/main/java/com/weedrice/whiteboard/domain/auth/service/SessionTokenService.java) | refresh에서 기존 토큰을 폐기하고 같은 세션 family로 새 토큰을 발급한다. 폐기 토큰 재사용과 계정 자격 실패 처리에는 family 폐기 및 커밋 이후 알림 연결 해제가 포함된다. 로그아웃도 해당 family를 폐기한다. |
+| [SessionTokenService](../../backend/src/main/java/com/weedrice/whiteboard/domain/auth/service/SessionTokenService.java) | refresh에서 기존 토큰을 폐기하고 같은 세션 family로 새 토큰을 발급한다. 활성 family의 폐기 토큰을 재사용하거나 계정 자격 검사에 실패하면 family를 폐기하고 커밋 이후 알림 연결을 해제한다. 비밀번호 변경으로 이미 종료된 family의 갱신 요청은 거절하고 일시 중지된 푸시 구독을 보존한다. 명시적 로그아웃은 해당 family의 구독을 해제한다. |
 
 토큰·쿠키·OAuth 변경의 교차 검토 범위는 각 모듈 지침을 따르며, 위 구현에서 실제 계약을 확인한다.
 

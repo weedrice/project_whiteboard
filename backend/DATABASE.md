@@ -4,9 +4,9 @@
 
 | 항목 | 내용 |
 | --- | --- |
-| 기준일 | 2026-12-07 |
+| 기준일 | 2026-12-14 |
 | 기준 소스 | `backend/src/main/resources/db/migration` |
-| 마이그레이션 범위 | `V1__baseline_schema.sql` - `V109__index_post_likes_by_created_at.sql` |
+| 마이그레이션 범위 | `V1__baseline_schema.sql` - `V111__count_public_searches_separately.sql` |
 | 현재 테이블 수 | 90개 |
 | DB | PostgreSQL |
 
@@ -107,7 +107,7 @@
 | `notification_delivery_jobs` | 도메인 이벤트 기반 알림 생성 lease·재시도·dead-letter 작업 |
 | `keyword_notification_fanout_jobs` | 키워드 알림 수신자 fan-out cursor와 재시도 상태 |
 | `user_keyword_subscriptions` | 사용자별 알림 키워드 구독 |
-| `push_subscriptions` | 사용자 브라우저별 Web Push endpoint와 공개키 |
+| `push_subscriptions` | 사용자 브라우저별 Web Push endpoint, 공개키 및 인증 세션 식별자(`session_family_id`, nullable UUID) |
 | `push_delivery_jobs` | 알림 이벤트·구독별 Web Push 재시도 및 dead-letter 작업. 활성 작업만 전달 snapshot을 보유하고 terminal 전환 시 민감 전달 데이터를 제거한다. |
 | `messages` | 쪽지 |
 | `message_queue` | 비동기 발송 메시지 큐 |
@@ -118,7 +118,7 @@
 
 | 테이블 | 설명 |
 | --- | --- |
-| `search_statistics` | 날짜별 검색어 집계 |
+| `search_statistics` | 날짜별 검색어 집계. 공개 인기 순위는 공개 검색 횟수(`public_search_count`)로 계산한다. |
 | `search_personalization` | 사용자별 최근 검색어 |
 | `semantic_search_embeddings` | post/comment embedding vector와 검색 메타 |
 | `semantic_search_jobs` | embedding upsert/delete 작업 큐. `queued_at`은 현재 요청의 대기 시작, `next_attempt_at`은 재시도 가능 시각이며 nullable로 이전 JAR 쓰기 호환 유지 |
@@ -290,6 +290,8 @@
 | `V105` | 열람 세션별 누적시간 테이블 추가(expand). 기존 이력의 초기 데이터 변환은 필요하지 않다. |
 | `V108` | 게시글별 조회 집계일(DATE, 초기값 NULL)과 해당 일자의 조회수(INTEGER, 기본값 0)를 추가한다(expand). 새 버전에서 인정한 첫 조회부터 집계하며 과거 누적 조회수는 그대로 유지한다. |
 | `V109` | 홈 통계의 일별 게시글 좋아요 집계용 인덱스를 온라인으로 추가한다(expand). |
+| `V110` | Web Push 구독에 로그인 세션 식별자를 추가한다(expand). 기존 행과 인덱스는 유지한다. |
+| `V111` | 검색 통계에 공개 집계용 nullable 정수 열을 추가한다(expand). 종전 집계는 검색 범위를 식별할 수 없어 새 열로 이관하지 않는다. |
 
 ## 프로필 공개 설정 (V100)
 
@@ -299,6 +301,8 @@
 
 ## 운영 주의
 
+- V110 이후 푸시 발송에는 구독 소유자의 활성 세션이 필요하다. 세션이 없거나 만료된 구독은 로그인한 브라우저에서 같은 소유자와 구독 키를 확인한 뒤 현재 세션에 연결한다. 이전 JAR로 롤백하면 세션별 푸시 제한이 적용되지 않는다.
+- V111 이전 행의 `public_search_count`는 NULL이다. 같은 검색어가 다시 공개 범위에서 검색되면 공개 횟수는 1부터 시작한다. 이전 JAR는 `search_count`를 읽으므로 롤백 시에는 기존 통계가 다시 순위에 포함된다.
 - V109는 좋아요 등록·취소 중에도 인덱스를 생성할 수 있도록 `CONCURRENTLY`를 사용하며 잠금 대기는 5초로 제한한다. 생성이 중단되면 인덱스 유효성을 확인한 뒤 복구한다. [온라인 인덱스 복구 절차](../docs/ops/database-migration-policy.md)
 - V103은 작성자당 하나의 복구 작업을 저장한다. 기존 재색인 큐의 ID 시퀀스를 공유하므로 관리자 재시도 API가 양쪽 큐에서 작업을 식별할 수 있다. 새 테이블의 인덱스는 상태, 실행 가능 시각, 수정 시각, ID 순이다. 이전 JAR로 롤백하면 작성자 작업은 새 테이블에 남고, 지원 버전 재배포 후 처리가 재개된다.
 - V104의 비고유 인덱스 `idx_point_histories_user_target_type`은 `(user_id, related_type, related_id, type)`으로 특정 대상의 적립·회수 이력을 찾는다. 회원별 시간순 목록은 기존 인덱스를 사용한다. 기존 테이블에 온라인으로 생성하며 5초 잠금 대기 제한과 [온라인 인덱스 복구 절차](../docs/ops/database-migration-policy.md)를 적용한다.

@@ -7,10 +7,12 @@ import com.weedrice.whiteboard.domain.notification.service.PushSubscriptionServi
 import com.weedrice.whiteboard.global.common.ApiResponse;
 import com.weedrice.whiteboard.global.common.ApiResponses;
 import com.weedrice.whiteboard.global.security.CurrentUserId;
+import com.weedrice.whiteboard.global.security.SessionAuthenticationToken;
 import io.swagger.v3.oas.annotations.Parameter;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -29,22 +31,33 @@ public class PushSubscriptionController {
     @ResponseStatus(HttpStatus.CREATED)
     public ApiResponse<PushSubscriptionResponse> subscribe(
             @CurrentUserId Long userId,
+            Authentication authentication,
             @Valid @RequestBody PushSubscriptionRequest request) {
-        return ApiResponse.success(pushSubscriptionService.subscribe(userId, request));
+        return ApiResponse.success(pushSubscriptionService.subscribe(userId,
+                SessionAuthenticationToken.requireFamily(userId, authentication), request));
     }
 
     @PostMapping("/status")
     public ApiResponse<Boolean> getSubscriptionStatus(
             @Parameter(hidden = true) @CurrentUserId Long userId,
+            Authentication authentication,
             @Valid @RequestBody PushSubscriptionStatusRequest request) {
-        return ApiResponse.success(pushSubscriptionService.isSubscribed(userId, request.getEndpoint()));
+        return ApiResponse.success(pushSubscriptionService.isSubscribed(userId,
+                SessionAuthenticationToken.requireFamily(userId, authentication), request.getEndpoint()));
+    }
+
+    @PostMapping("/restore")
+    public ApiResponse<Boolean> restoreLegacySubscription(@Parameter(hidden = true) @CurrentUserId Long userId,
+            Authentication authentication, @Valid @RequestBody PushSubscriptionRequest request) {
+        return ApiResponse.success(pushSubscriptionService.restoreLegacySubscription(userId,
+                SessionAuthenticationToken.requireFamily(userId, authentication), request));
     }
 
     @DeleteMapping
     public ApiResponse<Void> unsubscribe(
-            @CurrentUserId Long userId,
+            @CurrentUserId Long userId, Authentication authentication,
             @Valid @RequestBody PushSubscriptionRequest request) {
-        pushSubscriptionService.unsubscribe(userId, request);
+        pushSubscriptionService.unsubscribe(userId, SessionAuthenticationToken.requireFamily(userId, authentication), request);
         return ApiResponses.ok();
     }
 

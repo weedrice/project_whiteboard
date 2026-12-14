@@ -40,6 +40,12 @@ public class PostAuthorCommandPolicy {
         validateAuthorCommand(post, user);
     }
 
+    public void validateNsfwAllowed(Board board, boolean nsfw) {
+        if (nsfw && !Boolean.TRUE.equals(board.getAllowNsfw())) {
+            throw new BusinessException(ErrorCode.INVALID_INPUT_VALUE);
+        }
+    }
+
     public void validateBoardWritable(Board board, ActorUserPrincipal user) {
         boardAccessPolicy.validateWritable(board, user);
     }

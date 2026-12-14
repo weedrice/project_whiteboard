@@ -16,6 +16,7 @@ import com.weedrice.whiteboard.domain.auth.service.OAuthSignupTicketService;
 import com.weedrice.whiteboard.domain.auth.service.TokenHashService;
 import com.weedrice.whiteboard.domain.auth.service.VerificationCodeService;
 import com.weedrice.whiteboard.domain.auth.service.LoginClientMetadata;
+import com.weedrice.whiteboard.domain.auth.service.PasswordResetService;
 import com.weedrice.whiteboard.domain.auth.service.SessionTokenService;
 import com.weedrice.whiteboard.domain.auth.entity.VerificationPurpose;
 import com.weedrice.whiteboard.domain.auth.repository.VerificationSendLockRepository;
@@ -28,8 +29,12 @@ import com.weedrice.whiteboard.domain.board.repository.BoardRepository;
 import com.weedrice.whiteboard.domain.board.entity.Board;
 import com.weedrice.whiteboard.domain.board.constant.BoardPolicyConstants;
 import com.weedrice.whiteboard.domain.notification.service.KeywordSubscriptionService;
+import com.weedrice.whiteboard.domain.notification.config.WebPushProperties;
 import com.weedrice.whiteboard.domain.notification.dto.PushSubscriptionRequest;
 import com.weedrice.whiteboard.domain.notification.service.PushSubscriptionService;
+import com.weedrice.whiteboard.domain.notification.repository.PushSubscriptionRepository;
+import com.weedrice.whiteboard.domain.user.service.UserSessionService;
+import com.weedrice.whiteboard.domain.auth.dto.TokenResponse;
 import com.weedrice.whiteboard.domain.notification.repository.NotificationDeliveryJobRepository;
 import com.weedrice.whiteboard.domain.notification.entity.NotificationDeliveryJob;
 import com.weedrice.whiteboard.domain.notification.dto.NotificationEvent;
@@ -43,6 +48,7 @@ import com.weedrice.whiteboard.domain.tag.repository.PostTagRepository;
 import com.weedrice.whiteboard.domain.tag.repository.TagRepository;
 import com.weedrice.whiteboard.global.exception.BusinessException;
 import com.weedrice.whiteboard.global.security.CustomUserDetails;
+import com.weedrice.whiteboard.global.security.SessionAuthenticationToken;
 import com.weedrice.whiteboard.global.security.JwtTokenProvider;
 import com.weedrice.whiteboard.global.security.SecurityAuthorities;
 import org.flywaydb.core.Flyway;
@@ -118,6 +124,9 @@ class PostgresApplicationContextSmokeTest {
     private SessionTokenService sessionTokenService;
 
     @Autowired
+    private PasswordResetService passwordResetService;
+
+    @Autowired
     private JwtTokenProvider jwtTokenProvider;
 
     @Autowired
@@ -137,6 +146,15 @@ class PostgresApplicationContextSmokeTest {
 
     @Autowired
     private PushSubscriptionService pushSubscriptionService;
+
+    @Autowired
+    private PushSubscriptionRepository pushSubscriptions;
+
+    @Autowired
+    private WebPushProperties webPushProperties;
+
+    @Autowired
+    private UserSessionService userSessionService;
 
     @Autowired
     private NotificationDeliveryJobRepository notificationDeliveryJobRepository;
@@ -1021,6 +1039,8 @@ class PostgresApplicationContextSmokeTest {
                 .displayName("Push Race B")
                 .build());
         String endpoint = "https://push.example.test/" + unique;
+        Map<Long, UUID> families = Map.of(firstUser.getUserId(), issuePushSession(firstUser),
+                secondUser.getUserId(), issuePushSession(secondUser));
 
         ExecutorService executor = Executors.newFixedThreadPool(2);
         CountDownLatch start = new CountDownLatch(1);
@@ -1029,7 +1049,7 @@ class PostgresApplicationContextSmokeTest {
                     .map(user -> executor.submit(() -> {
                         start.await(5, TimeUnit.SECONDS);
                         pushSubscriptionService.subscribe(
-                                user.getUserId(),
+                                user.getUserId(), families.get(user.getUserId()),
                                 pushSubscriptionRequest(endpoint));
                         return (Void) null;
                     }))
@@ -1061,6 +1081,107 @@ class PostgresApplicationContextSmokeTest {
                 "SELECT push_enabled FROM user_settings WHERE user_id = ?",
                 String.class,
                 otherId));
+    }
+
+    @Test
+    void expiredPushFamilyPausesDeliveryUntilProofFromANewFamilyAndItsRemoteRevocationIsFinal() {
+        String unique = uniqueSuffix();
+        User owner = userRepository.saveAndFlush(User.builder().loginId("push-restore-" + unique)
+                .email("push-restore-" + unique + "@example.com").password("encoded").displayName("Push Restore").build());
+        Long userId = owner.getUserId();
+        PushSubscriptionRequest request = pushSubscriptionRequest("https://push.example.test/restore-" + unique);
+        UUID oldFamily = issuePushSession(owner);
+        UUID newFamily = issuePushSession(owner);
+        var observer = jwtTokenProvider.authenticate(issuePushCredentials(owner).getAccessToken());
+        UUID observerFamily = SessionAuthenticationToken.requireFamily(userId, observer);
+        var registration = pushSubscriptionService.subscribe(userId, oldFamily, request);
+        Long subscriptionId = registration.getSubscriptionId();
+        assertFalse(pushSubscriptionService.isRecoverable(request));
+        assertFalse(pushSubscriptionService.restoreLegacySubscription(userId, newFamily, request));
+        assertTrue(pushSubscriptions.findDispatchableById(userId, subscriptionId, LocalDateTime.now(clock)).isPresent());
+
+        jdbcTemplate.update("UPDATE refresh_tokens SET expires_at = ? WHERE user_id = ? AND session_family_id = ?",
+                LocalDateTime.now(clock).minusMinutes(1), userId, oldFamily);
+        assertFalse(pushSubscriptionService.isSubscribed(userId, oldFamily, request.getEndpoint()));
+        assertTrue(pushSubscriptionService.isRecoverable(request));
+        assertTrue(pushSubscriptions.findDispatchableById(userId, subscriptionId, LocalDateTime.now(clock)).isEmpty());
+        assertTrue(pushSubscriptions.findDispatchableByUserId(userId, LocalDateTime.now(clock)).isEmpty());
+        assertTrue(pushSubscriptionService.restoreLegacySubscription(userId, newFamily, request));
+        assertTrue(pushSubscriptionService.isSubscribed(userId, newFamily, request.getEndpoint()));
+        assertFalse(pushSubscriptionService.isRecoverable(request));
+        assertTrue(pushSubscriptions.findDispatchableById(userId, subscriptionId, LocalDateTime.now(clock)).isPresent());
+
+        Long targetToken = jdbcTemplate.queryForObject(
+                "SELECT token_id FROM refresh_tokens WHERE user_id = ? AND session_family_id = ? AND is_revoked = 'N'",
+                Long.class, userId, newFamily);
+        userSessionService.revokeSession(userId, targetToken, observer);
+        assertTrue(pushSubscriptions.findById(subscriptionId).isEmpty());
+        assertFalse(pushSubscriptionService.isRecoverable(request));
+        assertFalse(pushSubscriptionService.restoreLegacySubscription(userId, observerFamily, request));
+        assertTrue(pushSubscriptions.findDispatchableByUserId(userId, LocalDateTime.now(clock)).isEmpty());
+    }
+
+    @Test
+    void newPushRegistrationReclaimsOnlyTheOldestDormantDevicesAndRedactsTheirQueuedDeliveries() {
+        String unique = uniqueSuffix();
+        User owner = userRepository.saveAndFlush(User.builder().loginId("push-cap-" + unique)
+                .email("push-cap-" + unique + "@example.com").password("encoded").displayName("Push Capacity").build());
+        long userId = owner.getUserId();
+        String prefix = "https://push.example.test/" + unique + "/";
+        int limit = webPushProperties.getMaxSubscriptionsPerUser();
+        UUID activeFamily = issuePushSession(owner);
+        UUID expiredFamily = issuePushSession(owner);
+        long activeId = pushSubscriptionService.subscribe(userId, activeFamily, pushSubscriptionRequest(prefix + "active"))
+                .getSubscriptionId();
+        long expiredId = pushSubscriptionService.subscribe(userId, expiredFamily, pushSubscriptionRequest(prefix + "expired"))
+                .getSubscriptionId();
+        jdbcTemplate.update("UPDATE refresh_tokens SET expires_at = ? WHERE user_id = ? AND session_family_id = ?",
+                LocalDateTime.now(clock).minusMinutes(1), userId, expiredFamily);
+        jdbcTemplate.update("UPDATE push_subscriptions SET modified_at = TIMESTAMP '2020-01-01' WHERE user_id = ?", userId);
+        // Simulate legacy records that push the persisted count one above today's configured limit.
+        jdbcTemplate.update("""
+                INSERT INTO push_subscriptions (user_id, endpoint, p256dh, auth, modified_at)
+                SELECT ?, concat(?, n), 'legacy-key', 'legacy-auth', TIMESTAMP '2021-01-01' + n * INTERVAL '1 second'
+                FROM generate_series(1, ?) n
+                """, userId, prefix + "legacy-", limit - 1);
+        long oldestLegacyId = pushSubscriptions.findByEndpoint(prefix + "legacy-1").orElseThrow().getSubscriptionId();
+        UUID eventId = UUID.randomUUID();
+        jdbcTemplate.update("""
+                INSERT INTO push_delivery_jobs
+                    (event_id, subscription_id, receiver_user_id, endpoint, p256dh, auth, subscription_modified_at, payload, next_attempt_at)
+                SELECT ?, subscription_id, user_id, endpoint, p256dh, auth,
+                       modified_at - INTERVAL '1 hour', 'message', CURRENT_TIMESTAMP + INTERVAL '1 day'
+                FROM push_subscriptions WHERE user_id = ?
+                """, eventId, userId);
+
+        pushSubscriptionService.subscribe(userId, activeFamily, pushSubscriptionRequest(prefix + "new"));
+
+        assertEquals(limit, pushSubscriptions.countByUser_UserId(userId));
+        assertTrue(pushSubscriptions.existsById(activeId));
+        assertTrue(pushSubscriptionService.isSubscribed(userId, activeFamily, prefix + "new"));
+        assertFalse(pushSubscriptions.existsById(expiredId));
+        assertFalse(pushSubscriptions.existsById(oldestLegacyId));
+        assertEquals(List.of(expiredId, oldestLegacyId), jdbcTemplate.queryForList("""
+                SELECT subscription_id FROM push_delivery_jobs
+                WHERE event_id = ? AND status = 'EXPIRED' AND endpoint IS NULL AND auth IS NULL AND p256dh IS NULL AND payload IS NULL
+                ORDER BY subscription_id
+                """, Long.class, eventId));
+        assertEquals(limit - 1, jdbcTemplate.queryForObject("""
+                SELECT count(*) FROM push_delivery_jobs WHERE event_id = ? AND status = 'PENDING' AND payload = 'message'
+                """, Integer.class, eventId));
+    }
+
+    private UUID issuePushSession(User user) {
+        var tokens = issuePushCredentials(user);
+        return SessionAuthenticationToken.requireFamily(user.getUserId(), jwtTokenProvider.authenticate(tokens.getAccessToken()));
+    }
+
+    private TokenResponse issuePushCredentials(User user) {
+        var authorities = SecurityAuthorities.user(false);
+        var authentication = new UsernamePasswordAuthenticationToken(
+                new CustomUserDetails(user.getUserId(), user.getLoginId(), "", true, true, true, true, authorities),
+                "", authorities);
+        return sessionTokenService.issueTokens(authentication, user, new LoginClientMetadata("127.0.0.1", "push-browser"));
     }
 
     private PushSubscriptionRequest pushSubscriptionRequest(String endpoint) {
@@ -1349,6 +1470,34 @@ class PostgresApplicationContextSmokeTest {
             releaseFirst.countDown();
             executor.shutdownNow();
         }
+    }
+
+    @Test
+    void passwordResetKeepsPushRestorableAfterTheOldBrowserAttemptsRefresh() {
+        String unique = uniqueSuffix();
+        User owner = userRepository.saveAndFlush(User.builder().loginId("reset-push-" + unique)
+                .email("reset-push-" + unique + "@example.com").password("encoded").displayName("Reset Push").build());
+        Long userId = owner.getUserId();
+        TokenResponse oldTokens = issuePushCredentials(owner);
+        UUID oldFamily = SessionAuthenticationToken.requireFamily(userId,
+                jwtTokenProvider.authenticate(oldTokens.getAccessToken()));
+        PushSubscriptionRequest request = pushSubscriptionRequest("https://push.example.test/reset-" + unique);
+        Long subscriptionId = pushSubscriptionService.subscribe(userId, oldFamily, request).getSubscriptionId();
+        String resetToken = UUID.randomUUID().toString();
+        LocalDateTime now = LocalDateTime.now(clock);
+        jdbcTemplate.update("""
+                INSERT INTO password_reset_tokens (created_at, modified_at, delivery_status, expiry_date, is_used, token, user_id)
+                VALUES (?, ?, 'SENT', ?, 'N', ?, ?)
+                """, now, now, now.plusHours(1), tokenHashService.hashSha256(resetToken), userId);
+
+        passwordResetService.resetPasswordWithToken(resetToken, "New-password42!");
+        BusinessException rejection = assertThrows(BusinessException.class,
+                () -> sessionTokenService.refresh(oldTokens.getRefreshToken()));
+        assertEquals(ErrorCode.INVALID_REFRESH_TOKEN, rejection.getErrorCode());
+        assertTrue(pushSubscriptions.findDispatchableById(userId, subscriptionId, LocalDateTime.now(clock)).isEmpty());
+        UUID newFamily = issuePushSession(owner);
+        assertTrue(pushSubscriptionService.restoreLegacySubscription(userId, newFamily, request));
+        assertTrue(pushSubscriptionService.isSubscribed(userId, newFamily, request.getEndpoint()));
     }
 
     @Test

@@ -34,10 +34,14 @@ public class SearchStatistic extends BaseTimeEntity {
     @Column(name = "search_count", nullable = false)
     private Integer searchCount;
 
+    @Column(name = "public_search_count")
+    private Integer publicSearchCount;
+
     @Builder
-    public SearchStatistic(String keyword, LocalDate searchDate, Integer initialSearchCount) {
+    public SearchStatistic(String keyword, LocalDate searchDate, int initialPublicSearchCount) {
         this.keyword = keyword;
         this.searchDate = searchDate;
-        this.searchCount = initialSearchCount != null ? initialSearchCount : 0;
+        this.searchCount = initialPublicSearchCount;
+        this.publicSearchCount = initialPublicSearchCount;
     }
 }

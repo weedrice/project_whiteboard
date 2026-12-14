@@ -1,6 +1,17 @@
 import { expect, test } from '@playwright/test'
 import { installMockApi } from './fixtures/mockApi'
 
+test('editing just the title preserves an existing NSFW mark on a board that disables new marks', async ({ page }) => {
+  const state = await installMockApi(page, { authenticated: true, boardAllowsNsfw: false, postIsNsfw: true })
+  await page.goto('/board/general/post/1/edit')
+  const title = page.locator('#title')
+  await expect(title).toHaveValue('Accessible post')
+  await title.fill('Updated title')
+  await page.locator('.nv-compose-header button').last().click()
+  await expect.poll(() => state.writes.find(write => write.method === 'PUT')?.payload)
+    .toMatchObject({ title: 'Updated title', isNsfw: true })
+})
+
 test('original read failure stays blocked and a later edit preserves the original body', async ({ page }) => {
   const state = await installMockApi(page, { authenticated: true, postContents: '<p>Keep the original body</p>' })
   let failDetail = true

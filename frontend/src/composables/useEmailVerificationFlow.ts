@@ -151,7 +151,7 @@ export function useEmailVerificationFlow(options: EmailVerificationFlowOptions) 
     }
   }
 
-  async function verifyEmailCode() {
+  async function verifyEmailCode(currentPassword?: string) {
     const purpose = resolvePurpose()
     if (!isVerifyModalOpen.value) emailVerification.email = options.getEmail()
     const trimmed = emailVerification.email.trim()
@@ -166,6 +166,7 @@ export function useEmailVerificationFlow(options: EmailVerificationFlowOptions) 
       return
     }
 
+    const expectedSession = captureAuthSessionIntent(authStore)
     const request = requestGate.start()
     try {
       const verifyResponse = await authApi.verifyCode(trimmed, code, purpose, {
@@ -181,8 +182,10 @@ export function useEmailVerificationFlow(options: EmailVerificationFlowOptions) 
       if (purpose === 'CHANGE_EMAIL') {
         const { data } = await userApi.verifyEmail({
           email: trimmed,
-          verificationTicket: emailVerification.verificationTicket
+          verificationTicket: emailVerification.verificationTicket,
+          ...(currentPassword !== undefined && { currentPassword }),
         }, {
+          expectedSession,
           signal: request.signal,
           skipGlobalErrorHandler: true,
         })

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { computed, ref, watch } from 'vue'
 import { ShieldCheck } from 'lucide-vue-next'
 import { useI18n } from 'vue-i18n'
 import BaseButton from '@/components/common/ui/BaseButton.vue'
@@ -6,8 +7,10 @@ import BaseInput from '@/components/common/ui/BaseInput.vue'
 import BaseModal from '@/components/common/ui/BaseModal.vue'
 import type { EmailVerificationState } from '@/composables/useEmailVerificationState'
 
-defineProps<{
+const props = defineProps<{
   isOpen: boolean
+  currentEmail: string
+  currentEmailVerified: boolean
   verification: EmailVerificationState
   formatVerifyTime: (seconds: number) => string
   isValidEmail: (value: string) => boolean
@@ -16,16 +19,26 @@ defineProps<{
 defineEmits<{
   (event: 'close'): void
   (event: 'send-code'): void
-  (event: 'verify-code'): void
+  (event: 'verify-code', currentPassword?: string): void
   (event: 'update:email', value: string): void
   (event: 'update:code', value: string): void
 }>()
 
 const { t } = useI18n()
+const currentPassword = ref('')
+const changingEmail = computed(() =>
+  props.verification.email.trim().toLowerCase() !== props.currentEmail.trim().toLowerCase()
+)
+const canSendCode = computed(() => !props.verification.loading
+  && (!props.verification.isCodeSent || props.verification.resendCooldown <= 0)
+  && props.isValidEmail(props.verification.email.trim())
+  && (!props.currentEmailVerified || changingEmail.value))
+
+watch(() => props.isOpen, () => { currentPassword.value = '' })
 </script>
 
 <template>
-  <BaseModal :isOpen="isOpen" :title="t('auth.emailNotVerified')" @close="$emit('close')">
+  <BaseModal :isOpen="isOpen" :title="currentEmailVerified ? t('auth.changeEmail') : t('auth.emailNotVerified')" @close="$emit('close')">
     <div class="nv-dialog-stack">
       <div class="flex flex-col">
         <label class="block text-sm font-medium nv-text mb-1">
@@ -50,7 +63,7 @@ const { t } = useI18n()
             />
           </div>
           <BaseButton
-            :disabled="verification.loading || (verification.isCodeSent && verification.resendCooldown > 0) || !isValidEmail(verification.email.trim())"
+            :disabled="!canSendCode"
             :loading="verification.loading"
             class="h-11 min-h-[44px] shrink-0"
             @click="$emit('send-code')"
@@ -74,6 +87,18 @@ const { t } = useI18n()
       </div>
 
       <div v-if="verification.isCodeSent" class="space-y-4">
+        <BaseInput
+          v-if="changingEmail"
+          id="email-verification-current-password"
+          v-model="currentPassword"
+          name="currentPassword"
+          type="password"
+          autocomplete="current-password"
+          :maxlength="20"
+          :label="t('auth.currentPassword')"
+          :disabled="verification.loading"
+          required
+        />
         <div class="relative">
           <BaseInput
             id="email-verification-code"
@@ -104,11 +129,11 @@ const { t } = useI18n()
     </div>
     <template v-if="verification.isCodeSent" #footer>
       <BaseButton
-        :disabled="verification.loading || verification.timeLeft <= 0 || !verification.code"
+        :disabled="verification.loading || verification.timeLeft <= 0 || !verification.code || (changingEmail && !currentPassword)"
         :loading="verification.loading"
         variant="primary"
         class="w-full"
-        @click="$emit('verify-code')"
+        @click="$emit('verify-code', changingEmail ? currentPassword : undefined)"
       >
         {{ t('auth.verifyCode') }}
       </BaseButton>

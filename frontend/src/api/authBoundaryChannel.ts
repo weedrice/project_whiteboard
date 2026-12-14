@@ -2,7 +2,7 @@ const AUTH_BOUNDARY_CHANNEL = 'noviis-auth-boundary'
 const AUTH_BOUNDARY_STORAGE_KEY = 'noviisAuthBoundaryEvent'
 const MAX_SEEN_BOUNDARIES = 64
 
-export type AuthBoundaryKind = 'login' | 'logout' | 'account-switch'
+export type AuthBoundaryKind = 'login' | 'logout' | 'account-switch' | 'expired'
 
 export interface AuthBoundaryMessage {
   type: 'auth-boundary'
@@ -40,7 +40,7 @@ function isAuthBoundaryMessage(value: unknown): value is AuthBoundaryMessage {
   if (!value || typeof value !== 'object') return false
   const message = value as Partial<AuthBoundaryMessage>
   return message.type === 'auth-boundary'
-    && (message.boundary === 'login' || message.boundary === 'logout' || message.boundary === 'account-switch')
+    && (message.boundary === 'login' || message.boundary === 'logout' || message.boundary === 'account-switch' || message.boundary === 'expired')
     && typeof message.eventId === 'string'
     && typeof message.sourceId === 'string'
     && typeof message.at === 'number'

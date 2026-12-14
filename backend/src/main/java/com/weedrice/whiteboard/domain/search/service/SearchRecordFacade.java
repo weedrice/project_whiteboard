@@ -9,7 +9,7 @@ public class SearchRecordFacade {
 
     private final SearchRecordEventPublisher searchRecordEventPublisher;
 
-    public void record(Long userId, String keyword) {
-        searchRecordEventPublisher.publish(userId, keyword);
+    public void record(Long userId, String keyword, boolean includeInPopularKeywords) {
+        searchRecordEventPublisher.publish(userId, keyword, includeInPopularKeywords);
     }
 }

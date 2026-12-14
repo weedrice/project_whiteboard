@@ -79,6 +79,22 @@ class MigrationFollowupContractTest {
         assertThat(migration(file + ".conf").trim()).isEqualTo("executeInTransaction=false");
     }
 
+    @Test
+    void v110LeavesExistingPushSubscriptionsUnboundUntilVerified() throws Exception {
+        assertThat(migration("V110__bind_push_subscriptions_to_sessions.sql"))
+                .contains("-- noviis:migration-phase expand", "SET LOCAL lock_timeout = '5s'",
+                        "ALTER TABLE push_subscriptions ADD COLUMN session_family_id UUID;")
+                .doesNotContainPattern("(?i)\\b(UPDATE|DELETE|NOT NULL|DEFAULT)\\b");
+    }
+
+    @Test
+    void v111KeepsLegacySearchCountsOutOfPublicRankings() throws Exception {
+        assertThat(migration("V111__count_public_searches_separately.sql"))
+                .contains("-- noviis:migration-phase expand", "SET LOCAL lock_timeout = '5s'",
+                        "ALTER TABLE search_statistics ADD COLUMN public_search_count INTEGER;")
+                .doesNotContainPattern("(?i)\\b(UPDATE|DELETE|NOT NULL|DEFAULT)\\b");
+    }
+
     private String migration(String fileName) throws Exception {
         return new ClassPathResource("db/migration/" + fileName)
                 .getContentAsString(StandardCharsets.UTF_8);

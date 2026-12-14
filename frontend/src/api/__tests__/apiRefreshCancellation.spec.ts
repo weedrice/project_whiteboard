@@ -196,7 +196,7 @@ describe('shared refresh and request cancellation', () => {
     expect(second.error).toBe(error)
     expect(flow.adapter).toHaveBeenCalledTimes(2)
     expect(fetchUser).not.toHaveBeenCalled()
-    expect(clearSessionState).toHaveBeenCalledTimes(status === 401 ? 1 : 0)
+    expect(clearSessionState.mock.calls).toEqual(status === 401 ? [['expired']] : [])
     expect(router.replace).toHaveBeenCalledTimes(status === 401 ? 1 : 0)
     expect(authStore.accessToken).toBe(status === 401 ? null : 'token-a')
   })

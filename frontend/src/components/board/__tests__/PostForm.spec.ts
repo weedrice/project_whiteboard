@@ -496,6 +496,7 @@ describe('PostForm', () => {
         }
         const wrapper = mountPostForm('edit')
         await nextTick()
+        expect(wrapper.find('#nsfw').exists()).toBe(false)
 
         await wrapper.get('#title').setValue('After title')
         await wrapper.get('[data-testid=\"editor-input\"]').setValue('After body')
@@ -521,6 +522,17 @@ describe('PostForm', () => {
 
         options.onSuccess()
         expect(wrapper.emitted('cancel')).toBeUndefined()
+    })
+
+    it('lets the author explicitly remove an existing NSFW mark on a board that disables new marks', async () => {
+        postRef.value = { postId: 1, title: 'Existing post', contents: '<p>Body</p>', isNsfw: true }
+        const wrapper = mountPostForm('edit')
+        await nextTick()
+        const mark = wrapper.get<HTMLInputElement>('#nsfw')
+        expect(mark.element.checked).toBe(true)
+        await mark.setValue(false)
+        await submitPostForm(wrapper)
+        expect(getLastUpdatePostVariables().data).toMatchObject({ isNsfw: false })
     })
 
     it('delegates update navigation to onSubmitted when provided', async () => {

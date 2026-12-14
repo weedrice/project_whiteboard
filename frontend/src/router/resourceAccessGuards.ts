@@ -66,7 +66,6 @@ export async function ensureHydratedAuth(to: RouteLocationNormalized): Promise<R
         const didFetchUser = await authStore.fetchUser()
         if (to.meta.requiresAuth && (!didFetchUser || !authStore.user)) {
             if (!authStore.isAuthenticated) {
-                await authStore.logout()
                 return { name: 'login', query: { redirect: to.fullPath } }
             } else {
                 return { name: 'error', query: { status: '503' } }

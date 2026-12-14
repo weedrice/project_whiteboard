@@ -7,6 +7,10 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.time.Clock;
+import java.time.Instant;
+import java.time.LocalDateTime;
+import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Optional;
 
@@ -28,12 +32,14 @@ class PushDispatchSnapshotReaderTest {
                 mock(UserSettingsRepository.SettingsReadProjection.class);
         when(settings.getPushEnabled()).thenReturn(true);
         when(settingsRepository.findSettingsReadByUserId(1L)).thenReturn(Optional.of(settings));
-        when(subscriptions.findDispatchableByUserId(1L)).thenReturn(List.of());
-        PushDispatchSnapshotReader reader = new PushDispatchSnapshotReader(subscriptions, settingsRepository);
+        Clock clock = Clock.fixed(Instant.parse("2026-11-30T00:00:00Z"), ZoneOffset.UTC);
+        LocalDateTime now = LocalDateTime.now(clock);
+        when(subscriptions.findDispatchableByUserId(1L, now)).thenReturn(List.of());
+        PushDispatchSnapshotReader reader = new PushDispatchSnapshotReader(subscriptions, settingsRepository, clock);
 
         assertThat(reader.loadEnabledSubscriptions(1L)).isEmpty();
 
-        verify(subscriptions).findDispatchableByUserId(1L);
+        verify(subscriptions).findDispatchableByUserId(1L, now);
         verify(subscriptions, never()).findByUser_UserId(1L);
     }
 }

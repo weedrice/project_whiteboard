@@ -36,10 +36,11 @@ public class SearchService {
     public Page<PostSummary> searchPosts(String keyword, String searchType, String boardUrl, String author,
             String from, String to, String period, int page, int size, Sort sort,
             Long currentUserId) {
-        Page<PostSummary> response = searchPreviewReadService.readSearchPosts(
+        var result = searchPreviewReadService.readSearchPosts(
                 keyword, searchType, boardUrl, author, from, to, period, page, size, sort, currentUserId);
-        searchRecordEventPublisher.publish(currentUserId, SearchRequestNormalizer.canonicalizeKeyword(keyword));
-        return response;
+        searchRecordEventPublisher.publish(currentUserId, SearchRequestNormalizer.canonicalizeKeyword(keyword),
+                result.includeInPopularKeywords());
+        return result.response();
     }
 
     public SearchPersonalizationResponse getRecentSearches(Long userId, Pageable pageable) {

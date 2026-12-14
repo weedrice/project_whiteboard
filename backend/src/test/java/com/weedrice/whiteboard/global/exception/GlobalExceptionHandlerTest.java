@@ -20,6 +20,8 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.context.MessageSource;
 import org.springframework.core.MethodParameter;
 import org.springframework.http.HttpStatus;
@@ -399,9 +401,10 @@ class GlobalExceptionHandlerTest {
 
     @Test
     @DisplayName("HttpMessageNotReadableException 처리")
-    void handleHttpMessageNotReadableException() {
+    @ExtendWith(OutputCaptureExtension.class)
+    void handleHttpMessageNotReadableException(CapturedOutput output) {
         HttpMessageNotReadableException ex = new HttpMessageNotReadableException(
-                "Malformed request",
+                "Malformed request containing a sample push credential: sample-push-proof",
                 new MockHttpInputMessage(new byte[0]));
         when(messageSource.getMessage(eq("error.common.validationFailedSummary"), isNull(), any(Locale.class)))
                 .thenReturn("Validation failed.");
@@ -416,6 +419,7 @@ class GlobalExceptionHandlerTest {
         assertThat(response.getBody().getError().getMessage()).isEqualTo("Validation failed.");
         // 본문 파싱 실패는 필드를 특정할 수 없어 details 없이 응답하는 것이 계약이다.
         assertThat(response.getBody().getError().getDetails()).isNull();
+        assertThat(output.toString()).doesNotContain("sample-push-proof");
         verify(errorLogService, never()).saveErrorLog(anyString(), anyString(), anyInt(), anyString(),
                 anyString(), anyString(), any(), anyString(), anyString(), any());
     }

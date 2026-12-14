@@ -96,6 +96,8 @@ public class PasswordResetService {
             boolean includeLoginId) {
         String normalizedEmail = AuthEmailNormalizer.normalize(email);
         return Objects.requireNonNull(transactionTemplate.execute(status -> {
+            verificationCodeService.validateVerificationTicket(
+                    normalizedEmail, VerificationPurpose.PASSWORD_RESET, verificationTicket);
             User user = getUsablePasswordResetUserForUpdate(normalizedEmail, notFoundErrorCode);
             VerificationCode verificationCode = verificationCodeService.lockAndValidateVerificationTicket(
                     normalizedEmail,

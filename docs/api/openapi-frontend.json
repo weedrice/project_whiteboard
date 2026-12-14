@@ -3476,6 +3476,11 @@
       },
       "EmailVerificationConfirmRequest" : {
         "properties" : {
+          "currentPassword" : {
+            "maxLength" : 20,
+            "minLength" : 0,
+            "type" : "string"
+          },
           "email" : {
             "format" : "email",
             "maxLength" : 100,
@@ -15256,6 +15261,34 @@
         "tags" : [ "push-public-key-controller" ]
       }
     },
+    "/api/v1/push/subscription-recovery-status" : {
+      "post" : {
+        "operationId" : "getSubscriptionRecoveryStatus",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PushSubscriptionRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponseBoolean"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "push-subscription-recovery-controller" ]
+      }
+    },
     "/api/v1/reports" : {
       "post" : {
         "operationId" : "createReport",
@@ -17506,6 +17539,34 @@
               "*/*" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/ApiResponseVoid"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "push-subscription-controller" ]
+      }
+    },
+    "/api/v1/users/me/push-subscriptions/restore" : {
+      "post" : {
+        "operationId" : "restoreLegacySubscription",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PushSubscriptionRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponseBoolean"
                 }
               }
             },

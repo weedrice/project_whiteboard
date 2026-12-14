@@ -66,13 +66,13 @@ public class PostService {
     @Transactional(propagation = Propagation.NOT_SUPPORTED)
     public Page<PostSummary> getPosts(String boardUrl, Long categoryId, String keyword, Integer minLikes, Long currentUserId,
             @NonNull Pageable pageable) {
-        Page<PostSummary> response = postListReadService.getPosts(boardUrl, categoryId, keyword, minLikes,
+        var result = postListReadService.getPosts(boardUrl, categoryId, keyword, minLikes,
                 currentUserId, pageable);
         String canonicalKeyword = SearchRequestNormalizer.canonicalizeOptionalKeyword(keyword);
         if (canonicalKeyword != null) {
-            searchRecordEventPublisher.publish(currentUserId, canonicalKeyword);
+            searchRecordEventPublisher.publish(currentUserId, canonicalKeyword, result.includeInPopularKeywords());
         }
-        return response;
+        return result.response();
     }
 
     public List<Post> getNotices(String boardUrl, Long currentUserId) {

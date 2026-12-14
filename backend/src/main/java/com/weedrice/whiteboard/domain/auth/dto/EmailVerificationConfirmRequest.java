@@ -22,4 +22,7 @@ public class EmailVerificationConfirmRequest {
     @Size(max = 64)
     @NoHtml
     private String verificationTicket;
+
+    @Size(max = 20)
+    private String currentPassword;
 }

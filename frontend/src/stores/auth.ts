@@ -24,7 +24,7 @@ import {
     registerAuthBoundaryListener,
     type AuthBoundaryKind,
 } from '@/api/authBoundaryChannel'
-import { detachBrowserPushSubscriptionForSession } from '@/features/notifications/pushSubscriptions'
+import { checkExpiredBrowserPushSubscription, detachBrowserPushSubscriptionForSession } from '@/features/notifications/pushSubscriptions'
 
 export type BootstrapSessionState = 'idle' | 'loading' | 'authenticated' | 'transient-error' | 'terminal-error'
 export type UserHydrationResult = 'success' | 'transient-failure' | 'terminal-failure' | 'stale'
@@ -95,14 +95,14 @@ export const useAuthStore = defineStore('auth', () => {
         bootstrapState.value = 'idle'
     }
 
-    function advanceSessionGeneration() {
+    function advanceSessionGeneration(reason?: AuthBoundaryKind) {
         const previousAccessToken = accessToken.value
         sessionGeneration.value += 1
         rotateSharedAuthSessionId()
         cancelPendingAuthRefresh()
         cancelAuthRefreshCoordinator()
         authSessionEffects.onSessionBoundary(sessionGeneration.value)
-        if (previousAccessToken) {
+        if (previousAccessToken && reason !== 'expired') {
             void detachBrowserPushSubscriptionForSession(previousAccessToken)
         }
         return sessionGeneration.value
@@ -126,19 +126,26 @@ export const useAuthStore = defineStore('auth', () => {
         publishAuthBoundary(boundary)
     }
 
-    function clearSessionValues(broadcast = true) {
+    function clearSessionValues() {
         accessToken.value = null
         user.value = null
-        clearStoredAuthTokens(broadcast)
+        clearStoredAuthTokens(false)
     }
 
-    function clearSessionState(broadcast = true) {
-        advanceSessionGeneration()
+    function clearSessionState(reason: 'logout' | 'expired' = 'logout', broadcast = true) {
+        if (reason === 'expired' && bootstrapTerminalFailure && !accessToken.value && !user.value) return
+        // One tab checks whether the server has actually stopped delivering before the keys can be restored.
+        if (broadcast && reason === 'expired') void checkExpiredBrowserPushSubscription()
+        advanceSessionGeneration(reason)
         resetBootstrapState()
-        clearSessionValues(false)
+        clearSessionValues()
+        if (reason === 'expired') {
+            bootstrapTerminalFailure = true
+            bootstrapState.value = 'terminal-error'
+        }
         // 다른 탭이 알려 온 로그아웃(broadcast=false)도 이 탭에서는 주체 변경이다.
         authSessionEffects.onPrincipalChange()
-        if (broadcast) publishAuthBoundary('logout')
+        if (broadcast) publishAuthBoundary(reason)
     }
 
     async function login(credentials: LoginCredentials, config?: AxiosRequestConfig): Promise<boolean> {
@@ -188,7 +195,7 @@ export const useAuthStore = defineStore('auth', () => {
 
     async function syncFromStoredAccessToken(token: string | null): Promise<boolean> {
         if (!token) {
-            clearSessionState(false)
+            clearSessionState('logout', false)
             return false
         }
 
@@ -309,7 +316,9 @@ export const useAuthStore = defineStore('auth', () => {
                         : undefined
                     bootstrapTerminalFailure = status === 401 || status === 403
                     if (bootstrapTerminalFailure) {
+                        void checkExpiredBrowserPushSubscription()
                         clearSessionValues()
+                        publishAuthBoundary('expired')
                     }
                     bootstrapRetryAt = bootstrapTerminalFailure
                         ? Number.POSITIVE_INFINITY
@@ -371,7 +380,7 @@ export const useAuthStore = defineStore('auth', () => {
                 ? (error as { response?: { status?: number } }).response?.status
                 : undefined
             if (status === 401 || status === 403) {
-                clearSessionState()
+                clearSessionState('expired')
                 return 'terminal-failure'
             }
             return 'transient-failure'
@@ -445,17 +454,15 @@ export function registerAuthStorageSync(authStore = useAuthStore()) {
         return () => undefined
     }
 
-    const applyExternalBoundary = () => {
-        void authStore.syncFromStoredAccessToken(null)
-    }
-
-    const stopBoundaryListener = registerAuthBoundaryListener(applyExternalBoundary)
+    const stopBoundaryListener = registerAuthBoundaryListener(({ boundary }) => {
+        authStore.clearSessionState(boundary === 'expired' ? 'expired' : 'logout', false)
+    })
     const handleStorage = (event: StorageEvent) => {
         if (event.key !== AUTH_SESSION_EVENT_KEY && event.key !== ACCESS_TOKEN_KEY && event.key !== null) {
             return
         }
 
-        applyExternalBoundary()
+        authStore.clearSessionState('logout', false)
     }
 
     window.addEventListener('storage', handleStorage)

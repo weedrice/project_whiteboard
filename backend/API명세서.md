@@ -200,6 +200,8 @@ record 컴포넌트는 Jackson이 이름을 그대로 쓰므로 접두사가 유
 
 비밀번호 변경(`PUT /api/v1/users/me/password`)과 링크·코드 방식 재설정 성공 시 기존 미사용 비밀번호 재설정 링크와 활성 로그인 토큰을 모두 폐기하고, 커밋 후 해당 사용자의 기존 SSE 연결을 종료한다. 실패하거나 롤백된 요청은 연결을 종료하지 않는다. 소셜 계정 연결과 Web Push 구독 설정은 유지한다.
 
+`POST /api/v1/auth/password/send-reset-link`와 `POST /api/v1/auth/password/send-reset-link-by-email`은 계정 조회 전에 해당 이메일의 `PASSWORD_RESET` 인증 티켓을 확인한다. 유효하지 않거나 만료·소비된 티켓은 계정의 존재·상태와 관계없이 HTTP 400 (`U011`)을 반환한다.
+
 링크 재설정은 사용자 잠금을 획득한 뒤 토큰의 사용·만료 상태를 읽고 검증한다. 같은 링크의 요청이 겹쳐 먼저 재설정이 완료되면 후속 요청은 이미 사용된 토큰 오류로 거부한다. 비밀번호 정책 검증 실패 시에는 토큰 소비도 롤백한다.
 
 이메일 인증 코드는 행 잠금으로 오입력 횟수를 직렬화하며 코드별 5회 실패 후 소진된다. 인증에 성공해
@@ -265,6 +267,8 @@ OAuth 가입을 취소하고 일반 가입으로 돌아갈 수 있다.
 | `PUT` | `/api/v1/users/me/badges/representative` | 대표 뱃지 설정 |
 
 `GET /api/v1/users/{userId}`의 공개 `commentCount`는 댓글 활동 목록과 동일하게 조회자와 원글 작성자 사이의 양방향 차단을 반영한다. 비로그인은 개인 차단 없이 집계하며, 차단 해제 후 다시 집계한다. 본인의 공개 프로필도 같은 기준을 사용하고 관리자 통계·내 댓글 이력의 원본 집계는 유지한다.
+
+`POST /api/v1/users/me/email-verification`은 `email`과 `verificationTicket`을 받는다. 정규화한 이메일 주소가 바뀌면 서버가 새 주소의 티켓부터 확인한 뒤 `currentPassword`(최대 20자)를 검증한다. 비밀번호 누락·공백은 HTTP 400 (`C001`), 불일치는 HTTP 400 (`U005`)이다. 이메일·비밀번호 변경의 현재 비밀번호 검증은 로그인과 계정별 실패 한도를 공유하며, 한도 소진 시 HTTP 429와 `Retry-After`를 반환한다. 변경이 완료되면 이전 주소로 발급한 미사용 비밀번호 재설정 링크를 폐기한다. 같은 주소를 다시 인증할 때는 `currentPassword`를 생략할 수 있다.
 
 세션 API의 현재 기기는 refresh 쿠키가 아니라 검증된 access token의 session family로 식별한다.
 `refreshToken` 쿠키의 `/api/v1/auth` 경로는 유지하며, `/users/me/sessions` 요청에 이 쿠키가 없어도
@@ -345,6 +349,8 @@ OAuth 가입을 취소하고 일반 가입으로 돌아갈 수 있다.
 | `GET` | `/api/v1/scheduled-posts/{scheduledPostId}` | 예약 게시글 상세 |
 | `PUT` | `/api/v1/scheduled-posts/{scheduledPostId}` | 예약 게시글 수정 |
 | `DELETE` | `/api/v1/scheduled-posts/{scheduledPostId}` | 예약 게시글 취소 |
+
+NSFW를 허용하지 않는 스페이스에서 새 글이나 예약을 `isNsfw: true`로 저장하거나 기존 일반 글에 NSFW 표시를 추가하면 HTTP 400 (`C001`)을 반환한다. 예약 발행 시에도 스페이스 설정을 다시 검사하며, 예약 뒤 허용이 해제되면 발행에 실패한다. 이미 게시된 NSFW 글은 표시를 유지한 채 수정하거나 표시를 해제할 수 있다.
 
 관리자 계정 정지·복구와 회원 탈퇴는 성공한 트랜잭션의 커밋 이후 작성자 관련 익명 조회 캐시를 무효화한다. 거부되거나 롤백된 변경은 캐시를 비우지 않는다.
 
@@ -468,6 +474,8 @@ OAuth 가입을 취소하고 일반 가입으로 돌아갈 수 있다.
 | `POST` | `/api/v1/admin/search/semantic/backfill` | semantic embedding backfill enqueue |
 | `POST` | `/api/v1/admin/search/semantic/reindex/jobs/{jobId}/redrive` | 실패한 semantic 재색인 cursor job 재실행(SUPER_ADMIN) |
 
+`GET /api/v1/search/popular`는 전체 범위 검색과 활성·공개·목록 노출 스페이스의 키워드 검색을 집계한다. 문의 스페이스는 제외한다. 이 기준은 통합 검색, 게시글 검색, 스페이스 글 목록 검색에 적용하며 로그인 사용자의 최근 검색어는 검색 범위와 관계없이 기록한다. V111 적용 전 집계는 보관하고 공개 순위는 공개 대상임을 확인한 새 검색 횟수로 계산한다.
+
 적용: `GET /api/v1/search`는 선택적 `postPage`, `commentPage`(0부터 시작)를 받아 게시글과 댓글 페이지를 각각 조회한다. 생략한 그룹은 기존 `page`(기본 0)를 사용하고, 사용자·스페이스 결과는 계속 `page`를 사용한다. `size`는 모든 그룹에 공통 적용된다. 음수 페이지는 기존 페이지 검증 규칙에 따라 `VALIDATION_ERROR`로 거부한다. 각 결과 그룹의 `page`, `totalPages`, `totalElements`는 해당 그룹의 값이며 응답 envelope는 변경하지 않는다. 예: `?q=vue&page=0&postPage=2&commentPage=1&size=20`은 게시글 3페이지와 댓글 2페이지를 함께 반환한다.
 
 `GET /api/v1/search`와 `GET /api/v1/search/posts`의 `period`는 `TODAY`, `WEEK`, `MONTH`, `CUSTOM`을 지원한다. `WEEK`는 오늘을 포함한 7일, `MONTH`는 오늘을 포함한 최근 달력상 1개월로 계산하며 종료일의 다음 날 00:00을 exclusive upper bound로 사용한다. `CUSTOM`의 `from`이 `to`보다 늦거나 지원하지 않는 `period`이면 `VALIDATION_ERROR`를 반환한다.
@@ -506,8 +514,10 @@ BAN 등록 시 커밋 후 작성자 관련 익명 조회 캐시를 무효화한�
 | `GET` | `/api/v1/users/me/keyword-subscriptions` | 키워드 알림 구독 목록 |
 | `POST` | `/api/v1/users/me/keyword-subscriptions` | 키워드 알림 구독 생성 |
 | `DELETE` | `/api/v1/users/me/keyword-subscriptions` | 요청 body 기준 키워드 알림 구독 해지 |
-| `POST` | `/api/v1/users/me/push-subscriptions` | Web Push 구독 등록. 같은 사용자가 같은 endpoint와 전송 키를 다시 등록하면 대기 중인 푸시는 계속 발송한다. |
-| `POST` | `/api/v1/users/me/push-subscriptions/status` | 현재 사용자·기기 endpoint의 서버 등록 여부 조회 (`{ "endpoint": "..." }` → `ApiResponse<boolean>`); 미등록·다른 사용자 소유는 모두 false |
+| `POST` | `/api/v1/users/me/push-subscriptions` | Web Push 구독 등록. 현재 로그인 세션에 연결한다. 같은 세션에서 같은 endpoint와 키로 재등록하면 대기 중인 푸시를 유지한다. |
+| `POST` | `/api/v1/users/me/push-subscriptions/status` | 본문의 `endpoint`가 현재 사용자와 로그인 세션에 등록되어 있으면 `true`를 반환한다. 조회 전용. |
+| `POST` | `/api/v1/users/me/push-subscriptions/restore` | 활성 세션이 없는 본인 기기의 기존 구독을 현재 세션에 연결하고 `ApiResponse<boolean>`을 반환한다. |
+| `POST` | `/api/v1/push/subscription-recovery-status` | 인증 만료 후 브라우저가 구독의 endpoint와 두 키를 제출한다. 해당 구독과 키가 일치하고 연결된 세션이 없거나 비활성이면 `true`를 반환한다. 로그인과 무관하게 조회할 수 있다. |
 | `DELETE` | `/api/v1/users/me/push-subscriptions` | Web Push 구독 해지 |
 | `DELETE` | `/api/v1/users/me/push-subscriptions/all` | 현재 사용자의 Web Push 구독 전체 해지 및 push 설정 비활성화 |
 | `GET` | `/api/v1/push/public-key` | Web Push VAPID 공개키 조회 |
@@ -526,6 +536,12 @@ BAN 등록 시 커밋 후 작성자 관련 익명 조회 캐시를 무효화한�
 | `POST` | `/api/v1/admin/feed-generation/jobs/{jobId}/redrive` | 영구 실패한 피드 생성 작업 단건 재시도(SUPER_ADMIN) |
 
 `stats.postViewsToday`는 홈에 노출 가능한 게시글에서 오늘 인정된 조회 횟수이고, `stats.postLikesToday`는 같은 게시글에 오늘 추가되어 현재 유지 중인 좋아요 수다. 두 필드는 한국 시간 자정부터 집계하며 게시글 작성일과 무관하다. 일별 조회수는 새 집계가 시작된 시점부터 반영한다.
+
+푸시 구독의 소유자와 세션은 인증 정보에서 확인한다. `/restore`는 등록과 같은 `endpoint`, `keys.p256dh`, `keys.auth`, 선택 항목 `userAgent`를 받는다. 구독의 소유자와 두 키가 일치하고 이전 세션이 없거나 비활성이면 현재 세션에 연결하고 `true`를 반환한다. 미등록·다른 소유자·키 불일치·활성 세션에 이미 연결된 구독은 `false`다.
+
+서버는 대기 작업을 만들 때와 발송 직전에 해당 세션이 유효한지 확인한다. 비밀번호 재설정이나 세션 만료 후에는 브라우저가 다시 로그인해 구독을 연결하면 발송을 재개한다. 선택한 세션 또는 다른 모든 세션을 명시적으로 종료하면 해당 세션의 구독을 삭제하고 대기 작업의 전송 정보를 지운다. 같은 세션의 토큰 갱신은 구독을 유지한다.
+
+새 기기 등록으로 계정별 구독 한도를 초과할 때는 유효한 세션이 없는 구독을 마지막 수정 시각이 오래된 순서로 필요한 수만큼 교체하고 해당 구독의 대기 발송을 취소한다. 교체할 구독이 부족하면 기존 구독을 보존하고 등록 요청을 거절한다.
 
 `GET /api/v1/users/me/feeds`의 `POST` 항목은 공통 작성자 노출 필터를 목록과 전체 개수 조회에 적용한다. 게시글이 아닌 시스템·기타 피드 항목의 기존 조회 계약은 유지한다.
 
@@ -585,6 +601,8 @@ MESSAGE 알림 설정이 꺼져 있어도 기존 전달 outbox 처리 커밋 후
 판매 상태 변경 본문은 `{ "saleEnabled": boolean, "reason": string }`이며 `reason`은 공백이 아닌
 최대 500자 문자열이다. 목록은 `ApiResponse<PageResponse<AdminShopItemResponse>>`, 변경 결과는
 `ApiResponse<AdminShopItemResponse>`로 반환한다.
+
+파일 원본을 저장소에 업로드할 때 입력 스트림을 열거나 전송하는 데 실패하면 HTTP 500 (`F004`)을 반환한다. 서버는 전송 성공·실패 모두에서 원본 입력 스트림을 닫는다.
 
 이미지 업로드는 10 MiB 파일 제한과 형식 검증 외에 최대 한 변 `16,384px`, 최대 `50,000,000` 픽셀을
 적용한다. 제한을 넘거나 메타데이터를 해석할 수 없는 이미지는 저장 전에 거부한다.

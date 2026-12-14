@@ -138,7 +138,8 @@ public class UserController {
                 userSecurityService.verifyAndChangeEmail(
                                 userId,
                                 request.getEmail(),
-                                request.getVerificationTicket());
+                                request.getVerificationTicket(),
+                                request.getCurrentPassword());
                 return ResponseEntity.ok(ApiResponse.success());
         }
 

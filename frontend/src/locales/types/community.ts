@@ -27,6 +27,7 @@ export interface AuthMessages {
   codeInvalid: string
   yourIdIs: string
   resetPassword: string
+  currentPassword: string
   newPassword: string
   newPasswordConfirm: string
   passwordResetSuccess: string
@@ -60,6 +61,7 @@ export interface AuthMessages {
     cancelFailed: string
   }
   emailNotVerified: string
+  changeEmail: string
   passwordMismatch: string
   verificationFailed: string
   verificationRequired: string

@@ -41,8 +41,7 @@ public interface PushDeliveryJobRepository
     @Query("SELECT MIN(job.nextAttemptAt) FROM PushDeliveryJob job WHERE job.status = com.weedrice.whiteboard.domain.notification.entity.PushDeliveryJob.Status.PENDING")
     Optional<LocalDateTime> findOldestPendingAttemptAt();
 
-    @Modifying(clearAutomatically = true, flushAutomatically = true)
-    @Query("""
+    String REDACT_SNAPSHOTS = """
             UPDATE PushDeliveryJob job
             SET job.status = CASE
                     WHEN job.status IN (
@@ -56,31 +55,24 @@ public interface PushDeliveryJobRepository
                 job.p256dh = NULL,
                 job.auth = NULL,
                 job.payload = NULL
-            WHERE job.receiverUserId = :userId
-            """)
-    int redactForReceiver(@Param("userId") Long userId);
+            """;
 
     @Modifying(clearAutomatically = true, flushAutomatically = true)
-    @Query("""
-            UPDATE PushDeliveryJob job
-            SET job.status = CASE
-                    WHEN job.status IN (
-                        com.weedrice.whiteboard.domain.notification.entity.PushDeliveryJob.Status.PENDING,
-                        com.weedrice.whiteboard.domain.notification.entity.PushDeliveryJob.Status.PROCESSING)
-                    THEN com.weedrice.whiteboard.domain.notification.entity.PushDeliveryJob.Status.EXPIRED
-                    ELSE job.status
-                END,
-                job.processingStartedAt = NULL,
-                job.endpoint = NULL,
-                job.p256dh = NULL,
-                job.auth = NULL,
-                job.payload = NULL
+    @Query(REDACT_SNAPSHOTS + " WHERE job.receiverUserId = :userId")
+    int redactForReceiver(@Param("userId") Long userId);
+
+    @Modifying(flushAutomatically = true)
+    @Query(REDACT_SNAPSHOTS + """
             WHERE job.subscriptionId = :subscriptionId
               AND job.subscriptionModifiedAt = :modifiedAt
             """)
     int redactForSubscriptionSnapshot(
             @Param("subscriptionId") Long subscriptionId,
             @Param("modifiedAt") LocalDateTime modifiedAt);
+
+    @Modifying(flushAutomatically = true)
+    @Query(REDACT_SNAPSHOTS + " WHERE job.subscriptionId IN :ids")
+    int redactForRemovedSubscriptions(@Param("ids") List<Long> ids);
 
     @Query("""
             SELECT job.jobId FROM PushDeliveryJob job

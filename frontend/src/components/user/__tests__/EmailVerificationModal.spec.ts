@@ -76,6 +76,8 @@ function mountModal(verification: EmailVerificationState) {
   return mount(EmailVerificationModal, {
     props: {
       isOpen: true,
+      currentEmail: 'user@example.com',
+      currentEmailVerified: false,
       verification,
       formatVerifyTime: (seconds: number) => `${seconds}s`,
       isValidEmail: (value: string) => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(value),
@@ -104,6 +106,26 @@ describe('EmailVerificationModal', () => {
     expect(Array.from(footer.element.children).map((child) => child.tagName)).toEqual(['BUTTON'])
     expect(footer.get('button').text()).toBe('auth.verifyCode')
     expect(wrapper.get('[data-test="modal-body"]').text()).not.toContain('auth.verifyCode')
+  })
+
+  it('requires the current password only when the address changes and clears it on close', async () => {
+    const wrapper = mountModal(createVerification({
+      email: 'next@example.com', code: '123456', isCodeSent: true, timeLeft: 180,
+    }))
+    const submit = wrapper.get('[data-test="modal-footer"] button')
+    expect(submit.attributes('disabled')).toBeDefined()
+    const password = wrapper.get('#email-verification-current-password')
+    expect(password.attributes('autocomplete')).toBe('current-password')
+    await password.setValue('example password')
+    await submit.trigger('click')
+    expect(wrapper.emitted('verify-code')).toEqual([['example password']])
+
+    await wrapper.setProps({ isOpen: false })
+    await wrapper.setProps({ isOpen: true })
+    expect(wrapper.get('[data-test="modal-footer"] button').attributes('disabled')).toBeDefined()
+    await wrapper.setProps({ currentEmail: 'Next@Example.com' })
+    expect(wrapper.find('#email-verification-current-password').exists()).toBe(false)
+    expect(wrapper.get('[data-test="modal-footer"] button').attributes('disabled')).toBeUndefined()
   })
 
   it('validates email display state with trimmed input', () => {

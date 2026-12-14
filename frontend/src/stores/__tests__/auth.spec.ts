@@ -21,7 +21,7 @@ import {
     authUserFailureResponse,
     authUserResponse,
 } from './storeTestFixtures'
-import { detachBrowserPushSubscriptionForSession } from '@/features/notifications/pushSubscriptions'
+import { checkExpiredBrowserPushSubscription, detachBrowserPushSubscriptionForSession } from '@/features/notifications/pushSubscriptions'
 
 // Mock dependencies
 vi.mock('@/api/auth', () => ({
@@ -34,6 +34,7 @@ vi.mock('@/api/auth', () => ({
 }))
 
 vi.mock('@/features/notifications/pushSubscriptions', () => ({
+    checkExpiredBrowserPushSubscription: vi.fn().mockResolvedValue(undefined),
     detachBrowserPushSubscriptionForSession: vi.fn().mockResolvedValue(undefined),
 }))
 
@@ -646,9 +647,11 @@ describe('Auth Store', () => {
             expect(store.accessToken).toBeNull()
             expect(getStoredAccessToken()).toBeNull()
             expect(store.bootstrapState).toBe('terminal-error')
+            expect(detachBrowserPushSubscriptionForSession).not.toHaveBeenCalled()
+            expect(checkExpiredBrowserPushSubscription).toHaveBeenCalledOnce()
         })
 
-        it('applies a typed cross-tab login boundary through the normal session cleanup path', () => {
+        it.each(['expired', 'account-switch', 'logout'] as const)('handles the peer %s boundary without losing its reason', (boundary) => {
             store.accessToken = 'account-a-token'
             store.user = authUser({ userId: 1 })
             const previousGeneration = store.sessionGeneration
@@ -658,8 +661,8 @@ describe('Auth Store', () => {
                 key: 'noviisAuthBoundaryEvent',
                 newValue: JSON.stringify({
                     type: 'auth-boundary',
-                    boundary: 'account-switch',
-                    eventId: 'peer-boundary',
+                    boundary,
+                    eventId: `peer-${boundary}`,
                     sourceId: 'peer-tab',
                     at: Date.now(),
                 }),
@@ -672,6 +675,10 @@ describe('Auth Store', () => {
             expect(store.sessionGeneration).toBe(previousGeneration + 1)
             expect(mockSessionBoundary).toHaveBeenCalledWith(store.sessionGeneration)
             expect(authApi.logout).not.toHaveBeenCalled()
+            expect(vi.mocked(detachBrowserPushSubscriptionForSession).mock.calls).toEqual(
+                boundary === 'expired' ? [] : [['account-a-token']],
+            )
+            expect(checkExpiredBrowserPushSubscription).not.toHaveBeenCalled()
         })
 
         it('broadcasts a typed clear event for cross-tab logout', () => {
@@ -685,6 +692,18 @@ describe('Auth Store', () => {
     })
 
     describe('clearSessionState', () => {
+        it('leaves the failed session terminal while outstanding authenticated queries and navigation settle', async () => {
+            store.accessToken = 'expired'
+            store.user = authUser()
+            store.clearSessionState('expired')
+            const generation = store.sessionGeneration
+            store.clearSessionState('expired')
+            await expect(store.bootstrapSession()).resolves.toBe(false)
+            expect(store.sessionGeneration).toBe(generation)
+            expect(authApi.refreshToken).not.toHaveBeenCalled()
+            expect(checkExpiredBrowserPushSubscription).toHaveBeenCalledOnce()
+        })
+
         it('clears reactive auth state and stored tokens without calling logout api', () => {
             store.accessToken = 'token'
             store.user = authUser()

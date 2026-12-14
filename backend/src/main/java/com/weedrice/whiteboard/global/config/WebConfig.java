@@ -56,7 +56,8 @@ public class WebConfig implements WebMvcConfigurer {
                         "/api/v1/logs/client",
                         "/api/v1/users/**",
                         "/api/v1/configs/public",
-                        "/api/v1/push/public-key");
+                        "/api/v1/push/public-key",
+                        "/api/v1/push/subscription-recovery-status");
     }
 
 }
