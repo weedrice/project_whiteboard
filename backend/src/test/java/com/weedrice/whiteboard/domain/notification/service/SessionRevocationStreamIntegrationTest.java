@@ -6,6 +6,7 @@ import com.weedrice.whiteboard.domain.notification.repository.PushDeliveryJobRep
 import com.weedrice.whiteboard.domain.notification.repository.PushSubscriptionRepository;
 import com.weedrice.whiteboard.domain.user.entity.User;
 import com.weedrice.whiteboard.domain.user.repository.UserRepository;
+import com.weedrice.whiteboard.domain.user.repository.UserSettingsRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -94,6 +95,7 @@ class SessionRevocationStreamIntegrationTest {
             NotificationStreamInvalidationListener.class})
     static class TestConfig {
         @Bean UserRepository users() { return mock(UserRepository.class); }
+        @Bean UserSettingsRepository userSettings() { return mock(UserSettingsRepository.class); }
         @Bean RefreshTokenRepository tokens() { return mock(RefreshTokenRepository.class); }
         @Bean NotificationStreamControl streams() { return mock(NotificationStreamControl.class); }
         @Bean PushSubscriptionRepository subscriptions() { return mock(PushSubscriptionRepository.class); }
