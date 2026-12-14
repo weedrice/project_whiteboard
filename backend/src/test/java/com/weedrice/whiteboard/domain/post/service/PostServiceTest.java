@@ -884,6 +884,19 @@ class PostServiceTest {
     }
 
     @Test
+    void createPostRejectsNsfwWhenTheBoardDoesNotAllowIt() {
+        var request = new PostCreateRequest(null, "New Post", "Contents", List.of(), false, true, false, false, null);
+        when(userRepository.findById(1L)).thenReturn(Optional.of(user));
+        when(boardRepository.findByBoardUrl("free")).thenReturn(Optional.of(board));
+
+        assertThatThrownBy(() -> postService.createPost(1L, "free", request))
+                .isInstanceOf(BusinessException.class)
+                .hasFieldOrPropertyWithValue("errorCode", ErrorCode.INVALID_INPUT_VALUE);
+
+        verify(postRepository, never()).save(any(Post.class));
+    }
+
+    @Test
     @DisplayName("createPost keeps notice permission before category lookup")
     void createPost_noticeForbidden_beforeCategoryLookup() {
         PostCreateRequest request = new PostCreateRequest(99L, "Notice", "Contents", Collections.emptyList(), true,
@@ -1394,6 +1407,32 @@ class PostServiceTest {
     }
 
     // --- Update Post ---
+
+    @ParameterizedTest
+    @CsvSource({
+            "false, false, true, false",
+            "false, true, true, true",
+            "false, true, false, true",
+            "true, false, true, true"
+    })
+    void updatePostEnforcesBoardPolicyForNewNsfwFlags(boolean allowed, boolean previous, boolean requested,
+            boolean accepted) {
+        ReflectionTestUtils.setField(board, "allowNsfw", allowed);
+        ReflectionTestUtils.setField(post, "isNsfw", previous);
+        var request = new PostUpdateRequest(null, "Edit", "Body", List.of(), requested, false, false, List.of());
+        when(postRepository.findByIdWithRelationsForUpdate(1L)).thenReturn(Optional.of(post));
+        when(userRepository.findById(1L)).thenReturn(Optional.of(user));
+
+        if (accepted) {
+            postService.updatePost(1L, 1L, request);
+            assertThat(post.getIsNsfw()).isEqualTo(requested);
+        } else {
+            assertThatThrownBy(() -> postService.updatePost(1L, 1L, request))
+                    .isInstanceOf(BusinessException.class)
+                    .hasFieldOrPropertyWithValue("errorCode", ErrorCode.INVALID_INPUT_VALUE);
+            assertThat(post.getIsNsfw()).isEqualTo(previous);
+        }
+    }
 
     @Test
     void restoringSecretPostReindexesCommentsEvenWhenTitleIsUnchanged() {

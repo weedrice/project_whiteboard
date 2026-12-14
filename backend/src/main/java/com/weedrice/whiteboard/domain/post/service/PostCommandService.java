@@ -129,6 +129,7 @@ public class PostCommandService {
         PostCreateCategoryTarget categoryTarget =
                 postCreateTargetResolver.resolveCategory(target.board(), request.getCategoryId(), context);
         postCreatePolicyValidator.validateCategory(target, categoryTarget);
+        postAuthorCommandPolicy.validateNsfwAllowed(target.board(), request.isNsfw());
 
         tagAssignmentService.validateTags(request.getTags());
         PostTitleValidator.validate(request.getTitle());
@@ -185,6 +186,9 @@ public class PostCommandService {
         BoardCategory category = resolveUpdatedCategory(post, board, request.getCategoryId());
         postAuthorCommandPolicy.validateBoardWritable(board, modifier);
         postAuthorCommandPolicy.validateAppliedCategoryWriteRole(board, modifier, category);
+        if (!Boolean.TRUE.equals(post.getIsNsfw())) {
+            postAuthorCommandPolicy.validateNsfwAllowed(board, request.isNsfw());
+        }
         tagAssignmentService.validateTags(request.getTags());
         PostTitleValidator.validate(request.getTitle());
 

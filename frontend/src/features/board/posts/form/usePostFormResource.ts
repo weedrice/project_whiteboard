@@ -70,7 +70,8 @@ export function usePostFormResource(options: UsePostFormResourceOptions) {
     const showNotice = computed(() =>
         !options.hideNotice() && Boolean(board.value?.isAdmin),
     )
-    const canShowNsfw = computed(() => Boolean(board.value?.allowNsfw))
+    const canShowNsfw = computed(() => Boolean(board.value?.allowNsfw
+        || (options.mode() === 'edit' && !isScheduledEdit.value && isPostReady.value && post.value?.isNsfw)))
 
     return {
         board,

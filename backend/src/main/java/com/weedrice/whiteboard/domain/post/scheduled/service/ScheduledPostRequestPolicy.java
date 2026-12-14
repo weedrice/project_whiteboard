@@ -26,6 +26,7 @@ class ScheduledPostRequestPolicy {
         BoardCategory category = resolveActiveCategory(board, request.getCategoryId());
         postAuthorCommandPolicy.validateAppliedCategoryWriteRole(board, user, category);
         validateNoticePermission(user, board, request.isNotice());
+        postAuthorCommandPolicy.validateNsfwAllowed(board, request.isNsfw());
         validateSeriesOwnership(user, request.getSeriesId());
     }
 
