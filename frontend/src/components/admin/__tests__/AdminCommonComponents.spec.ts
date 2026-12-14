@@ -409,4 +409,14 @@ describe('admin common components', () => {
     expect(wrapper.get('button').attributes('aria-label')).toBe('Save')
     expect(wrapper.emitted('click')).toHaveLength(1)
   })
+
+  it.each(['neutral', 'accent', 'success', 'danger'] as const)('keeps a visible background hover on icon-only %s actions', (tone) => {
+    const wrapper = mount(AdminActionButton, {
+      props: { label: 'Delete', tone, iconOnly: true },
+      slots: { default: '<svg aria-hidden="true" />' },
+    })
+
+    // An underline cannot style an SVG, so every tone needs a non-text hover cue.
+    expect(wrapper.get('button').classes()).toContain('enabled:hover:bg-[var(--nv-surface-hover)]')
+  })
 })
