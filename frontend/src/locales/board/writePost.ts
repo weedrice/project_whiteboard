@@ -64,6 +64,7 @@ export const boardWritePostMessages: BoardMessages['writePost'] = {
     scheduleHelp: '현재부터 5분 이후, 30일 이내 시간만 예약할 수 있습니다.',
     scheduleSuccess: '게시글 발행을 예약했습니다.',
     scheduleUpdateSuccess: '예약글을 수정했습니다.',
+    scheduleNsfwBlocked: '이 스페이스에서는 NSFW 글을 예약할 수 없습니다. 내용을 확인하고 표시가 필요 없는 경우에만 NSFW를 해제해 주세요.',
     scheduleChangedDuringSave: '이전 변경 사항은 저장됐지만 저장 중 추가한 수정 내용이 남아 있습니다. 다시 저장해 주세요.',
     updateSchedule: '예약 수정',
     update: '수정 완료',

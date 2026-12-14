@@ -39,6 +39,7 @@ export const boardJaWritePostMessages: BoardMessages['writePost'] = {
   placeholder: { title: 'タイトルを入力してください。', tags: 'タグを入力してEnterキーを押す' }, submitting: '公開中...', scheduling: '予約中...',
   scheduleAt: '公開予定日時', scheduleHelp: '現在から5分後以降、30日以内の日時を選択してください。', scheduleSuccess: '投稿の公開を予約しました。',
   scheduleUpdateSuccess: '予約投稿を更新しました。', scheduleChangedDuringSave: '前の変更は保存されましたが、保存中に追加した変更が残っています。もう一度保存してください。',
+  scheduleNsfwBlocked: 'このスペースではNSFWの投稿を予約できません。内容を確認し、NSFWの表示が不要な場合にのみチェックを外してください。',
   updateSchedule: '予約を更新', update: '更新', updating: '保存中...', createFailed: '投稿を作成できませんでした。', updateFailed: '投稿を更新できませんでした。',
   loadFailed: '投稿を読み込めませんでした。', validation: '必須項目を入力してください。', discardEditConfirm: '変更を破棄しますか？',
   discardCreateConfirm: '作成中の内容を破棄しますか？', leaveConfirm: 'このページを離れますか？未保存の変更が失われる場合があります。', tags: 'タグ',
