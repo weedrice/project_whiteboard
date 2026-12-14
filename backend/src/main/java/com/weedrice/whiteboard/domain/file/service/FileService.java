@@ -139,6 +139,11 @@ public class FileService {
     }
 
     @Transactional
+    public Long editSinglePostImage(Long ownerUserId, Long postId, Long newImageId, boolean removeImage) {
+        return fileAssociationService.editSinglePostImage(ownerUserId, postId, newImageId, removeImage);
+    }
+
+    @Transactional
     public void markDraftFilesDeletionPending(Long draftId) {
         fileAssociationService.markDraftFilesDeletionPending(draftId);
     }

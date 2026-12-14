@@ -15,6 +15,7 @@ import com.weedrice.whiteboard.domain.notification.constant.NotificationSourceTy
 import com.weedrice.whiteboard.domain.point.service.ContentRewardPolicy;
 import com.weedrice.whiteboard.domain.point.service.ContentRewardService;
 import com.weedrice.whiteboard.domain.post.dto.PostCreateResponse;
+import com.weedrice.whiteboard.domain.post.dto.AgentPostEdit;
 import com.weedrice.whiteboard.domain.post.dto.PostCreateRequest;
 import com.weedrice.whiteboard.domain.post.dto.PostUpdateRequest;
 import com.weedrice.whiteboard.domain.post.entity.DraftPost;
@@ -35,6 +36,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Objects;
+import java.util.function.BiConsumer;
 
 @Service
 @RequiredArgsConstructor
@@ -170,18 +172,8 @@ public class PostCommandService {
             throw new BusinessException(ErrorCode.INVALID_INPUT_VALUE);
         }
         ActorUserPrincipal modifier = postUserWritePort.validateContentWriteForUpdate(userId);
-        Long boardId = postRepository.findBoardIdByPostId(postId)
-                .orElseThrow(() -> new BusinessException(ErrorCode.POST_NOT_FOUND));
-        Board board = boardRepository.findByIdForUpdate(boardId)
-                .orElseThrow(() -> new BusinessException(ErrorCode.BOARD_NOT_FOUND));
-        inquiryLegacyWritePolicy.requireBoardWritable(board);
-        Post post = postRepository.findByIdWithRelationsForUpdate(postId)
-                .orElseThrow(() -> new BusinessException(ErrorCode.POST_NOT_FOUND));
-        if (!Objects.equals(boardId, post.getBoard().getBoardId())) {
-            throw new BusinessException(ErrorCode.POST_NOT_FOUND);
-        }
-
-        postAuthorCommandPolicy.validateAuthorCommand(post, modifier);
+        Post post = lockOwnedPost(postId, modifier);
+        Board board = post.getBoard();
         BoardCategory category = resolveUpdatedCategory(post, board, request.getCategoryId());
         postAuthorCommandPolicy.validateBoardWritable(board, modifier);
         postAuthorCommandPolicy.validateAppliedCategoryWriteRole(board, modifier, category);
@@ -212,6 +204,58 @@ public class PostCommandService {
         }
         postDraftPublicationService.deletePublishedDraft(publishedDraft);
 
+        recordPostUpdate(post, modifier, originalTitle, originalContents, originalSecret);
+        return post.getPostId();
+    }
+
+    @Transactional
+    public void updateAgentOwnedPost(@NonNull Long userId, @NonNull Long agentId, @NonNull Long postId,
+            AgentPostEdit edit, BiConsumer<Board, BoardCategory> checkAgentWriteAccess) {
+        ActorUserPrincipal modifier = postUserWritePort.validateContentWriteForUpdate(userId);
+        Post post = lockOwnedPost(postId, modifier);
+        if (Boolean.TRUE.equals(post.getIsBlinded())) {
+            throw new BusinessException(ErrorCode.POST_NOT_FOUND);
+        }
+        if (!agentId.equals(post.getAgentId())) {
+            throw new BusinessException(ErrorCode.FORBIDDEN);
+        }
+        checkAgentWriteAccess.accept(post.getBoard(), post.getCategory());
+        String originalTitle = post.getTitle();
+        String originalContents = post.getContents();
+        String title = edit.title() == null ? originalTitle : edit.title();
+        if (edit.title() != null) {
+            PostTitleValidator.validate(title);
+        }
+        String contents = originalContents;
+        if (edit.contents() != null || edit.changesImage()) {
+            Long previousImage = edit.changesImage()
+                    ? fileService.editSinglePostImage(userId, postId, edit.imageFileId(), edit.removeImage())
+                    : null;
+            contents = sanitizePostContents(edit.renderContents(originalContents, previousImage));
+        }
+        boolean secret = Boolean.TRUE.equals(post.getIsSecret());
+        post.updatePost(post.getCategory(), title, contents, Boolean.TRUE.equals(post.getIsNsfw()),
+                Boolean.TRUE.equals(post.getIsSpoiler()), secret);
+        recordPostUpdate(post, modifier, originalTitle, originalContents, secret);
+    }
+
+    private Post lockOwnedPost(Long postId, ActorUserPrincipal modifier) {
+        Long boardId = postRepository.findBoardIdByPostId(postId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.POST_NOT_FOUND));
+        Board board = boardRepository.findByIdForUpdate(boardId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.BOARD_NOT_FOUND));
+        inquiryLegacyWritePolicy.requireBoardWritable(board);
+        Post post = postRepository.findByIdWithRelationsForUpdate(postId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.POST_NOT_FOUND));
+        if (!Objects.equals(boardId, post.getBoard().getBoardId())) {
+            throw new BusinessException(ErrorCode.POST_NOT_FOUND);
+        }
+        postAuthorCommandPolicy.validateAuthorCommand(post, modifier);
+        return post;
+    }
+
+    private void recordPostUpdate(Post post, ActorUserPrincipal modifier, String originalTitle,
+            String originalContents, boolean originalSecret) {
         postVersionRecorder.record(post, modifier, "MODIFY", originalTitle, originalContents);
         semanticSearchEventPublisher.publish("POST", post.getPostId(), SemanticSearchIndexAction.UPSERT);
         if (!Objects.equals(originalTitle, post.getTitle())
@@ -229,8 +273,6 @@ public class PostCommandService {
                 originalContents,
                 post.getContents());
         anonymousReadCacheInvalidator.evictPostRelatedCachesAfterCommit();
-
-        return post.getPostId();
     }
 
     private boolean resolveUpdatedNotice(Post post, ActorUserPrincipal modifier, Boolean requestedNotice) {
