@@ -22,6 +22,42 @@ async function installBrowserPush(page: Page) {
   })
 }
 
+test('after a failed settings prefetch, the settings page restores this browser before checking membership', async ({ page }) => {
+  await installMockApi(page, { authenticated: true })
+  await installBrowserPush(page)
+  const settings = Promise.withResolvers<void>()
+  let prefetch = true
+  let restored = false
+  const membershipChecks: boolean[] = []
+  await page.route('**/api/v1/users/me/settings', async route => {
+    // The route guard normally populates the settings cache before the form mounts.
+    if (prefetch) {
+      prefetch = false
+      return route.fulfill({ status: 408, json: { success: false, error: { message: 'Request timeout' } } })
+    }
+    await settings.promise
+    await route.fulfill({ json: { success: true, data: { ...mockSettings, pushEnabled: true } } })
+  })
+  await page.route('**/api/v1/push/public-key', route => route.fulfill({
+    json: { success: true, data: { enabled: true, publicKey: 'AQID' } },
+  }))
+  await page.route('**/api/v1/users/me/push-subscriptions/restore', route => {
+    restored = true
+    return route.fulfill({ json: { success: true, data: true } })
+  })
+  await page.route('**/api/v1/users/me/push-subscriptions/status', route => {
+    membershipChecks.push(restored)
+    return route.fulfill({ json: { success: true, data: restored } })
+  })
+  const publicKey = page.waitForResponse('**/api/v1/push/public-key')
+  await page.goto('/mypage/settings#notifications')
+  await publicKey
+  settings.resolve()
+  await expect(page.getByText('이 브라우저에서 푸시 알림을 받고 있습니다.')).toBeVisible()
+  await expect(page.getByRole('button', { name: '브라우저 푸시 복구' })).toBeDisabled()
+  expect(membershipChecks).toEqual([true])
+})
+
 for (const initiallyRegistered of [false, true]) {
   test(initiallyRegistered
     ? 'repairs after refreshed settings report that another device removed all subscriptions'

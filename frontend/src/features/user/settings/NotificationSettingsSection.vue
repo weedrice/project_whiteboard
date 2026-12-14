@@ -133,7 +133,9 @@ const canAddKeyword = computed(() => {
 
 const pushMessage = ref('')
 const pushIsError = ref(false)
-const pushNotifications = usePushNotifications(() => Boolean(settingsData.value?.pushEnabled))
+const pushNotifications = usePushNotifications(() =>
+  settingsData.value ? Boolean(settingsData.value.pushEnabled) : undefined,
+)
 const pushPending = computed(() => (
   pushNotifications.isEnabling.value || pushNotifications.isDisabling.value
 ))

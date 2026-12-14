@@ -1,5 +1,6 @@
 import { useAuthStore as getMutationTestAuthStore } from '@/stores/auth'
 import { authMutationConfig } from '@/test/authScopedMutationOptions'
+import { createDeferred } from '@/test/async'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises } from '@vue/test-utils'
 import { ref } from 'vue'
@@ -145,6 +146,86 @@ describe('usePushNotifications', () => {
     await flushPromises()
     expect(resource.syncState.value).toBe('enabled')
     expect(pushSubscriptions.saveBrowserPushSubscription).not.toHaveBeenCalled()
+  })
+
+  it('waits for the initial settings and restoration before checking the device once', async () => {
+    const accountEnabled = ref<boolean>()
+    const restoring = createDeferred()
+    vi.mocked(pushSubscriptions.getBrowserPushSubscription).mockResolvedValue({ endpoint: 'paused' } as PushSubscription)
+    vi.mocked(pushSubscriptions.restoreLegacyBrowserPushSubscription).mockReturnValueOnce(restoring.promise)
+    vi.mocked(userApi.getPushSubscriptionStatus).mockResolvedValue({ data: { success: true, data: true } } as never)
+    const resource = usePushNotifications(() => accountEnabled.value)
+    await flushPromises()
+    expect(userApi.getPushSubscriptionStatus).not.toHaveBeenCalled()
+    expect(resource.isBrowserSubscriptionLoading.value).toBe(false)
+
+    accountEnabled.value = true
+    await flushPromises()
+    expect(pushSubscriptions.restoreLegacyBrowserPushSubscription).toHaveBeenCalledOnce()
+    expect(resource.isBrowserSubscriptionLoading.value).toBe(true)
+    expect(userApi.getPushSubscriptionStatus).not.toHaveBeenCalled()
+
+    restoring.resolve()
+    await flushPromises()
+    expect(userApi.getPushSubscriptionStatus).toHaveBeenCalledOnce()
+    expect(resource.syncState.value).toBe('enabled')
+    expect(resource.isBrowserSubscriptionLoading.value).toBe(false)
+  })
+
+  it('does not restore a disabled device when another device subsequently enables push', async () => {
+    const accountEnabled = ref<boolean>()
+    vi.mocked(pushSubscriptions.getBrowserPushSubscription).mockResolvedValue({ endpoint: 'removed' } as PushSubscription)
+    const resource = usePushNotifications(() => accountEnabled.value)
+    accountEnabled.value = false
+    await flushPromises()
+    expect(resource.syncState.value).toBe('browser-only')
+
+    accountEnabled.value = true
+    await flushPromises()
+    expect(pushSubscriptions.restoreLegacyBrowserPushSubscription).not.toHaveBeenCalled()
+    expect(userApi.getPushSubscriptionStatus).not.toHaveBeenCalled()
+    expect(resource.syncState.value).toBe('browser-only')
+  })
+
+  it('discards a delayed restore after an account-wide removal and re-registration', async () => {
+    const accountEnabled = ref<boolean>()
+    const restoring = createDeferred()
+    vi.mocked(pushSubscriptions.getBrowserPushSubscription).mockResolvedValue({ endpoint: 'removed' } as PushSubscription)
+    vi.mocked(pushSubscriptions.restoreLegacyBrowserPushSubscription).mockReturnValueOnce(restoring.promise)
+    const resource = usePushNotifications(() => accountEnabled.value)
+    accountEnabled.value = true
+    await flushPromises()
+    expect(pushSubscriptions.restoreLegacyBrowserPushSubscription).toHaveBeenCalledOnce()
+
+    accountEnabled.value = false
+    accountEnabled.value = true
+    restoring.resolve()
+    await flushPromises()
+    expect(userApi.getPushSubscriptionStatus).not.toHaveBeenCalled()
+    expect(resource.syncState.value).toBe('browser-only')
+    expect(resource.isBrowserSubscriptionLoading.value).toBe(false)
+  })
+
+  it('cancels a delayed restore when the session changes before new settings arrive', async () => {
+    const accountEnabled = ref<boolean>()
+    const restoring = createDeferred()
+    vi.mocked(pushSubscriptions.getBrowserPushSubscription).mockResolvedValueOnce({ endpoint: 'shared' } as PushSubscription)
+    vi.mocked(pushSubscriptions.restoreLegacyBrowserPushSubscription).mockReturnValueOnce(restoring.promise)
+    const resource = usePushNotifications(() => accountEnabled.value)
+    accountEnabled.value = true
+    await flushPromises()
+    const signal = vi.mocked(pushSubscriptions.restoreLegacyBrowserPushSubscription).mock.calls[0][0].signal
+
+    accountEnabled.value = undefined
+    authState.sessionGeneration = 1
+    authState.user = { userId: 2 }
+    notifyAuthSessionBoundary(1)
+    restoring.resolve()
+    await flushPromises()
+    expect(signal?.aborted).toBe(true)
+    expect(userApi.getPushSubscriptionStatus).not.toHaveBeenCalled()
+    expect(resource.isBrowserSubscriptionLoading.value).toBe(false)
+    expect(resource.syncState.value).toBe('disabled')
   })
 
   it('allows repair when refreshed account settings report all subscriptions removed', async () => {
