@@ -109,7 +109,7 @@ export const userAccountApi = {
     deleteAccount(password: string, config?: AxiosRequestConfig) {
         return api.delete<ApiResponse<ActionMessageResponse>>('/users/me', { ...config, data: { password } })
     },
-    verifyEmail(payload: { email: string, verificationTicket: string }, config?: AxiosRequestConfig) {
+    verifyEmail(payload: { email: string, verificationTicket: string, currentPassword?: string }, config?: AxiosRequestConfig) {
         return config
             ? api.post<ApiResponse<void>>('/users/me/email-verification', payload, config)
             : api.post<ApiResponse<void>>('/users/me/email-verification', payload)

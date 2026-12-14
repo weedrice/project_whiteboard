@@ -200,6 +200,8 @@ record 컴포넌트는 Jackson이 이름을 그대로 쓰므로 접두사가 유
 
 비밀번호 변경(`PUT /api/v1/users/me/password`)과 링크·코드 방식 재설정 성공 시 기존 미사용 비밀번호 재설정 링크와 활성 로그인 토큰을 모두 폐기하고, 커밋 후 해당 사용자의 기존 SSE 연결을 종료한다. 실패하거나 롤백된 요청은 연결을 종료하지 않는다. 소셜 계정 연결과 Web Push 구독 설정은 유지한다.
 
+`POST /api/v1/auth/password/send-reset-link`와 `POST /api/v1/auth/password/send-reset-link-by-email`은 계정 조회 전에 해당 이메일의 `PASSWORD_RESET` 인증 티켓을 확인한다. 유효하지 않거나 만료·소비된 티켓은 계정의 존재·상태와 관계없이 HTTP 400 (`U011`)을 반환한다.
+
 링크 재설정은 사용자 잠금을 획득한 뒤 토큰의 사용·만료 상태를 읽고 검증한다. 같은 링크의 요청이 겹쳐 먼저 재설정이 완료되면 후속 요청은 이미 사용된 토큰 오류로 거부한다. 비밀번호 정책 검증 실패 시에는 토큰 소비도 롤백한다.
 
 이메일 인증 코드는 행 잠금으로 오입력 횟수를 직렬화하며 코드별 5회 실패 후 소진된다. 인증에 성공해
@@ -265,6 +267,8 @@ OAuth 가입을 취소하고 일반 가입으로 돌아갈 수 있다.
 | `PUT` | `/api/v1/users/me/badges/representative` | 대표 뱃지 설정 |
 
 `GET /api/v1/users/{userId}`의 공개 `commentCount`는 댓글 활동 목록과 동일하게 조회자와 원글 작성자 사이의 양방향 차단을 반영한다. 비로그인은 개인 차단 없이 집계하며, 차단 해제 후 다시 집계한다. 본인의 공개 프로필도 같은 기준을 사용하고 관리자 통계·내 댓글 이력의 원본 집계는 유지한다.
+
+`POST /api/v1/users/me/email-verification`은 `email`과 `verificationTicket`을 받는다. 정규화한 이메일 주소가 바뀌면 서버가 새 주소의 티켓부터 확인한 뒤 `currentPassword`(최대 20자)를 검증한다. 비밀번호 누락·공백은 HTTP 400 (`C001`), 불일치는 HTTP 400 (`U005`)이다. 이메일·비밀번호 변경의 현재 비밀번호 검증은 로그인과 계정별 실패 한도를 공유하며, 한도 소진 시 HTTP 429와 `Retry-After`를 반환한다. 변경이 완료되면 이전 주소로 발급한 미사용 비밀번호 재설정 링크를 폐기한다. 같은 주소를 다시 인증할 때는 `currentPassword`를 생략할 수 있다.
 
 세션 API의 현재 기기는 refresh 쿠키가 아니라 검증된 access token의 session family로 식별한다.
 `refreshToken` 쿠키의 `/api/v1/auth` 경로는 유지하며, `/users/me/sessions` 요청에 이 쿠키가 없어도

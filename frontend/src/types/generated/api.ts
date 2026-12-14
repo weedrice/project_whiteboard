@@ -4507,6 +4507,7 @@ export interface components {
             version?: number;
         };
         EmailVerificationConfirmRequest: {
+            currentPassword?: string;
             /** Format: email */
             email: string;
             verificationTicket: string;

@@ -187,6 +187,8 @@ onMounted(async () => {
       <EmailVerificationModal
         :is-open="isVerifyModalOpen"
         :verification="emailVerification"
+        :current-email="profile?.email ?? ''"
+        :current-email-verified="profile?.isEmailVerified ?? false"
         :format-verify-time="formatVerifyTime"
         :is-valid-email="isValidEmail"
         @close="closeVerifyModal"

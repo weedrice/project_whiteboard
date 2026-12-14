@@ -236,6 +236,8 @@ class AuthPasswordResetMailFlowTest {
                 .hasSize(1);
         assertThat(previousToken.getIsUsed()).isTrue();
         var inOrder = inOrder(userRepository, verificationCodeService, emailService);
+        inOrder.verify(verificationCodeService).validateVerificationTicket(
+                "test@example.com", VerificationPurpose.PASSWORD_RESET, "ticket-1");
         inOrder.verify(userRepository).findByEmailForUpdate("test@example.com");
         inOrder.verify(verificationCodeService).lockAndValidateVerificationTicket(
                 "test@example.com",
@@ -252,6 +254,37 @@ class AuthPasswordResetMailFlowTest {
         lockOrder.verify(verificationCodeRepository).findByIdForUpdate(99L);
         lockOrder.verify(passwordResetTokenRepository).findByIdForUpdate(any());
         lockOrder.verify(passwordResetTokenRepository).invalidatePreviousSentUnusedTokens(any(User.class), any());
+    }
+
+    @Test
+    void bothResetMailRequestsRejectUnverifiedAddressBeforeAccountLookup() {
+        String email = "test@example.com";
+        doThrow(new BusinessException(ErrorCode.EMAIL_NOT_VERIFIED)).when(verificationCodeService)
+                .validateVerificationTicket(email, VerificationPurpose.PASSWORD_RESET, "invalid");
+
+        assertThatThrownBy(() -> passwordResetService.sendPasswordResetLink(email, "invalid"))
+                .isInstanceOf(BusinessException.class).extracting("errorCode").isEqualTo(ErrorCode.EMAIL_NOT_VERIFIED);
+        assertThatThrownBy(() -> passwordResetService.sendPasswordResetLinkByEmail(email, "invalid"))
+                .isInstanceOf(BusinessException.class).extracting("errorCode").isEqualTo(ErrorCode.EMAIL_NOT_VERIFIED);
+
+        verify(userRepository, never()).findByEmailForUpdate(anyString());
+        verify(emailService, never()).sendEmail(anyString(), anyString(), anyString());
+    }
+
+    @Test
+    void resetLinkRevokedWhileMailIsInFlightCannotSupersedeOtherLinks() {
+        doAnswer(invocation -> {
+            passwordResetTokenRepository.invalidateAllUnusedTokens(user);
+            return null;
+        }).when(emailService).sendEmail(anyString(), anyString(), anyString());
+
+        assertThatThrownBy(() -> passwordResetService.sendPasswordResetLink(user.getEmail(), "ticket"))
+                .isInstanceOf(BusinessException.class)
+                .extracting("errorCode").isEqualTo(ErrorCode.INVALID_PASSWORD_RESET_TOKEN);
+
+        verify(passwordResetTokenRepository, never()).invalidatePreviousSentUnusedTokens(any(), any());
+        assertThat(passwordResetTokens.values()).singleElement()
+                .extracting(PasswordResetToken::getDeliveryStatus).isEqualTo(PasswordResetToken.DELIVERY_STATUS_FAILED);
     }
 
     @Test

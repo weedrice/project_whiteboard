@@ -62,9 +62,14 @@ const agentStatusVariant = (status: UserAgent['status']): BaseBadgeVariant => {
         </ProfileInfoRow>
         <ProfileInfoRow :icon="Mail" :label="t('user.profile.email')">
           {{ profile?.email }}
-          <BaseBadge v-if="profile?.isEmailVerified" class="ml-2" variant="success" size="sm">
-            <CheckCircle class="h-3 w-3 mr-1" /> {{ t('user.profile.verified') }}
-          </BaseBadge>
+          <template v-if="profile?.isEmailVerified">
+            <BaseBadge class="ml-2" variant="success" size="sm">
+              <CheckCircle class="h-3 w-3 mr-1" /> {{ t('user.profile.verified') }}
+            </BaseBadge>
+            <BaseButton variant="ghost" size="sm" class="ml-2" @click="$emit('verify-email')">
+              {{ t('auth.changeEmail') }}
+            </BaseButton>
+          </template>
           <button
             v-else
             type="button"

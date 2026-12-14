@@ -140,7 +140,8 @@ public class PasswordResetTokenOrchestrationService {
                     .orElseThrow(() -> new BusinessException(ErrorCode.EMAIL_NOT_VERIFIED));
             PasswordResetToken passwordResetToken = passwordResetTokenRepository.findByIdForUpdate(tokenId)
                     .orElseThrow(() -> new BusinessException(ErrorCode.INVALID_PASSWORD_RESET_TOKEN));
-            if (!passwordResetToken.getUser().getUserId().equals(lockedUser.getUserId())
+            if (Boolean.TRUE.equals(passwordResetToken.getIsUsed())
+                    || !passwordResetToken.getUser().getUserId().equals(lockedUser.getUserId())
                     || passwordResetToken.getVerificationCode() == null
                     || !lockedVerificationCode.getVerificationId()
                     .equals(passwordResetToken.getVerificationCode().getVerificationId())) {

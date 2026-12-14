@@ -3476,6 +3476,11 @@
       },
       "EmailVerificationConfirmRequest" : {
         "properties" : {
+          "currentPassword" : {
+            "maxLength" : 20,
+            "minLength" : 0,
+            "type" : "string"
+          },
           "email" : {
             "format" : "email",
             "maxLength" : 100,

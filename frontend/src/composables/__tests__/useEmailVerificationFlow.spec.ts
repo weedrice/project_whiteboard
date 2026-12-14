@@ -114,10 +114,10 @@ describe('useEmailVerificationFlow', () => {
     expect(authApi.sendVerificationCode).toHaveBeenNthCalledWith(1, 'new@example.com', 'CHANGE_EMAIL', expect.any(Object))
     expect(authApi.sendVerificationCode).toHaveBeenNthCalledWith(2, 'new@example.com', 'CHANGE_EMAIL', expect.any(Object))
     flow.emailVerification.code = '123456'
-    await flow.verifyEmailCode()
+    await flow.verifyEmailCode('example password')
 
     expect(authApi.verifyCode).toHaveBeenCalledWith('new@example.com', '123456', 'CHANGE_EMAIL', expect.any(Object))
-    expect(userApi.verifyEmail).toHaveBeenCalledWith({ email: 'new@example.com', verificationTicket: 'new-email-ticket' }, expect.any(Object))
+    expect(userApi.verifyEmail).toHaveBeenCalledWith({ email: 'new@example.com', verificationTicket: 'new-email-ticket', currentPassword: 'example password' }, expect.any(Object))
     expect(flow.isVerifyModalOpen.value).toBe(false)
   })
 
