@@ -369,6 +369,7 @@ export interface BoardMessages {
     scheduleHelp: string
     scheduleSuccess: string
     scheduleUpdateSuccess: string
+    scheduleNsfwBlocked: string
     scheduleChangedDuringSave: string
     updateSchedule: string
     update: string

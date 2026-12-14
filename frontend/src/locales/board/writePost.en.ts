@@ -65,6 +65,7 @@ export const boardEnWritePostMessages: BoardMessages['writePost'] = {
     scheduleHelp: 'Choose a time at least 5 minutes and within 30 days from now.',
     scheduleSuccess: 'Post scheduled.',
     scheduleUpdateSuccess: 'Scheduled post updated.',
+    scheduleNsfwBlocked: 'This space does not allow scheduled NSFW posts. Review the content and clear the NSFW label only if it no longer applies.',
     scheduleChangedDuringSave: 'Earlier changes were saved, but edits made during saving remain. Save again.',
     updateSchedule: 'Update schedule',
     update: 'Update',

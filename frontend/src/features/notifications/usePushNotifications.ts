@@ -26,7 +26,7 @@ import {
 
 export type PushSubscriptionSyncState = 'disabled' | 'enabled' | 'server-only' | 'browser-only'
 
-export function usePushNotifications(resolveServerEnabled: () => boolean = () => false) {
+export function usePushNotifications(resolveServerEnabled: () => boolean | undefined = () => false) {
   const queryClient = useQueryClient()
   const authStore = useAuthStore()
   const permission = ref<NotificationPermission | 'unsupported'>(getNotificationPermission())
@@ -37,14 +37,6 @@ export function usePushNotifications(resolveServerEnabled: () => boolean = () =>
   const operationControllers = new Set<AbortController>()
   let subscriptionRevision = 0
   let membershipRevision = 0
-
-  watch(resolveServerEnabled, (serverEnabled) => {
-    if (serverEnabled) return
-    // A newer account-wide removal invalidates cached and in-flight membership
-    // reads, without cancelling a registration the user is currently repairing.
-    membershipRevision += 1
-    browserSubscriptionRegistered.value = false
-  }, { flush: 'sync' })
 
   const startSessionOperation = () => {
     const controller = new AbortController()
@@ -80,6 +72,8 @@ export function usePushNotifications(resolveServerEnabled: () => boolean = () =>
   })
 
   const refreshBrowserSubscription = async () => {
+    const serverEnabled = resolveServerEnabled()
+    if (serverEnabled === undefined) return
     const intent = captureAuthSessionIntent(authStore)
     const controller = startSessionOperation()
     const revision = ++subscriptionRevision
@@ -93,19 +87,17 @@ export function usePushNotifications(resolveServerEnabled: () => boolean = () =>
       const subscription = await getBrowserPushSubscription()
       if (!isCurrent()) return
       browserSubscription.value = subscription
-      if (subscription && intent.userId != null) {
+      if (subscription && intent.userId != null && serverEnabled && membershipAtStart === membershipRevision) {
         const config = { expectedSession: intent, signal: controller.signal, skipGlobalErrorHandler: true }
-        if (resolveServerEnabled()) {
-          await restoreLegacyBrowserPushSubscription(config).catch(() => undefined)
-          if (!isCurrent() || membershipAtStart !== membershipRevision) return
-        }
+        await restoreLegacyBrowserPushSubscription(config).catch(() => undefined)
+        if (!isCurrent() || membershipAtStart !== membershipRevision) return
         const registered = unwrapAxiosApiData(await userApi.getPushSubscriptionStatus(subscription.endpoint, config))
         if (isCurrent() && membershipAtStart === membershipRevision) {
           browserSubscriptionRegistered.value = registered === true
         }
       }
     } catch (error) {
-      if (isCurrent()) browserSubscriptionError.value = error
+      if (isCurrent() && membershipAtStart === membershipRevision) browserSubscriptionError.value = error
     } finally {
       operationControllers.delete(controller)
       if (isCurrent()) isBrowserSubscriptionLoading.value = false
@@ -129,7 +121,17 @@ export function usePushNotifications(resolveServerEnabled: () => boolean = () =>
       operationControllers.clear()
     })
   }
-  void refreshBrowserSubscription()
+  watch(resolveServerEnabled, (serverEnabled, previous) => {
+    if (serverEnabled === undefined) return
+    if (previous === undefined) {
+      // Wait for the first settings response so restoration precedes the membership check.
+      void refreshBrowserSubscription()
+    } else if (!serverEnabled) {
+      // An explicit removal invalidates old reads, but must not cancel a repair in progress.
+      membershipRevision += 1
+      browserSubscriptionRegistered.value = false
+    }
+  }, { immediate: true, flush: 'sync' })
 
   const enableMutation = useAuthScopedMutation({
     onMutate: () => ({ sessionGeneration: authStore.sessionGeneration }),

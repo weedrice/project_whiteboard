@@ -909,6 +909,33 @@ describe('PostForm', () => {
         expect(variables.data.fileIds).toEqual([])
     })
 
+    it('blocks an NSFW schedule after a policy change until the author explicitly clears the mark', async () => {
+        scheduledPostRef.value = {
+            scheduledPostId: 44,
+            boardUrl: 'free',
+            title: 'Scheduled title',
+            contents: '<p>Scheduled body</p>',
+            isNsfw: true,
+            scheduledAt: '2099-07-20T12:00',
+        }
+        const wrapper = mountPostForm('edit', {}, {}, { scheduledPostId: '44', postId: '' })
+        await nextTick()
+        await wrapper.get('#title').setValue('Updated schedule')
+        await submitPostForm(wrapper)
+        expect(mockUpdateScheduledMutate).not.toHaveBeenCalled()
+        expect(wrapper.text()).toContain('board.writePost.scheduleNsfwBlocked')
+        const mark = wrapper.get<HTMLInputElement>('#nsfw')
+        expect(mark.element.checked).toBe(true)
+
+        await mark.setValue(false)
+        expect(wrapper.text()).not.toContain('board.writePost.scheduleNsfwBlocked')
+        await submitPostForm(wrapper)
+        expect(mockUpdateScheduledMutate).toHaveBeenCalledWith({
+            scheduledPostId: '44',
+            data: expect.objectContaining({ title: 'Updated schedule', isNsfw: false }),
+        }, expect.any(Object))
+    })
+
     it('hydrates and updates every editable scheduled-post field', async () => {
         boardRef.value = {
             allowNsfw: true,

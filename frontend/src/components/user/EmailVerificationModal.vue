@@ -53,7 +53,7 @@ watch(() => props.isOpen, () => { currentPassword.value = '' })
               autocomplete="email"
               :label="t('user.profile.email')"
               :placeholder="t('auth.placeholders.newEmail')"
-              :disabled="verification.isCodeSent"
+              :disabled="verification.loading || verification.isCodeSent"
               inputClass="h-11 min-h-[44px]"
               hideLabel
               :error="verification.email.trim() && !isValidEmail(verification.email.trim()) ? t('auth.validation.emailFormat') : ''"

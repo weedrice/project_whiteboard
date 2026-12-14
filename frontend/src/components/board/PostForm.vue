@@ -181,6 +181,10 @@ const {
   includePoll: () => props.mode === 'create' || Boolean(scheduledPostId.value),
 })
 
+const scheduledNsfwBlocked = computed(() =>
+  Boolean(scheduledPostId.value) && form.value.isNsfw && !board.value?.allowNsfw,
+)
+
 const {
   seriesOptions,
   newSeriesTitle,
@@ -494,7 +498,7 @@ const { handleSubmit, isSubmissionLocked } = usePostComposerSubmit({
   t,
   addToast: toastStore.addToast,
   validateBeforeSubmit: () => {
-    if (!isResourceReady.value || isLoading.value) return false
+    if (!isResourceReady.value || isLoading.value || scheduledNsfwBlocked.value) return false
     if (isImageUploadPending.value) {
       toastStore.addToast(t('board.writePost.upload.uploading'), 'info')
       return false
@@ -615,7 +619,7 @@ defineExpose({
         :hide-preview="props.hidePreview"
         :is-submitting="isSubmitting || isSubmissionLocked"
         :submit-label="submitLabel"
-        :submit-disabled="!isResourceReady || isLoading || isImageUploadPending"
+        :submit-disabled="!isResourceReady || isLoading || isImageUploadPending || scheduledNsfwBlocked"
         @cancel="handleCancel"
         @preview="showPreview = true"
         @submit="handleSubmit"
@@ -641,6 +645,14 @@ defineExpose({
         show-retry
         @retry="loadPostSeries"
       />
+
+      <p
+        v-if="isResourceReady && !isLoading && scheduledNsfwBlocked"
+        role="alert"
+        class="rounded-lg border px-3 py-2 text-sm nv-status-warning"
+      >
+        {{ t('board.writePost.scheduleNsfwBlocked') }}
+      </p>
 
       <form
         v-if="!isLoading && isResourceReady"

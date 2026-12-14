@@ -1,5 +1,30 @@
 import { expect, test } from '@playwright/test'
-import { installMockApi } from './fixtures/mockApi'
+import { installMockApi, mockUser } from './fixtures/mockApi'
+
+test('an existing NSFW schedule needs an explicit decision after the space disables NSFW', async ({ page }) => {
+  await installMockApi(page, { authenticated: true, boardAllowsNsfw: false })
+  const scheduled = {
+    scheduledPostId: 44, userId: mockUser.userId, boardUrl: 'general', categoryId: 1, status: 'SCHEDULED',
+    title: 'Scheduled post', contents: '<p>Scheduled body</p>', isNsfw: true, scheduledAt: '2099-07-20T12:00',
+  }
+  const writes: unknown[] = []
+  await page.route('**/api/v1/scheduled-posts/44', route => {
+    if (route.request().method() === 'PUT') writes.push(route.request().postDataJSON())
+    return route.fulfill({ json: { success: true, data: scheduled } })
+  })
+  await page.goto('/scheduled-posts/44/edit')
+  await expect(page.locator('#title')).toHaveValue(scheduled.title)
+  await page.locator('#title').fill('Changed title')
+  const save = page.getByRole('button', { name: '예약 수정', exact: true })
+  const mark = page.getByRole('checkbox', { name: 'NSFW' })
+  await expect(mark).toBeChecked()
+  await expect(page.getByRole('alert').filter({ hasText: 'NSFW' })).toBeVisible()
+  await expect(save).toBeDisabled()
+  expect(writes).toHaveLength(0)
+  await mark.uncheck()
+  await save.click()
+  await expect.poll(() => writes).toEqual([expect.objectContaining({ title: 'Changed title', isNsfw: false })])
+})
 
 test('editing just the title preserves an existing NSFW mark on a board that disables new marks', async ({ page }) => {
   const state = await installMockApi(page, { authenticated: true, boardAllowsNsfw: false, postIsNsfw: true })
