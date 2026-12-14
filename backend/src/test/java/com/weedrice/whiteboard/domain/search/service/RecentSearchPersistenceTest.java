@@ -153,7 +153,7 @@ class RecentSearchPersistenceTest {
             var stats = mock(SearchStatisticCommandService.class);
             var listener = new SearchRecordEventListener(stats);
 
-            publisher.publish(userId, "queued");
+            publisher.publish(userId, "queued", true);
             int deleted = transactions.execute(status -> searchPersonalizationRepository.deleteAllByUserId(userId));
             assertThat(deleted).isOne();
             assertThat(queue).singleElement().satisfies(event -> {

@@ -472,6 +472,8 @@ OAuth 가입을 취소하고 일반 가입으로 돌아갈 수 있다.
 | `POST` | `/api/v1/admin/search/semantic/backfill` | semantic embedding backfill enqueue |
 | `POST` | `/api/v1/admin/search/semantic/reindex/jobs/{jobId}/redrive` | 실패한 semantic 재색인 cursor job 재실행(SUPER_ADMIN) |
 
+`GET /api/v1/search/popular`는 전체 범위 검색과 활성·공개·목록 노출 스페이스의 키워드 검색을 집계한다. 문의 스페이스는 제외한다. 이 기준은 통합 검색, 게시글 검색, 스페이스 글 목록 검색에 적용하며 로그인 사용자의 최근 검색어는 검색 범위와 관계없이 기록한다. V111 적용 전 집계는 보관하고 공개 순위는 공개 대상임을 확인한 새 검색 횟수로 계산한다.
+
 적용: `GET /api/v1/search`는 선택적 `postPage`, `commentPage`(0부터 시작)를 받아 게시글과 댓글 페이지를 각각 조회한다. 생략한 그룹은 기존 `page`(기본 0)를 사용하고, 사용자·스페이스 결과는 계속 `page`를 사용한다. `size`는 모든 그룹에 공통 적용된다. 음수 페이지는 기존 페이지 검증 규칙에 따라 `VALIDATION_ERROR`로 거부한다. 각 결과 그룹의 `page`, `totalPages`, `totalElements`는 해당 그룹의 값이며 응답 envelope는 변경하지 않는다. 예: `?q=vue&page=0&postPage=2&commentPage=1&size=20`은 게시글 3페이지와 댓글 2페이지를 함께 반환한다.
 
 `GET /api/v1/search`와 `GET /api/v1/search/posts`의 `period`는 `TODAY`, `WEEK`, `MONTH`, `CUSTOM`을 지원한다. `WEEK`는 오늘을 포함한 7일, `MONTH`는 오늘을 포함한 최근 달력상 1개월로 계산하며 종료일의 다음 날 00:00을 exclusive upper bound로 사용한다. `CUSTOM`의 `from`이 `to`보다 늦거나 지원하지 않는 `period`이면 `VALIDATION_ERROR`를 반환한다.

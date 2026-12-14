@@ -9,6 +9,7 @@ import com.weedrice.whiteboard.domain.search.semantic.SemanticSearchResultRespon
 import com.weedrice.whiteboard.domain.search.semantic.SemanticSearchService;
 import com.weedrice.whiteboard.domain.search.service.SearchPreviewReadService;
 import com.weedrice.whiteboard.domain.search.service.SearchRecordFacade;
+import com.weedrice.whiteboard.domain.search.service.SearchReadResult;
 import com.weedrice.whiteboard.domain.search.service.SearchService;
 import com.weedrice.whiteboard.global.common.ApiResponse;
 import com.weedrice.whiteboard.global.common.ApiResponses;
@@ -51,18 +52,16 @@ public class SearchController {
         boolean hasFilters = searchType != null || boardUrl != null || author != null
                 || from != null || to != null || period != null;
         IntegratedSearchResponse response;
-        if (postPage != null || commentPage != null) {
-            response = hasFilters
-                    ? searchPreviewReadService.integratedSearch(q, searchType, boardUrl, author, from, to, period,
-                            page, size, postPage, commentPage, sort, userId)
-                    : searchPreviewReadService.integratedSearch(q, page, size, postPage, commentPage, userId);
+        boolean includeInPopularKeywords = true;
+        if (hasFilters) {
+            SearchReadResult<IntegratedSearchResponse> result = searchPreviewReadService.readFilteredSearch(
+                    q, searchType, boardUrl, author, from, to, period, page, size, postPage, commentPage, sort, userId);
+            response = result.response();
+            includeInPopularKeywords = result.includeInPopularKeywords();
         } else {
-            response = hasFilters
-                    ? searchPreviewReadService.integratedSearch(q, searchType, boardUrl, author, from, to, period,
-                            page, size, sort, userId)
-                    : searchPreviewReadService.integratedSearch(q, page, size, userId);
+            response = searchPreviewReadService.integratedSearch(q, page, size, postPage, commentPage, userId);
         }
-        searchRecordFacade.record(userId, response.getKeyword());
+        searchRecordFacade.record(userId, response.getKeyword(), includeInPopularKeywords);
         return ApiResponse.success(response);
     }
 

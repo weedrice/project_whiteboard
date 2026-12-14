@@ -51,39 +51,27 @@ public class SearchPreviewReadService {
     private final SearchUserLookupPolicy searchUserLookupPolicy;
     private final CommentSummaryAssembler commentSummaryAssembler;
 
-    public Page<PostSummary> readSearchPosts(String keyword, String searchType, String boardUrl, String author,
+    public SearchReadResult<Page<PostSummary>> readSearchPosts(String keyword, String searchType, String boardUrl, String author,
             String from, String to, String period, int page, int size, Sort sort, Long currentUserId) {
         String canonicalKeyword = SearchRequestNormalizer.canonicalizeKeyword(keyword);
         String normalizedSearchType = SearchRequestNormalizer.normalizePostSearchType(searchType);
-        String canonicalBoardUrl = SearchRequestNormalizer.canonicalizeOptionalBoardUrl(boardUrl);
         String canonicalAuthor = SearchRequestNormalizer.canonicalizeOptionalAuthor(author);
         SearchDateRange dateRange = SearchDateRangeResolver.resolve(period, from, to);
         Pageable normalizedPageable = SearchRequestNormalizer.normalizePostSearchPageable(page, size, sort);
-        boolean includeSecret = false;
-        User currentUser = null;
-        if (canonicalBoardUrl != null) {
-            Board board = boardRepository.findByBoardUrl(canonicalBoardUrl)
-                    .orElseThrow(() -> new BusinessException(ErrorCode.BOARD_NOT_FOUND));
-            currentUser = searchUserLookupPolicy.resolveOptional(currentUserId);
-            BoardAccessPolicy.ReadAccess access = boardAccessPolicy.readAccess(board, currentUser);
-            if (!access.canReadBoard()) {
-                throw new BusinessException(ErrorCode.BOARD_NOT_FOUND);
-            }
-            inquiryLegacyWritePolicy.requireBoardReadable(board, currentUser);
-            includeSecret = access.canViewSecretPosts();
-        }
+        BoardSearchContext boardContext = resolveBoardSearchContext(boardUrl, currentUserId);
 
         List<Long> blockedUserIds = null;
         if (currentUserId != null) {
-            blockedUserIds = currentUser == null
+            blockedUserIds = boardContext.viewer() == null
                     ? userBlockService.getBlockedUserIdsEitherDirection(currentUserId)
                     : userBlockService.getBlockedUserIdsEitherDirectionForExistingUser(currentUserId);
         }
         Page<Post> postPage = postRepository.searchPosts(canonicalKeyword, normalizedSearchType,
-                canonicalBoardUrl, canonicalAuthor, dateRange.from(), dateRange.to(), blockedUserIds, includeSecret,
+                boardContext.boardUrl(), canonicalAuthor, dateRange.from(), dateRange.to(), blockedUserIds, boardContext.includeSecret(),
                 currentUserId, normalizedPageable);
 
-        return postSummaryAssembler.assembleSearchPage(postPage, currentUserId);
+        return new SearchReadResult<>(postSummaryAssembler.assembleSearchPage(postPage, currentUserId),
+                boardContext.includeInPopularKeywords());
     }
 
     public IntegratedSearchResponse integratedSearch(String keyword, Long currentUserId) {
@@ -142,6 +130,13 @@ public class SearchPreviewReadService {
 
     public IntegratedSearchResponse integratedSearch(String keyword, String searchType, String boardUrl, String author,
             String from, String to, String period, int page, int size,
+            Integer requestedPostPage, Integer requestedCommentPage, Sort sort, Long currentUserId) {
+        return readFilteredSearch(keyword, searchType, boardUrl, author, from, to, period, page, size,
+                requestedPostPage, requestedCommentPage, sort, currentUserId).response();
+    }
+
+    public SearchReadResult<IntegratedSearchResponse> readFilteredSearch(String keyword, String searchType,
+            String boardUrl, String author, String from, String to, String period, int page, int size,
             Integer requestedPostPage, Integer requestedCommentPage, Sort sort, Long currentUserId) {
         String canonicalKeyword = SearchRequestNormalizer.canonicalizeKeyword(keyword);
         String normalizedSearchType = SearchRequestNormalizer.normalizePostSearchType(searchType);
@@ -203,7 +198,8 @@ public class SearchPreviewReadService {
                                 previewPageable)
                         .map(BoardSummary::from);
 
-        return integratedSearchAssembler.assemble(posts, comments, users, boards, canonicalKeyword);
+        return new SearchReadResult<>(integratedSearchAssembler.assemble(posts, comments, users, boards, canonicalKeyword),
+                boardContext.includeInPopularKeywords());
     }
 
     private Pageable normalizeGroupPageable(Integer requestedPage, Pageable fallback, Sort sort) {
@@ -241,15 +237,17 @@ public class SearchPreviewReadService {
         return new BoardSearchContext(
                 canonicalBoardUrl,
                 access.canViewSecretPosts(),
-                viewer);
+                viewer,
+                SearchReadResult.includesBoardInPopularKeywords(board));
     }
 
     private record BoardSearchContext(
             String boardUrl,
             boolean includeSecret,
-            User viewer) {
+            User viewer,
+            boolean includeInPopularKeywords) {
         static BoardSearchContext global() {
-            return new BoardSearchContext(null, false, null);
+            return new BoardSearchContext(null, false, null, true);
         }
     }
 }

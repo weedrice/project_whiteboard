@@ -25,7 +25,7 @@ public class SearchStatisticWriteService {
         SearchStatistic statistic = SearchStatistic.builder()
                 .keyword(keyword)
                 .searchDate(searchDate)
-                .initialSearchCount(1)
+                .initialPublicSearchCount(1)
                 .build();
         searchStatisticRepository.saveAndFlush(statistic);
     }

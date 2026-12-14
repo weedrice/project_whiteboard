@@ -302,7 +302,7 @@ class SearchServiceTest {
                 .hasFieldOrPropertyWithValue("errorCode", ErrorCode.INVALID_INPUT_VALUE);
 
         verify(postRepository, never()).searchPosts(any(), any(), any(), any(), any(), any(), any(), anyBoolean(), any(), any());
-        verify(searchRecordEventPublisher, never()).publish(any(), anyString());
+        verify(searchRecordEventPublisher, never()).publish(any(), anyString(), anyBoolean());
     }
 
     @Test
@@ -320,7 +320,7 @@ class SearchServiceTest {
         verify(userBlockService).getBlockedUserIdsEitherDirection(1L);
         verify(postRepository).searchPosts(eq("test"), isNull(), isNull(), isNull(), isNull(), isNull(), eq(blockedUserIds), eq(false), eq(1L),
                 any(Pageable.class));
-        verify(searchRecordEventPublisher).publish(1L, "test");
+        verify(searchRecordEventPublisher).publish(1L, "test", true);
     }
 
     @Test
@@ -340,7 +340,7 @@ class SearchServiceTest {
                 .isInstanceOf(BusinessException.class)
                 .hasFieldOrPropertyWithValue("errorCode", ErrorCode.BOARD_NOT_FOUND);
         verify(postRepository, never()).searchPosts(any(), any(), any(), any(), any(), any(), any(), anyBoolean(), any(), any());
-        verify(searchRecordEventPublisher, never()).publish(any(), anyString());
+        verify(searchRecordEventPublisher, never()).publish(any(), anyString(), anyBoolean());
     }
 
     @Test
@@ -360,7 +360,7 @@ class SearchServiceTest {
                 .isInstanceOf(BusinessException.class)
                 .hasFieldOrPropertyWithValue("errorCode", ErrorCode.BOARD_NOT_FOUND);
         verify(postRepository, never()).searchPosts(any(), any(), any(), any(), any(), any(), any(), anyBoolean(), any(), any());
-        verify(searchRecordEventPublisher, never()).publish(any(), anyString());
+        verify(searchRecordEventPublisher, never()).publish(any(), anyString(), anyBoolean());
     }
 
     @Test
@@ -404,7 +404,7 @@ class SearchServiceTest {
                 .hasFieldOrPropertyWithValue("errorCode", ErrorCode.BOARD_NOT_FOUND);
 
         verify(postRepository, never()).searchPosts(any(), any(), any(), any(), any(), any(), any(), anyBoolean(), any(), any());
-        verify(searchRecordEventPublisher, never()).publish(any(), anyString());
+        verify(searchRecordEventPublisher, never()).publish(any(), anyString(), anyBoolean());
     }
 
     @Test
@@ -700,7 +700,7 @@ class SearchServiceTest {
 
         verify(postRepository, never()).searchPosts(
                 any(), any(), any(), any(), any(), any(), any(), anyBoolean(), any(), any());
-        verify(searchRecordEventPublisher, never()).publish(any(), anyString());
+        verify(searchRecordEventPublisher, never()).publish(any(), anyString(), anyBoolean());
     }
 
     @Test

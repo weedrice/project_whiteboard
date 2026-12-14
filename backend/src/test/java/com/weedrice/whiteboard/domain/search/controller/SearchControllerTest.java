@@ -8,6 +8,7 @@ import com.weedrice.whiteboard.domain.search.semantic.SemanticSearchResultRespon
 import com.weedrice.whiteboard.domain.search.semantic.SemanticSearchService;
 import com.weedrice.whiteboard.domain.search.service.SearchPreviewReadService;
 import com.weedrice.whiteboard.domain.search.service.SearchRecordFacade;
+import com.weedrice.whiteboard.domain.search.service.SearchReadResult;
 import com.weedrice.whiteboard.domain.search.service.SearchService;
 import com.weedrice.whiteboard.global.config.CurrentUserIdWebMvcConfig;
 import com.weedrice.whiteboard.global.exception.BusinessException;
@@ -144,7 +145,7 @@ class SearchControllerTest {
         IntegratedSearchResponse response = IntegratedSearchResponse.from(emptyPostPage, emptyCommentPage,
                 emptyUserPage, java.util.Collections.emptyList(), query);
 
-        when(searchPreviewReadService.integratedSearch(eq(query), eq(0), eq(5), isNull())).thenReturn(response);
+        when(searchPreviewReadService.integratedSearch(eq(query), eq(0), eq(5), isNull(), isNull(), isNull())).thenReturn(response);
 
         // when & then
         mockMvc.perform(get("/api/v1/search")
@@ -164,8 +165,8 @@ class SearchControllerTest {
                 .andExpect(jsonPath("$.data.posts").doesNotExist())
                 .andExpect(jsonPath("$.data.boards").doesNotExist());
 
-        verify(searchPreviewReadService).integratedSearch(eq(query), eq(0), eq(5), isNull());
-        verify(searchRecordFacade).record(null, query);
+        verify(searchPreviewReadService).integratedSearch(eq(query), eq(0), eq(5), isNull(), isNull(), isNull());
+        verify(searchRecordFacade).record(null, query, true);
     }
 
     @Test
@@ -181,7 +182,7 @@ class SearchControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.postResults.page").value(2))
                 .andExpect(jsonPath("$.data.commentResults.page").value(1));
-        verify(searchRecordFacade).record(null, "test");
+        verify(searchRecordFacade).record(null, "test", true);
     }
 
     @Test
@@ -189,16 +190,16 @@ class SearchControllerTest {
         IntegratedSearchResponse response = IntegratedSearchResponse.from(
                 Page.empty(PageRequest.of(2, 10)), Page.empty(PageRequest.of(1, 10)),
                 Page.empty(PageRequest.of(1, 10)), List.of(), "test");
-        when(searchPreviewReadService.integratedSearch(eq("test"), eq("TITLE_CONTENT"), isNull(), isNull(),
+        when(searchPreviewReadService.readFilteredSearch(eq("test"), eq("TITLE_CONTENT"), eq("private"), isNull(),
                 isNull(), isNull(), isNull(), eq(1), eq(10), eq(2), isNull(), any(Sort.class), isNull()))
-                .thenReturn(response);
+                .thenReturn(new SearchReadResult<>(response, false));
 
-        mockMvc.perform(get("/api/v1/search").param("q", "test").param("searchType", "TITLE_CONTENT")
+        mockMvc.perform(get("/api/v1/search").param("q", "test").param("searchType", "TITLE_CONTENT").param("boardUrl", "private")
                         .param("page", "1").param("size", "10").param("postPage", "2").with(anonymous()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.postResults.page").value(2))
                 .andExpect(jsonPath("$.data.commentResults.page").value(1));
-        verify(searchRecordFacade).record(null, "test");
+        verify(searchRecordFacade).record(null, "test", false);
     }
 
     @Test
@@ -206,7 +207,7 @@ class SearchControllerTest {
         mockMvc.perform(get("/api/v1/search").param("q", "test").param("commentPage", "invalid")
                         .with(anonymous()))
                 .andExpect(status().isBadRequest());
-        verify(searchRecordFacade, never()).record(any(), anyString());
+        verify(searchRecordFacade, never()).record(any(), anyString(), anyBoolean());
     }
 
     @Test
@@ -222,7 +223,7 @@ class SearchControllerTest {
         IntegratedSearchResponse response = IntegratedSearchResponse.from(emptyPostPage, emptyCommentPage,
                 emptyUserPage, java.util.Collections.emptyList(), canonicalQuery);
 
-        when(searchPreviewReadService.integratedSearch(eq(rawQuery), eq(0), eq(5), isNull())).thenReturn(response);
+        when(searchPreviewReadService.integratedSearch(eq(rawQuery), eq(0), eq(5), isNull(), isNull(), isNull())).thenReturn(response);
 
         mockMvc.perform(get("/api/v1/search")
                 .param("q", rawQuery)
@@ -230,8 +231,8 @@ class SearchControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true));
 
-        verify(searchPreviewReadService).integratedSearch(eq(rawQuery), eq(0), eq(5), isNull());
-        verify(searchRecordFacade).record(null, canonicalQuery);
+        verify(searchPreviewReadService).integratedSearch(eq(rawQuery), eq(0), eq(5), isNull(), isNull(), isNull());
+        verify(searchRecordFacade).record(null, canonicalQuery, true);
     }
 
     @Test
@@ -247,7 +248,7 @@ class SearchControllerTest {
         IntegratedSearchResponse response = IntegratedSearchResponse.from(emptyPostPage, emptyCommentPage,
                 emptyUserPage, java.util.Collections.emptyList(), canonicalQuery);
 
-        when(searchPreviewReadService.integratedSearch(eq(rawQuery), eq(0), eq(5), isNull())).thenReturn(response);
+        when(searchPreviewReadService.integratedSearch(eq(rawQuery), eq(0), eq(5), isNull(), isNull(), isNull())).thenReturn(response);
 
         mockMvc.perform(get("/api/v1/search")
                         .param("q", rawQuery)
@@ -255,14 +256,14 @@ class SearchControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true));
 
-        verify(searchPreviewReadService).integratedSearch(eq(rawQuery), eq(0), eq(5), isNull());
-        verify(searchRecordFacade).record(null, canonicalQuery);
+        verify(searchPreviewReadService).integratedSearch(eq(rawQuery), eq(0), eq(5), isNull(), isNull(), isNull());
+        verify(searchRecordFacade).record(null, canonicalQuery, true);
     }
 
     @Test
     @DisplayName("통합 검색은 빈 검색어를 거부한다")
     void integratedSearch_rejectsBlankKeyword() throws Exception {
-        when(searchPreviewReadService.integratedSearch(eq("   "), eq(0), eq(5), isNull()))
+        when(searchPreviewReadService.integratedSearch(eq("   "), eq(0), eq(5), isNull(), isNull(), isNull()))
                 .thenThrow(new BusinessException(ErrorCode.INVALID_INPUT_VALUE));
 
         mockMvc.perform(get("/api/v1/search")
@@ -270,8 +271,8 @@ class SearchControllerTest {
                 .with(anonymous()))
                 .andExpect(status().isBadRequest());
 
-        verify(searchPreviewReadService).integratedSearch(eq("   "), eq(0), eq(5), isNull());
-        verify(searchRecordFacade, never()).record(any(), anyString());
+        verify(searchPreviewReadService).integratedSearch(eq("   "), eq(0), eq(5), isNull(), isNull(), isNull());
+        verify(searchRecordFacade, never()).record(any(), anyString(), anyBoolean());
     }
 
     @Test
@@ -408,14 +409,14 @@ class SearchControllerTest {
     @DisplayName("통합 검색 실패 시 비즈니스 예외를 반환한다")
     void integratedSearch_failureReturnsBusinessException() throws Exception {
         String query = "test";
-        when(searchPreviewReadService.integratedSearch(eq(query), eq(0), eq(5), isNull()))
+        when(searchPreviewReadService.integratedSearch(eq(query), eq(0), eq(5), isNull(), isNull(), isNull()))
                 .thenThrow(new BusinessException(ErrorCode.INVALID_INPUT_VALUE));
 
         mockMvc.perform(get("/api/v1/search")
                 .param("q", query)
                 .with(anonymous()))
                 .andExpect(status().isBadRequest());
-        verify(searchRecordFacade, never()).record(any(), anyString());
+        verify(searchRecordFacade, never()).record(any(), anyString(), anyBoolean());
     }
 
     @Test

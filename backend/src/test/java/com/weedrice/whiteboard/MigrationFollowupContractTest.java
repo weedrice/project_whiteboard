@@ -87,6 +87,14 @@ class MigrationFollowupContractTest {
                 .doesNotContainPattern("(?i)\\b(UPDATE|DELETE|NOT NULL|DEFAULT)\\b");
     }
 
+    @Test
+    void v111KeepsLegacySearchCountsOutOfPublicRankings() throws Exception {
+        assertThat(migration("V111__count_public_searches_separately.sql"))
+                .contains("-- noviis:migration-phase expand", "SET LOCAL lock_timeout = '5s'",
+                        "ALTER TABLE search_statistics ADD COLUMN public_search_count INTEGER;")
+                .doesNotContainPattern("(?i)\\b(UPDATE|DELETE|NOT NULL|DEFAULT)\\b");
+    }
+
     private String migration(String fileName) throws Exception {
         return new ClassPathResource("db/migration/" + fileName)
                 .getContentAsString(StandardCharsets.UTF_8);

@@ -1115,12 +1115,13 @@ class PostServiceTest {
         assertThat(pageable.getSort()).isEqualTo(Sort.by(
                 Sort.Order.desc("createdAt"),
                 Sort.Order.desc("postId")));
-        verify(searchRecordEventPublisher, never()).publish(any(), anyString());
+        verify(searchRecordEventPublisher, never()).publish(any(), anyString(), anyBoolean());
     }
 
-    @Test
-    @DisplayName("게시글 목록 키워드 조회 성공 후 검색 기록 이벤트를 발행한다")
-    void getPosts_withKeyword_publishesSearchRecord() {
+    @ParameterizedTest
+    @CsvSource({"true, true", "false, false"})
+    void getPosts_recordsPopularKeywordsOnlyForListedBoards(boolean listed, boolean includeInPopularKeywords) {
+        ReflectionTestUtils.setField(board, "isListed", listed);
         when(boardRepository.findByBoardUrl("free")).thenReturn(Optional.of(board));
         when(postRepository.findPostListSummariesByBoardIdAndCategoryId(eq(1L), any(), eq("test"), any(), any(),
                 any(Boolean.class), any(), any(Pageable.class)))
@@ -1128,7 +1129,7 @@ class PostServiceTest {
 
         postService.getPosts("free", null, " test ", null, null, Pageable.unpaged());
 
-        verify(searchRecordEventPublisher).publish(null, "test");
+        verify(searchRecordEventPublisher).publish(null, "test", includeInPopularKeywords);
     }
 
     @Test
@@ -1142,7 +1143,7 @@ class PostServiceTest {
 
         verify(postRepository, never()).findPostListSummariesByBoardIdAndCategoryId(
                 any(), any(), any(), any(), any(), any(), any(), any());
-        verify(searchRecordEventPublisher, never()).publish(any(), anyString());
+        verify(searchRecordEventPublisher, never()).publish(any(), anyString(), anyBoolean());
     }
 
     @Test
@@ -1161,7 +1162,7 @@ class PostServiceTest {
         verify(postRepository).findPostListSummariesByBoardIdAndCategoryId(eq(1L), any(), eq(canonicalKeyword), any(),
                 any(),
                 any(Boolean.class), any(), any(Pageable.class));
-        verify(searchRecordEventPublisher).publish(null, canonicalKeyword);
+        verify(searchRecordEventPublisher).publish(null, canonicalKeyword, true);
     }
 
     @Test
@@ -1174,7 +1175,7 @@ class PostServiceTest {
 
         postService.getPosts("free", null, "   ", null, null, Pageable.unpaged());
 
-        verify(searchRecordEventPublisher, never()).publish(any(), anyString());
+        verify(searchRecordEventPublisher, never()).publish(any(), anyString(), anyBoolean());
     }
 
     @Test
@@ -1226,7 +1227,7 @@ class PostServiceTest {
         assertThatThrownBy(() -> postService.getPosts("free", null, "test", null, 2L, Pageable.unpaged()))
                 .isInstanceOf(BusinessException.class)
                 .hasFieldOrPropertyWithValue("errorCode", ErrorCode.BOARD_NOT_FOUND);
-        verify(searchRecordEventPublisher, never()).publish(any(), anyString());
+        verify(searchRecordEventPublisher, never()).publish(any(), anyString(), anyBoolean());
     }
 
     @Test
