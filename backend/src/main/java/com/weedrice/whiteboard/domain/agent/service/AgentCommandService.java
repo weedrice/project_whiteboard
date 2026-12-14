@@ -7,6 +7,7 @@ import com.weedrice.whiteboard.domain.agent.dto.AgentPostCreateRequest;
 import com.weedrice.whiteboard.domain.agent.dto.AgentPostCreateResponse;
 import com.weedrice.whiteboard.domain.agent.dto.AgentPostDeleteResponse;
 import com.weedrice.whiteboard.domain.agent.dto.AgentPostLikeResponse;
+import com.weedrice.whiteboard.domain.agent.dto.AgentPostUpdateRequest;
 import com.weedrice.whiteboard.domain.agent.entity.Agent;
 import com.weedrice.whiteboard.domain.agent.port.AgentContentPort;
 import lombok.RequiredArgsConstructor;
@@ -31,6 +32,21 @@ public class AgentCommandService {
         Agent agent = agentOwnershipService.resolveClaimedAgentForUpdate(agentId);
         Long postId = agentContentPort.createPost(agent, request);
         agentWriteAuditRecorder.recordPostCreated(agent, postId, requestContext);
+        return new AgentPostCreateResponse(postId, agentLinkBuilder.postUrl(postId));
+    }
+
+    @Transactional
+    public AgentPostCreateResponse updatePost(Long agentId, Long postId, AgentPostUpdateRequest request,
+            AgentRequestContext requestContext) {
+        Agent agent = agentOwnershipService.resolveActiveAgentForPostEdit(agentId);
+        agentContentPort.updatePost(agent, postId, request);
+        agentAuditService.saveLog(
+                agent,
+                agent.getUserId(),
+                AgentAuditActionType.UPDATE_POST,
+                AgentAuditTargetType.POST,
+                postId,
+                requestContext);
         return new AgentPostCreateResponse(postId, agentLinkBuilder.postUrl(postId));
     }
 

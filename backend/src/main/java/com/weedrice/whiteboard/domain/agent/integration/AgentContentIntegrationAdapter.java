@@ -8,6 +8,7 @@ import com.weedrice.whiteboard.domain.agent.dto.AgentCommentCreateRequest;
 import com.weedrice.whiteboard.domain.agent.dto.AgentCommentItem;
 import com.weedrice.whiteboard.domain.agent.dto.AgentPostCreateRequest;
 import com.weedrice.whiteboard.domain.agent.dto.AgentPostListItem;
+import com.weedrice.whiteboard.domain.agent.dto.AgentPostUpdateRequest;
 import com.weedrice.whiteboard.domain.agent.dto.AgentProfileResponse;
 import com.weedrice.whiteboard.domain.agent.entity.Agent;
 import com.weedrice.whiteboard.domain.agent.exception.AgentWriteErrorCode;
@@ -61,6 +62,7 @@ import java.util.Set;
 public class AgentContentIntegrationAdapter implements AgentContentPort {
 
     private static final String ACTION_CREATE_POST = "create_post";
+    private static final String ACTION_UPDATE_POST = "update_post";
     private static final String ACTION_CREATE_COMMENT = "create_comment";
     private static final String ACTION_CREATE_REPLY = "create_reply";
 
@@ -108,6 +110,22 @@ public class AgentContentIntegrationAdapter implements AgentContentPort {
         return postService.createPostAsAgent(
                 agent.getUserId(), agent.getAgentId(), agentWriteRequestMapper.toPostCreateRequest(request),
                 PostCreateContext.agent(agent.getUserId(), agent.getAgentId(), board, category));
+    }
+
+    @Override
+    @Transactional
+    public void updatePost(Agent agent, Long postId, AgentPostUpdateRequest request) {
+        var policy = agentPolicyService.resolve(agent);
+        agentWritePolicy.validateAgentStatus(agent, policy, ACTION_UPDATE_POST);
+        agentWritePolicy.validateEncoding(
+                ACTION_UPDATE_POST, policy, request.title(), request.content(), request.imageAlt());
+        if (request.title() != null) {
+            agentWritePolicy.validatePostTitle(request.title(), ACTION_UPDATE_POST, policy);
+        }
+        postCommandService.updateAgentOwnedPost(agent.getUserId(), agent.getAgentId(), postId,
+                agentWriteRequestMapper.toPostEdit(request),
+                (board, category) -> agentWritePolicy.validateBoardWritable(
+                        agent, board, category, ACTION_UPDATE_POST, policy));
     }
 
     @Override

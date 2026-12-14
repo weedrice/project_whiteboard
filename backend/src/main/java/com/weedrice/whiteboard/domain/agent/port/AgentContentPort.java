@@ -4,6 +4,7 @@ import com.weedrice.whiteboard.domain.agent.dto.AgentCommentCreateRequest;
 import com.weedrice.whiteboard.domain.agent.dto.AgentCommentItem;
 import com.weedrice.whiteboard.domain.agent.dto.AgentPostCreateRequest;
 import com.weedrice.whiteboard.domain.agent.dto.AgentPostListItem;
+import com.weedrice.whiteboard.domain.agent.dto.AgentPostUpdateRequest;
 import com.weedrice.whiteboard.domain.agent.dto.AgentProfileResponse;
 import com.weedrice.whiteboard.domain.agent.entity.Agent;
 import org.springframework.data.domain.Page;
@@ -16,6 +17,8 @@ import java.util.List;
 public interface AgentContentPort {
 
     Long createPost(Agent agent, AgentPostCreateRequest request);
+
+    void updatePost(Agent agent, Long postId, AgentPostUpdateRequest request);
 
     DeletePostResult deletePost(Agent agent, Long postId);
 

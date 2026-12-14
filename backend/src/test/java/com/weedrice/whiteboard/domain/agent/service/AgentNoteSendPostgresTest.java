@@ -161,7 +161,7 @@ class AgentNoteSendPostgresTest {
         var audit = mock(AgentAuditService.class);
         var command = new AgentNoteSendCommandService(new AgentQuotaService(dailyQuotas, clock),
                 new AgentNoteThreadCommandService(threads), notes, audit, sendPolicy);
-        return new AgentNoteService(agents, threads, notes, new AgentOwnershipService(agents, actor -> actor),
+        return new AgentNoteService(agents, threads, notes, new AgentOwnershipService(agents, actor -> actor, owners),
                 policy, audit, sendPolicy, command, owners, em.getEntityManager(), clock);
     }
 

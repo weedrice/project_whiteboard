@@ -26,6 +26,21 @@ class AgentRepositoryTest {
     private TestEntityManager entityManager;
 
     @Test
+    void editOwnerLookupReturnsOnlyCurrentUndeletedOwners() {
+        User owner = persistUser();
+        LocalDateTime now = LocalDateTime.now();
+        Agent active = persistAgent("owner-lookup", Agent.STATUS_ACTIVE, owner, now, now);
+        Agent deleted = persistAgent("deleted-owner", Agent.STATUS_ACTIVE, owner, now, now);
+        deleted.softDelete();
+        entityManager.flush();
+        entityManager.clear();
+
+        assertThat(agentRepository.findOwnerIdByAgentId(active.getAgentId())).contains(owner.getUserId());
+        assertThat(agentRepository.findOwnerIdByAgentId(deleted.getAgentId())).isEmpty();
+        assertThat(entityManager.getEntityManager().contains(active)).isFalse();
+    }
+
+    @Test
     void findExpiredPendingClaimsForUpdate_returnsOnlyExpiredUnclaimedPendingAgents() {
         LocalDateTime now = LocalDateTime.now();
         Agent expiredPending = persistAgent("expired-pending", Agent.STATUS_PENDING_CLAIM, null, null, now.minusHours(25));
