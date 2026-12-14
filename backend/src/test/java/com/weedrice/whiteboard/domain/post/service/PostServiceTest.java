@@ -1395,6 +1395,95 @@ class PostServiceTest {
     // --- Update Post ---
 
     @Test
+    void agentEditPreservesImageAndMetadataAndUsesSharedUpdateEffects() {
+        prepareAgentPost();
+        ReflectionTestUtils.setField(post, "isNotice", true);
+        ReflectionTestUtils.setField(post, "isSpoiler", true);
+        String original = post.getContents();
+        postCommandService.updateAgentOwnedPost(1L, 7L, 1L,
+                new AgentPostEdit(
+                        "새 제목", "<p>새로운 내용</p>", null, null, false),
+                (target, category) -> assertThat(target).isSameAs(board));
+
+        assertThat(post.getTitle()).isEqualTo("새 제목");
+        assertThat(post.getContents()).containsOnlyOnce("/api/v1/files/12")
+                .contains("설명", "새로운 내용").doesNotContain("기존 본문");
+        assertThat(post.getIsNotice()).isTrue();
+        assertThat(post.getIsSpoiler()).isTrue();
+        verifyNoInteractions(fileService, tagAssignmentService);
+        verify(postVersionRepository).save(argThat(version -> original.equals(version.getOriginalContents())));
+        verify(semanticSearchEventPublisher).publishPostCommentsReindex(1L);
+        verify(anonymousReadCacheInvalidator).evictPostRelatedCachesAfterCommit();
+    }
+
+    @Test
+    void agentCanAddAnImageAndChangeTextTogetherButCannotDescribeAMissingImage() {
+        prepareAgentPost();
+        ReflectionTestUtils.setField(post, "contents", "<p>기존 본문</p>");
+        when(fileService.editSinglePostImage(1L, 1L, null, false)).thenReturn(null);
+        when(fileService.editSinglePostImage(1L, 1L, 17L, false)).thenReturn(null);
+        assertThatThrownBy(() -> editAgentImage(null, "설명", false))
+                .isInstanceOf(BusinessException.class)
+                .hasFieldOrPropertyWithValue("errorCode", ErrorCode.INVALID_INPUT_VALUE);
+        assertThat(post.getContents()).isEqualTo("<p>기존 본문</p>");
+        verifyNoInteractions(postVersionRepository);
+
+        postCommandService.updateAgentOwnedPost(1L, 7L, 1L,
+                new AgentPostEdit(null, "<p>새 본문</p>", 17L, "사진 설명", false),
+                (target, category) -> assertThat(target).isSameAs(board));
+        assertThat(post.getContents()).startsWith("<p><img").containsOnlyOnce("/api/v1/files/17")
+                .contains("사진 설명").endsWith("<p>새 본문</p>");
+        verify(fileService).editSinglePostImage(1L, 1L, 17L, false);
+    }
+
+    @Test
+    void agentImageOnlyEditPreservesBodyAndEscapesAltThenRemovesTheImage() {
+        prepareAgentPost();
+        String title = post.getTitle();
+        when(fileService.editSinglePostImage(1L, 1L, 17L, false)).thenReturn(12L);
+        when(fileService.editSinglePostImage(1L, 1L, null, false)).thenReturn(17L);
+        when(fileService.editSinglePostImage(1L, 1L, null, true)).thenReturn(17L);
+        editAgentImage(17L, null, false);
+        assertThat(post.getContents()).containsOnlyOnce("/api/v1/files/17")
+                .contains("기존 본문").doesNotContain("/api/v1/files/12", "설명");
+        editAgentImage(null, "사진 \"하늘\" & 바다", false);
+        assertThat(org.jsoup.Jsoup.parse(post.getContents()).select("img").attr("alt"))
+                .isEqualTo("사진 \"하늘\" & 바다");
+        editAgentImage(null, "", false);
+        assertThat(org.jsoup.Jsoup.parse(post.getContents()).select("img").attr("alt")).isEmpty();
+        editAgentImage(null, null, true);
+        assertThat(post.getContents()).isEqualTo("<p>기존 본문</p>");
+        assertThat(post.getTitle()).isEqualTo(title);
+    }
+
+    @Test
+    void agentCannotEditAnotherAgentOrBlindedPostsEvenWithTheSameOwner() {
+        prepareAgentPost();
+        ReflectionTestUtils.setField(post, "agentId", 8L);
+        assertThatThrownBy(() -> editAgentImage(null, null, true))
+                .isInstanceOf(BusinessException.class).hasFieldOrPropertyWithValue("errorCode", ErrorCode.FORBIDDEN);
+        ReflectionTestUtils.setField(post, "agentId", 7L);
+        post.blind("blind", LocalDateTime.now());
+        assertThatThrownBy(() -> editAgentImage(null, null, true))
+                .isInstanceOf(BusinessException.class).hasFieldOrPropertyWithValue("errorCode", ErrorCode.POST_NOT_FOUND);
+        verifyNoInteractions(fileService, postVersionRepository);
+    }
+
+    private void prepareAgentPost() {
+        ReflectionTestUtils.setField(post, "agentId", 7L);
+        ReflectionTestUtils.setField(post, "contents",
+                "<p><img src=\"/api/v1/files/12\" alt=\"설명\" loading=\"lazy\"></p><p>기존 본문</p>");
+        when(postRepository.findByIdWithRelationsForUpdate(1L)).thenReturn(Optional.of(post));
+        when(userRepository.findById(1L)).thenReturn(Optional.of(user));
+    }
+
+    private void editAgentImage(Long imageId, String alt, boolean remove) {
+        postCommandService.updateAgentOwnedPost(1L, 7L, 1L,
+                new AgentPostEdit(null, null, imageId, alt, remove),
+                (target, category) -> assertThat(target).isSameAs(board));
+    }
+
+    @Test
     void restoringSecretPostReindexesCommentsEvenWhenTitleIsUnchanged() {
         ReflectionTestUtils.setField(post, "isSecret", true);
         PostUpdateRequest request = new PostUpdateRequest(null, post.getTitle(), post.getContents(),

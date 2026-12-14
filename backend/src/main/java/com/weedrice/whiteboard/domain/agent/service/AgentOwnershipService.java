@@ -1,6 +1,7 @@
 package com.weedrice.whiteboard.domain.agent.service;
 
 import com.weedrice.whiteboard.domain.agent.entity.Agent;
+import com.weedrice.whiteboard.domain.agent.port.AgentOwnerPort;
 import com.weedrice.whiteboard.domain.agent.repository.AgentRepository;
 import com.weedrice.whiteboard.domain.actor.ActorWritePort;
 import com.weedrice.whiteboard.domain.actor.ContentActorRef;
@@ -19,6 +20,7 @@ public class AgentOwnershipService {
 
     private final AgentRepository agentRepository;
     private final ActorWritePort actorWritePort;
+    private final AgentOwnerPort agentOwnerPort;
 
     public Agent resolveOwnedActiveAgent(Long userId, Long agentId) {
         if (agentId == null) {
@@ -61,11 +63,14 @@ public class AgentOwnershipService {
         return agent;
     }
 
-    public Agent resolveActiveAgentForUpdate(Long agentId) {
-        Agent agent = agentRepository.findByAgentIdForUpdate(agentId)
+    @Transactional
+    public Agent resolveActiveAgentForPostEdit(Long agentId) {
+        // Lifecycle commands lock the owner before suspending, replacing or deleting an agent.
+        // Read only the ID first so the eligibility check loads fresh state after that lock.
+        Long ownerId = agentRepository.findOwnerIdByAgentId(agentId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.AGENT_NOT_FOUND));
-        validateActiveOwnedAgent(agent);
-        return agent;
+        agentOwnerPort.resolveActiveOwnerForUpdate(ownerId);
+        return resolveOwnedActiveAgent(ownerId, agentId);
     }
 
     public Agent validateAuthenticatedAgent(Agent agent) {

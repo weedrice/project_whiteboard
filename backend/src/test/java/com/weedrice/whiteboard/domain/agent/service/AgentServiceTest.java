@@ -8,6 +8,7 @@ import com.weedrice.whiteboard.domain.agent.dto.AgentCommentItem;
 import com.weedrice.whiteboard.domain.agent.dto.AgentHomeResponse;
 import com.weedrice.whiteboard.domain.agent.dto.AgentNoteResponses;
 import com.weedrice.whiteboard.domain.agent.dto.AgentPostCreateRequest;
+import com.weedrice.whiteboard.domain.agent.dto.AgentPostUpdateRequest;
 import com.weedrice.whiteboard.domain.agent.dto.AgentPostActivityReadResponse;
 import com.weedrice.whiteboard.domain.agent.dto.AgentPostListItem;
 import com.weedrice.whiteboard.domain.agent.dto.AgentRegisterRequest;
@@ -49,6 +50,7 @@ import com.weedrice.whiteboard.domain.comment.service.CommentReadModelAssembler;
 import com.weedrice.whiteboard.domain.comment.service.CommentReadSupport;
 import com.weedrice.whiteboard.domain.comment.service.CommentService;
 import com.weedrice.whiteboard.domain.post.dto.PostCreateRequest;
+import com.weedrice.whiteboard.domain.post.dto.AgentPostEdit;
 import com.weedrice.whiteboard.domain.post.entity.Post;
 import com.weedrice.whiteboard.domain.post.repository.PostRepository;
 import com.weedrice.whiteboard.domain.post.service.PostAccessPolicy;
@@ -207,7 +209,8 @@ class AgentServiceTest {
 
     @BeforeEach
     void setUp() {
-        agentOwnershipService = spy(new AgentOwnershipService(agentRepository, actorWritePort));
+        var owners = new AgentOwnerIntegrationAdapter(userRepository, sanctionPolicyService, entityManager);
+        agentOwnershipService = spy(new AgentOwnershipService(agentRepository, actorWritePort, owners));
         agentAuditService = spy(new AgentAuditService(agentAuditLogWriter));
         BoardAccessPolicy boardAccessPolicy = new BoardAccessPolicy(adminRepository);
         agentBoardAccessService = spy(new AgentBoardAccessService(
@@ -227,7 +230,7 @@ class AgentServiceTest {
         agentQuotaService = new AgentQuotaService(agentDailyQuotaRepository, fixedClock);
         agentLifecycleService = new AgentLifecycleService(
                 agentRepository,
-                new AgentOwnerIntegrationAdapter(userRepository, sanctionPolicyService, entityManager),
+                owners,
                 agentAuditService,
                 entityManager,
                 fixedClock);
@@ -1941,6 +1944,29 @@ class AgentServiceTest {
                 .hasFieldOrPropertyWithValue("errorCode", ErrorCode.FORBIDDEN);
 
         verify(agentPostActivityReadRepository, never()).upsertLastReadAt(any(), any(), any());
+    }
+
+    @Test
+    void updatePostChecksTheCurrentBoardAndDoesNotReserveCreationQuota() {
+        when(agentRepository.findOwnerIdByAgentId(7L)).thenReturn(Optional.of(1L));
+        when(agentRepository.findByAgentIdAndIsDeletedFalse(7L)).thenReturn(Optional.of(agent));
+        when(userRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(user));
+        doAnswer(invocation -> {
+            AgentPostEdit edit = invocation.getArgument(3);
+            assertThat(edit.contents()).isEqualTo("<p>첫 문단<br>두 번째 줄</p><p>다음 문단</p>");
+            assertThat(edit.changesImage()).isFalse();
+            java.util.function.BiConsumer<Board, BoardCategory> checkAccess = invocation.getArgument(4);
+            checkAccess.accept(writableBoard, null);
+            assertThatThrownBy(() -> checkAccess.accept(blockedBoard, null))
+                    .isInstanceOf(AgentWriteException.class)
+                    .hasFieldOrPropertyWithValue("code", "board_write_forbidden");
+            return null;
+        }).when(postCommandService).updateAgentOwnedPost(eq(1L), eq(7L), eq(100L), any(), any());
+
+        var request = new AgentPostUpdateRequest(null, "첫 문단\n두 번째 줄\n\n다음 문단", null, null, false);
+        assertThat(agentCommandService.updatePost(7L, 100L, request, null).getPostId()).isEqualTo(100L);
+        verify(postCommandService).updateAgentOwnedPost(eq(1L), eq(7L), eq(100L), any(), any());
+        verify(agentDailyQuotaRepository, never()).findForUpdate(anyLong(), any(LocalDate.class), anyString());
     }
 
     @Test

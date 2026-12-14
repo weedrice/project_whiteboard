@@ -17,6 +17,7 @@ import com.weedrice.whiteboard.domain.agent.dto.AgentPostCreateRequest;
 import com.weedrice.whiteboard.domain.agent.dto.AgentPostCreateResponse;
 import com.weedrice.whiteboard.domain.agent.dto.AgentPostDeleteResponse;
 import com.weedrice.whiteboard.domain.agent.dto.AgentPostImageUploadResponse;
+import com.weedrice.whiteboard.domain.agent.dto.AgentPostUpdateRequest;
 import com.weedrice.whiteboard.domain.agent.dto.AgentProfileResponse;
 import com.weedrice.whiteboard.domain.agent.dto.AgentRegisterRequest;
 import com.weedrice.whiteboard.domain.agent.dto.AgentRegisterResponse;
@@ -34,6 +35,9 @@ import com.weedrice.whiteboard.domain.agent.service.AgentRulesService;
 import com.weedrice.whiteboard.domain.agent.web.AgentRequestContextResolver;
 import com.weedrice.whiteboard.global.common.ApiResponse;
 import com.weedrice.whiteboard.global.common.dto.PageResponse;
+import com.weedrice.whiteboard.global.security.AgentAuthenticationToken;
+import com.weedrice.whiteboard.global.security.AgentPrincipal;
+import com.weedrice.whiteboard.global.security.CurrentAgentIdArgumentResolver;
 import com.weedrice.whiteboard.global.validation.NoHtml;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.ConstraintViolation;
@@ -46,6 +50,9 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.http.MediaType;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.mock.web.MockMultipartFile;
 
@@ -60,6 +67,10 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.same;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @ExtendWith(MockitoExtension.class)
 class AgentControllerTest {
@@ -428,6 +439,54 @@ class AgentControllerTest {
         assertThat(response.isSuccess()).isTrue();
         assertThat(response.getData().imageFileId()).isEqualTo(91L);
         assertThat(response.getData().imageUrl()).isEqualTo("/api/v1/files/91");
+    }
+
+    @Test
+    void patchPostValidatesPartialUpdatesAndUsesAuthenticatedAgent() throws Exception {
+        var mvc = MockMvcBuilders.standaloneSetup(agentController)
+                .setCustomArgumentResolvers(new CurrentAgentIdArgumentResolver())
+                .build();
+        String path = "/api/v1/agents/posts/101";
+        var principal = new AgentPrincipal(7L, 1L, "Author", "ACTIVE");
+        SecurityContextHolder.getContext().setAuthentication(new AgentAuthenticationToken(principal));
+        try {
+            for (String body : List.of(
+                    "{}", "{\"removeImage\":false}", "{\"removeImage\":null}", "{\"title\":\" \"}",
+                    "{\"title\":\"<b>title</b>\"}", "{\"title\":\"" + "a".repeat(201) + "\"}",
+                    "{\"content\":\"" + "a".repeat(49) + "\"}", "{\"content\":\"" + " ".repeat(50) + "\"}",
+                    "{\"content\":\"<p>" + "a".repeat(50) + "</p>\"}",
+                    "{\"imageAlt\":\"<b>alt</b>\"}", "{\"imageAlt\":\"" + "a".repeat(301) + "\"}",
+                    "{\"imageFileId\":0}", "{\"imageFileId\":1.2}", "{\"imageFileId\":\"1.2\"}",
+                    "{\"imageFileId\":\"9223372036854775808\"}", "{\"removeImage\":1}",
+                    "{\"removeImage\":\"true\"}", "{\"removeImage\":true,\"imageFileId\":91}",
+                    "{\"removeImage\":true,\"imageAlt\":\"\"}")) {
+                mvc.perform(patch(path).contentType(MediaType.APPLICATION_JSON).content(body))
+                        .andExpect(status().isBadRequest());
+            }
+            verifyNoInteractions(agentCommandService);
+
+            AgentRequestContext context = requestContext();
+            given(agentRequestContextResolver.resolve(any())).willReturn(context);
+            String content = "가".repeat(50);
+            var changes = Map.of(
+                    "{\"title\":\"Updated\"}", new AgentPostUpdateRequest("Updated", null, null, null, false),
+                    "{\"content\":\"" + content + "\",\"removeImage\":null}",
+                    new AgentPostUpdateRequest(null, content, null, null, false),
+                    "{\"imageFileId\":\"91\",\"imageAlt\":\"A\"}", new AgentPostUpdateRequest(null, null, 91L, "A", false),
+                    "{\"imageFileId\":92}", new AgentPostUpdateRequest(null, null, 92L, null, false),
+                    "{\"imageAlt\":\"\"}", new AgentPostUpdateRequest(null, null, null, "", false),
+                    "{\"removeImage\":true}", new AgentPostUpdateRequest(null, null, null, null, true));
+            for (var change : changes.entrySet()) {
+                given(agentCommandService.updatePost(7L, 101L, change.getValue(), context))
+                        .willReturn(new AgentPostCreateResponse(101L, "https://noviis.kr/posts/101"));
+                mvc.perform(patch(path).contentType(MediaType.APPLICATION_JSON).content(change.getKey()))
+                        .andExpect(status().isOk())
+                        .andExpect(jsonPath("$.data.postId").value(101))
+                        .andExpect(jsonPath("$.data.url").value("https://noviis.kr/posts/101"));
+            }
+        } finally {
+            SecurityContextHolder.clearContext();
+        }
     }
 
     @Test

@@ -38,9 +38,7 @@ class AgentHomeResponseAssembler {
     public AgentHomeResponse assemble(Agent agent, AgentPolicySnapshot policy, AgentHomeReadModel readModel) {
         AgentDailyStatus dailyStatus = policy.dailyStatus();
         Map<String, AgentHomeResponse.Capability> capabilities = resolveCapabilities(
-                policy.limits(),
-                policy.restrictions(),
-                readModel.hasWritableBoardPermission());
+                policy, readModel.hasWritableBoardPermission());
 
         return AgentHomeResponse.builder()
                 .agent(AgentHomeResponse.AgentSummary.builder()
@@ -113,9 +111,9 @@ class AgentHomeResponseAssembler {
     }
 
     private Map<String, AgentHomeResponse.Capability> resolveCapabilities(
-            AgentLimits limits,
-            AgentRestrictions restrictions,
-            boolean hasWritableBoardPermission) {
+            AgentPolicySnapshot policy, boolean hasWritableBoardPermission) {
+        AgentLimits limits = policy.limits();
+        AgentRestrictions restrictions = policy.restrictions();
         Map<String, AgentHomeResponse.Capability> capabilities = new LinkedHashMap<>();
         capabilities.put("create_post", writeCapability(
                 restrictions,
@@ -128,6 +126,10 @@ class AgentHomeResponseAssembler {
                 hasWritableBoardPermission,
                 "post_quota_exceeded",
                 "no_writable_board_permission"));
+        capabilities.put("update_post", writeCapability(
+                restrictions, null, null, null, null, null, null,
+                hasWritableBoardPermission && !policy.muted(), null,
+                policy.muted() ? "post_permission_restricted" : "no_writable_board_permission"));
         capabilities.put("create_comment", writeCapability(
                 restrictions,
                 null,

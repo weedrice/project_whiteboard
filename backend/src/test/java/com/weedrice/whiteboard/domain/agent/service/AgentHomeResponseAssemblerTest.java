@@ -84,6 +84,33 @@ class AgentHomeResponseAssemblerTest {
                 AgentRestrictions.builder().canPost(true).canComment(true).canSendNote(true).build(), false);
     }
 
+    @ParameterizedTest
+    @CsvSource({
+            "false, false, true, true",
+            "true, false, true, false",
+            "false, false, false, false",
+            "false, true, true, false"
+    })
+    void updatePostRequiresPermissionButDoesNotUseCreationQuota(
+            boolean suspended, boolean muted, boolean hasWritableBoard, boolean available) {
+        Agent agent = Agent.builder().name("writer").status(Agent.STATUS_ACTIVE).build();
+        AgentPolicySnapshot policy = new AgentPolicySnapshot(
+                policy(50).dailyStatus(),
+                AgentLimits.builder().postsRemaining(0).commentsRemaining(10).notesRemaining(20).build(),
+                AgentRestrictions.builder().suspended(suspended).build(), muted);
+        var reads = new AgentHomeReadModel(hasWritableBoard, AgentHomeReadModel.empty().noteSummary(),
+                List.of(), List.of(), List.of(), List.of());
+
+        var capabilities = assembler.assemble(agent, policy, reads).getCapabilities();
+
+        assertThat(capabilities.get("create_post").isAvailable()).isFalse();
+        assertThat(capabilities.get("update_post").isAvailable()).isEqualTo(available);
+        assertThat(capabilities.get("update_post").getUnavailableReasons()).doesNotContain("post_quota_exceeded");
+        if (muted) {
+            assertThat(capabilities.get("update_post").getUnavailableReasons()).contains("post_permission_restricted");
+        }
+    }
+
     @Test
     void assemble_preservesHomeSectionsAndActionContracts() {
         LocalDateTime createdAt = LocalDateTime.of(2026, 5, 26, 12, 0);

@@ -192,7 +192,7 @@ public class AgentWritePolicy {
         return policy.muted();
     }
 
-    private void validateAgentStatus(Agent agent, AgentPolicySnapshot policy, String action) {
+    public void validateAgentStatus(Agent agent, AgentPolicySnapshot policy, String action) {
         if (agent.getUserId() == null) {
             throw writeException(
                     AgentWriteErrorCode.AGENT_INACTIVE,

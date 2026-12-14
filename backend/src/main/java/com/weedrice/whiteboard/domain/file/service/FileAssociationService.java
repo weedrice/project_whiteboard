@@ -161,6 +161,52 @@ class FileAssociationService {
         }
     }
 
+    /** Returns the previous image ID so the caller can update its markup in the same transaction. */
+    @Transactional
+    public Long editSinglePostImage(Long ownerUserId, Long postId, Long newImageId, boolean removeImage) {
+        Set<Long> requested = newImageId == null ? Set.of() : Set.of(newImageId);
+        var locked = loadLockedActiveFilesById(requested, postId, RELATED_TYPE_POST_CONTENT);
+        var attached = locked.values().stream()
+                .filter(file -> file.isAssociatedWith(postId, RELATED_TYPE_POST_CONTENT)).toList();
+        var images = attached.stream()
+                .filter(file -> file.getMimeType() != null && file.getMimeType().startsWith("image/")).toList();
+        if (images.size() > 1 || (newImageId != null && removeImage)) {
+            throw new BusinessException(ErrorCode.INVALID_INPUT_VALUE);
+        }
+        File current = images.isEmpty() ? null : images.getFirst();
+        if (current != null) {
+            validateOwnedFile(current, ownerUserId);
+            validateScheduledReservations(Set.of(current.getFileId()), null);
+        }
+        if (newImageId != null) {
+            if (current == null && attached.size() >= FileAssociationConstraints.MAX_POST_FILE_COUNT) {
+                throw new BusinessException(ErrorCode.INVALID_INPUT_VALUE);
+            }
+            File replacement = locked.get(newImageId);
+            if (replacement == null) {
+                throw new BusinessException(ErrorCode.NOT_FOUND);
+            }
+            validateOwnedFile(replacement, ownerUserId);
+            // Legacy emoticons can have no association columns while still belonging to a pack.
+            if (!fileRepository.findUsableEmoticonImageFileIds(List.of(newImageId), ownerUserId).isEmpty()) {
+                throw new BusinessException(ErrorCode.FILE_ALREADY_ASSOCIATED);
+            }
+            if (replacement.getMimeType() == null || !Set.of("image/jpeg", "image/png", "image/gif", "image/webp")
+                    .contains(replacement.getMimeType())) {
+                throw new BusinessException(ErrorCode.INVALID_FILE_TYPE);
+            }
+            validateFileFitsRelatedType(replacement, RELATED_TYPE_POST_CONTENT);
+            associateOrMoveOwnedFiles(requested, ownerUserId, postId, RELATED_TYPE_POST_CONTENT, null, null, locked);
+        }
+        if (current == null) {
+            return null;
+        }
+        if (removeImage || (newImageId != null && !newImageId.equals(current.getFileId()))) {
+            current.markDeletionPending(now());
+        }
+        return current.getFileId();
+    }
+
     @Transactional
     public void markDraftFilesDeletionPending(Long draftId) {
         List<File> draftFiles = fileRepository.findByRelatedIdAndRelatedTypeAndStorageStatus(

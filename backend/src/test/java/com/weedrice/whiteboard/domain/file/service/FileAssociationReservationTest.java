@@ -1,6 +1,8 @@
 package com.weedrice.whiteboard.domain.file.service;
 
 import com.weedrice.whiteboard.domain.file.entity.File;
+import com.weedrice.whiteboard.domain.emoticon.entity.EmoticonImage;
+import com.weedrice.whiteboard.domain.emoticon.entity.EmoticonMaster;
 import com.weedrice.whiteboard.domain.file.entity.FileStorageStatus;
 import com.weedrice.whiteboard.domain.file.repository.FileRepository;
 import com.weedrice.whiteboard.domain.post.scheduled.repository.ScheduledPostFileRepository;
@@ -19,6 +21,7 @@ import org.springframework.boot.jdbc.test.autoconfigure.AutoConfigureTestDatabas
 import org.springframework.boot.jpa.test.autoconfigure.TestEntityManager;
 import org.springframework.context.annotation.Import;
 import org.springframework.test.util.ReflectionTestUtils;
+import org.springframework.test.context.jdbc.Sql;
 
 import java.time.Clock;
 import java.time.LocalDateTime;
@@ -30,6 +33,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 @DataJpaTest
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
 @Import(QuerydslConfig.class)
+@Sql("/fixtures/emoticon-masters.sql")
 class FileAssociationReservationTest {
 
     @Autowired private TestEntityManager entityManager;
@@ -177,6 +181,88 @@ class FileAssociationReservationTest {
         assertThatThrownBy(() -> service.attachFilesToPost(List.of(reserved.getFileId()), owner.getUserId(), 100L))
                 .isInstanceOf(BusinessException.class)
                 .hasFieldOrPropertyWithValue("errorCode", ErrorCode.NOT_FOUND);
+    }
+
+    @Test
+    void singleImageEditAttachesReplacesAndRemovesOnlyTheSelectedImage() {
+        File first = file(null, null);
+        File next = file(null, null);
+        File unrelated = entityManager.persistAndFlush(File.builder().originalName("other.txt")
+                .filePath("test/other.txt").fileSize(100L).mimeType("text/plain").uploader(owner)
+                .relatedId(100L).relatedType(FileRelatedType.POST_CONTENT).build());
+
+        assertThat(service.editSinglePostImage(owner.getUserId(), 100L, first.getFileId(), false)).isNull();
+        assertThat(service.editSinglePostImage(owner.getUserId(), 100L, null, false)).isEqualTo(first.getFileId());
+        assertThat(first.getStorageStatus()).isEqualTo(FileStorageStatus.ACTIVE);
+        assertThat(service.editSinglePostImage(owner.getUserId(), 100L, next.getFileId(), false))
+                .isEqualTo(first.getFileId());
+        assertThat(first.getStorageStatus()).isEqualTo(FileStorageStatus.PENDING_DELETE);
+        assertThat(next.isAssociatedWith(100L, FileRelatedType.POST_CONTENT)).isTrue();
+        assertThat(service.editSinglePostImage(owner.getUserId(), 100L, null, true)).isEqualTo(next.getFileId());
+        entityManager.flush();
+        entityManager.clear();
+        assertThat(fileRepository.findById(next.getFileId()).orElseThrow().getStorageStatus())
+                .isEqualTo(FileStorageStatus.PENDING_DELETE);
+        assertThat(fileRepository.findById(unrelated.getFileId()).orElseThrow().getStorageStatus())
+                .isEqualTo(FileStorageStatus.ACTIVE);
+    }
+
+    @Test
+    void singleImageEditCannotTakeAnUnassociatedLegacyEmoticon() {
+        File original = file(100L, FileRelatedType.POST_CONTENT);
+        File legacy = file(null, null);
+        var pack = entityManager.persist(EmoticonMaster.builder().creator(owner)
+                .name("Post emoticons").tags(List.of()).build());
+        pack.addImage(EmoticonImage.builder().imageUrl("/api/v1/files/" + legacy.getFileId()).sortOrder(0).build());
+        entityManager.flush();
+
+        assertThatThrownBy(() -> service.editSinglePostImage(owner.getUserId(), 100L, legacy.getFileId(), false))
+                .isInstanceOf(BusinessException.class)
+                .hasFieldOrPropertyWithValue("errorCode", ErrorCode.FILE_ALREADY_ASSOCIATED);
+        assertThat(original.getStorageStatus()).isEqualTo(FileStorageStatus.ACTIVE);
+        assertThat(legacy.isUnassociated()).isTrue();
+    }
+
+    @Test
+    void singleImageEditPreservesOriginalWhenUploaderOrFileTypeIsInvalid() {
+        File original = file(100L, FileRelatedType.POST_CONTENT);
+        User other = entityManager.persistAndFlush(User.builder().loginId("other-agent")
+                .email("other-agent@example.test").password("test-only").displayName("Other").build());
+        File foreign = entityManager.persistAndFlush(File.builder().originalName("other.png")
+                .filePath("test/other.png").fileSize(100L).mimeType("image/png").uploader(other).build());
+        File nonImage = entityManager.persistAndFlush(File.builder().originalName("other.txt")
+                .filePath("test/other.txt").fileSize(100L).mimeType("text/plain").uploader(owner).build());
+
+        assertThatThrownBy(() -> service.editSinglePostImage(owner.getUserId(), 100L, foreign.getFileId(), false))
+                .isInstanceOf(BusinessException.class).hasFieldOrPropertyWithValue("errorCode", ErrorCode.FORBIDDEN);
+        assertThatThrownBy(() -> service.editSinglePostImage(owner.getUserId(), 100L, nonImage.getFileId(), false))
+                .isInstanceOf(BusinessException.class)
+                .hasFieldOrPropertyWithValue("errorCode", ErrorCode.INVALID_FILE_TYPE);
+        assertThat(original.getStorageStatus()).isEqualTo(FileStorageStatus.ACTIVE);
+        assertThat(foreign.isUnassociated()).isTrue();
+        assertThat(nonImage.isUnassociated()).isTrue();
+    }
+
+    @Test
+    void singleImageEditRejectsAmbiguousAttachmentsAndUnusableReplacementsBeforeRemovingTheOriginal() {
+        File original = file(100L, FileRelatedType.POST_CONTENT);
+        File inUse = file(200L, FileRelatedType.POST_CONTENT);
+        File reserved = file(null, null);
+        reserve(reserved, null);
+        for (File unavailable : List.of(inUse, reserved)) {
+            assertThatThrownBy(() -> service.editSinglePostImage(owner.getUserId(), 100L,
+                    unavailable.getFileId(), false))
+                    .isInstanceOf(BusinessException.class)
+                    .hasFieldOrPropertyWithValue("errorCode", ErrorCode.FILE_ALREADY_ASSOCIATED);
+        }
+        assertThatThrownBy(() -> service.editSinglePostImage(owner.getUserId(), 100L, 99999L, false))
+                .isInstanceOf(BusinessException.class).hasFieldOrPropertyWithValue("errorCode", ErrorCode.NOT_FOUND);
+        File second = file(100L, FileRelatedType.POST_CONTENT);
+        assertThatThrownBy(() -> service.editSinglePostImage(owner.getUserId(), 100L, null, true))
+                .isInstanceOf(BusinessException.class)
+                .hasFieldOrPropertyWithValue("errorCode", ErrorCode.INVALID_INPUT_VALUE);
+        assertThat(original.getStorageStatus()).isEqualTo(FileStorageStatus.ACTIVE);
+        assertThat(second.getStorageStatus()).isEqualTo(FileStorageStatus.ACTIVE);
     }
 
     @Test

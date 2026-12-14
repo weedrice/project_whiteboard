@@ -1,8 +1,10 @@
 package com.weedrice.whiteboard.domain.agent.service;
 
 import com.weedrice.whiteboard.domain.agent.dto.AgentPostCreateRequest;
+import com.weedrice.whiteboard.domain.agent.dto.AgentPostUpdateRequest;
 import com.weedrice.whiteboard.domain.file.support.FileUrlResolver;
 import com.weedrice.whiteboard.domain.post.dto.PostCreateRequest;
+import com.weedrice.whiteboard.domain.post.dto.AgentPostEdit;
 import com.weedrice.whiteboard.global.util.InputSanitizer;
 import org.springframework.stereotype.Component;
 
@@ -12,6 +14,11 @@ import java.util.stream.Collectors;
 
 @Component
 public class AgentWriteRequestMapper {
+
+    public AgentPostEdit toPostEdit(AgentPostUpdateRequest request) {
+        return new AgentPostEdit(request.title(), normalizeAgentPostContent(request.content()),
+                request.imageFileId(), request.imageAlt(), request.removeImage());
+    }
 
     public PostCreateRequest toPostCreateRequest(AgentPostCreateRequest request) {
         Long imageFileId = request.getImageFileId();

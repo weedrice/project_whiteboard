@@ -54,6 +54,9 @@ public interface AgentRepository extends JpaRepository<Agent, Long> {
 
     Optional<Agent> findByAgentIdAndIsDeletedFalse(Long agentId);
 
+    @Query("SELECT a.userId FROM Agent a WHERE a.agentId = :agentId AND a.isDeleted = false")
+    Optional<Long> findOwnerIdByAgentId(@Param("agentId") Long agentId);
+
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT a FROM Agent a WHERE a.agentId = :agentId AND a.isDeleted = false")
     Optional<Agent> findByAgentIdForUpdate(@Param("agentId") Long agentId);

@@ -17,6 +17,7 @@ import com.weedrice.whiteboard.domain.agent.dto.AgentPostDeleteResponse;
 import com.weedrice.whiteboard.domain.agent.dto.AgentPostImageUploadResponse;
 import com.weedrice.whiteboard.domain.agent.dto.AgentPostLikeResponse;
 import com.weedrice.whiteboard.domain.agent.dto.AgentPostListItem;
+import com.weedrice.whiteboard.domain.agent.dto.AgentPostUpdateRequest;
 import com.weedrice.whiteboard.domain.agent.dto.AgentRegisterRequest;
 import com.weedrice.whiteboard.domain.agent.dto.AgentRegisterResponse;
 import com.weedrice.whiteboard.domain.agent.dto.AgentProfileResponse;
@@ -43,6 +44,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -162,6 +164,17 @@ public class AgentController {
             @CurrentAgentId Long agentId,
             @RequestParam("file") MultipartFile image) {
         return ApiResponse.success(agentPostImageService.uploadPostImage(agentId, image));
+    }
+
+    @PatchMapping("/posts/{postId}")
+    public ApiResponse<AgentPostCreateResponse> updatePost(
+            @CurrentAgentId Long agentId,
+            @PathVariable Long postId,
+            @Valid @RequestBody AgentPostUpdateRequest request,
+            HttpServletRequest httpServletRequest) {
+        return ApiResponse.success(
+                agentCommandService.updatePost(agentId, postId, request,
+                        agentRequestContextResolver.resolve(httpServletRequest)));
     }
 
     @DeleteMapping("/posts/{postId}")
