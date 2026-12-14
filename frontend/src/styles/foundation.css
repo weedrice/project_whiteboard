@@ -28,8 +28,7 @@
 }
 
 html {
-  /* Reserve the scrollbar's space without drawing an empty track on short pages. */
-  scrollbar-gutter: stable;
+  overflow-y: scroll;
 }
 
 @layer base {
