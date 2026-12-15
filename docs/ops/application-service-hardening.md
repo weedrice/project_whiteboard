@@ -80,6 +80,14 @@ curl -fsS http://127.0.0.1:8081/actuator/health
 
 The sandbox permits writes only to `/opt/app/logs` and `/opt/app/uploads`. Any new local persistent path must be reviewed and added explicitly instead of weakening `ProtectSystem`.
 
+## Monitoring access
+
+The administrator monitoring route uses a server-only loopback connection to Prometheus.
+Keep the Prometheus and Grafana ports private and leave the MCP metrics endpoint off the public proxy.
+The [monitoring runbook](../../deploy/monitoring/README.md#admin-monitoring-and-on-demand-grafana)
+covers the MCP-first activation order, data parity checks, on-demand Grafana and rollback.
+Prometheus and Alertmanager must remain available when Spring or Grafana is stopped.
+
 ## Resource and restart policy gate
 
 The unit limits crash loops to five starts per five minutes and explicitly uses `OOMPolicy=stop`; `Restart=on-failure` then handles a failed main process through the same bounded restart path. Do not add `MemoryHigh` or `MemoryMax` from workstation estimates. Before enabling a memory limit, collect at least seven representative production days including peak traffic, scheduled maintenance, and one normal deployment. Record `systemctl show app.service -p MemoryCurrent -p MemoryPeak`, JVM heap/non-heap metrics, direct-buffer usage, and host `MemAvailable` in the operations ticket.

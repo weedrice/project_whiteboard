@@ -9,6 +9,70 @@ group_eval_order:
 evaluation_interval: 1m
 
 tests:
+  - name: MCP availability detects a missing or failed local exporter
+    interval: 1m
+    input_series:
+      - series: 'up{job="noviis-mcp"}'
+        values: '0 0 0 1'
+    alert_rule_test:
+      - eval_time: 2m
+        alertname: NoviIsMcpDown
+        exp_alerts:
+          - exp_labels: { job: noviis-mcp, severity: critical }
+            exp_annotations: { summary: "NoviIs MCP metrics scrape has failed for 2 minutes" }
+      - eval_time: 3m
+        alertname: NoviIsMcpDown
+        exp_alerts: []
+
+  - name: admin records exclude streams from latency and stop at failed scrapes
+    interval: 1m
+    input_series:
+      - series: 'up{job="noviis-backend"}'
+        values: '1+0x5 0'
+      - series: 'up{job="noviis-mcp"}'
+        values: '1+0x5 0'
+      - series: 'http_server_requests_seconds_count{job="noviis-backend",status="200"}'
+        values: '0+60x6'
+      - series: 'http_server_requests_seconds_bucket{job="noviis-backend",uri="/api/v1/posts",le="1"}'
+        values: '0+60x6'
+      - series: 'http_server_requests_seconds_bucket{job="noviis-backend",uri="/api/v1/posts",le="+Inf"}'
+        values: '0+60x6'
+      - series: 'http_server_requests_seconds_bucket{job="noviis-backend",uri="/api/v1/notifications/stream",le="+Inf"}'
+        values: '0+60x6'
+      - series: 'noviis_mcp_tool_calls_total{job="noviis-mcp",tool="get_post",outcome="success"}'
+        values: '0+60x6'
+      - series: 'noviis_mcp_tool_calls_total{job="noviis-mcp",tool="get_post",outcome="error"}'
+        values: '0+60x6'
+      - series: 'noviis_mcp_tool_duration_seconds_bucket{job="noviis-mcp",le="1"}'
+        values: '0+120x6'
+      - series: 'noviis_mcp_tool_duration_seconds_bucket{job="noviis-mcp",le="+Inf"}'
+        values: '0+120x6'
+    promql_expr_test:
+      - expr: noviis:http_rps:rate5m
+        eval_time: 5m
+        exp_samples: [{ labels: 'noviis:http_rps:rate5m{}', value: 1 }]
+      - expr: noviis:http_5xx_rps:rate5m
+        eval_time: 5m
+        exp_samples: [{ labels: 'noviis:http_5xx_rps:rate5m{}', value: 0 }]
+      - expr: noviis:http_p95_seconds:rate5m
+        eval_time: 5m
+        exp_samples: [{ labels: 'noviis:http_p95_seconds:rate5m{}', value: 0.95 }]
+      - expr: noviis:http_p99_seconds:rate5m
+        eval_time: 5m
+        exp_samples: [{ labels: 'noviis:http_p99_seconds:rate5m{}', value: 0.99 }]
+      - expr: noviis:mcp_tool_rps:rate5m
+        eval_time: 5m
+        exp_samples: [{ labels: 'noviis:mcp_tool_rps:rate5m{}', value: 2 }]
+      - expr: noviis:mcp_tool_errors_rps:rate5m
+        eval_time: 5m
+        exp_samples: [{ labels: 'noviis:mcp_tool_errors_rps:rate5m{}', value: 1 }]
+      - expr: noviis:mcp_tool_p95_seconds:rate5m
+        eval_time: 5m
+        exp_samples: [{ labels: 'noviis:mcp_tool_p95_seconds:rate5m{}', value: 0.95 }]
+      - expr: '{__name__=~"noviis:(http|mcp)_.*:rate5m"}'
+        eval_time: 6m
+        exp_samples: []
+
   - name: missing Prometheus self target is treated as down
     interval: 1m
     alert_rule_test:

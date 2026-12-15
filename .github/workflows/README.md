@@ -59,6 +59,8 @@ production 배포와 정기 monitor는 공개 SEO endpoint 검증만 수행한�
 
 ## Ops 검증
 
+관리자 모니터링 화면은 Spring이 로컬 Prometheus를 조회해 제공한다. CI에서 설정 파일을 검증하며 EC2의 Prometheus 설정 반영은 별도 운영 작업이다. [모니터링 전환 절차](../../deploy/monitoring/README.md#admin-monitoring-and-on-demand-grafana)에 따라 MCP 계측을 먼저 배포하고 수집 대상과 규칙을 반영한다. 관리자 화면과 Grafana 결과를 대조한 뒤 Grafana를 필요할 때만 시작하도록 전환한다.
+
 Grafana dashboard는 JSON parse뿐 아니라 panel/refId 중복, backend query scope와 모든 PromQL을 검사한다. systemd unit과 monitoring drop-in은 `hardening-contract.json`의 exact directive 및 writable-path 계약을 통과해야 한다.
 
 `ops-config-test`는 actionlint에 더해 YAML AST 기반 권한·concurrency·artifact identity 계약, 부분 재실행의 producer artifact ID 전달, 누적 backend 배포 기준과 migration 기준의 일치, Deployment Gate 원인 진단, Prometheus config/rules/fixtures, metric manifest, Grafana JSON, shell, systemd, migration policy, activation fixture를 검증한다. `inline-deployment.test.mjs`는 실제 reusable workflow의 shell을 추출해 서비스·HTTP 호출만 모킹하고, 준비 실패 시 서비스 유지, 중지 실패·잔여 PID·교체 실패·종료 signal 복구, 실행 SHA 불일치·contract 시작 경계의 rollback 금지·공개 readback 실패와 복원 identity 검증을 검사한다. 기존 테이블의 신규 인덱스는 bounded `lock_timeout`, `CREATE INDEX CONCURRENTLY`, Flyway 비트랜잭션 sidecar를 모두 갖춰야 한다. Prometheus·Grafana의 승인 버전과 host exporter의 최소 호환 버전은 `deploy/monitoring/tool-versions.env`에 기록한다. 운영 host는 Prometheus·Grafana의 동일 native 버전과 최소 버전 이상의 host exporter를 사용한다. 서명된 배포판 패키지가 승인 버전을 제공하지 않으면 공식 SHA-256을 검증한 upstream archive를 root 소유의 버전별 경로에 설치하고 systemd의 실제 실행 경로를 확인한다.
