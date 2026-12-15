@@ -1,5 +1,6 @@
 package com.weedrice.whiteboard.domain.user.service;
 
+import com.weedrice.whiteboard.domain.auth.entity.VerificationCode;
 import com.weedrice.whiteboard.domain.auth.entity.VerificationPurpose;
 import com.weedrice.whiteboard.domain.auth.repository.PasswordResetTokenRepository;
 import com.weedrice.whiteboard.domain.auth.service.AccountUniquenessPolicy;
@@ -35,7 +36,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -54,6 +54,7 @@ class UserSecurityServiceTest {
     @Mock private PasswordResetTokenRepository passwordResetTokenRepository;
     @Mock private SanctionService sanctionService;
     @Mock private VerificationCodeService verificationCodeService;
+    @Mock private VerificationCode verification;
     @Mock private AccountUniquenessPolicy accountUniquenessPolicy;
     @Mock private EntityManager entityManager;
 
@@ -132,6 +133,7 @@ class UserSecurityServiceTest {
     @DisplayName("verifyAndChangeEmail consumes ticket after email save succeeds")
     void verifyAndChangeEmail_consumesTicketAfterSaveSuccess() {
         User user = User.builder().email("current@example.com").password("encodedOld").build();
+        givenVerifiedEmail("next@example.com", "123456");
         when(passwordEncoder.matches("old", "encodedOld")).thenReturn(true);
         ReflectionTestUtils.setField(user, "userId", 1L);
 
@@ -141,23 +143,23 @@ class UserSecurityServiceTest {
         userSecurityService.verifyAndChangeEmail(1L, "next@example.com", "123456", "old");
 
         assertThat(user.getEmail()).isEqualTo("next@example.com");
-        verify(passwordResetTokenRepository).invalidateAllUnusedTokens(user);
-        var inOrder = inOrder(passwordEncoder, accountUniquenessPolicy, verificationCodeService, userRepository);
-        inOrder.verify(verificationCodeService).validateVerificationTicket(
+        var inOrder = inOrder(userRepository, verificationCodeService, passwordEncoder,
+                accountUniquenessPolicy, passwordResetTokenRepository, verification);
+        inOrder.verify(userRepository).findByIdForUpdate(1L);
+        inOrder.verify(verificationCodeService).lockAndValidateVerificationTicket(
                 "next@example.com",
                 VerificationPurpose.CHANGE_EMAIL,
                 "123456");
         inOrder.verify(passwordEncoder).matches("old", "encodedOld");
         inOrder.verify(accountUniquenessPolicy).validateChangeEmailAvailable("next@example.com", user);
         inOrder.verify(userRepository).saveAndFlush(user);
-        inOrder.verify(verificationCodeService).consumeValidatedVerificationTicket(
-                "next@example.com",
-                VerificationPurpose.CHANGE_EMAIL,
-                "123456");
+        inOrder.verify(passwordResetTokenRepository).invalidateAllUnusedTokens(user);
+        inOrder.verify(verification).consumeVerificationTicket();
     }
 
     @Test
     void emailChangeRequiresCurrentPasswordBeforeMutatingRecoveryCredentials() {
+        givenVerifiedEmail("next@example.com", "ticket");
         User user = User.builder().email("current@example.com").password("encodedOld").build();
         when(userRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(user));
 
@@ -170,15 +172,16 @@ class UserSecurityServiceTest {
 
         assertThat(user.getEmail()).isEqualTo("current@example.com");
         verify(passwordResetTokenRepository, never()).invalidateAllUnusedTokens(any());
-        verify(verificationCodeService, never()).consumeValidatedVerificationTicket(anyString(), any(), anyString());
+        verify(verification, never()).consumeVerificationTicket();
     }
 
     @Test
     void invalidEmailTicketDoesNotCheckThePasswordOrConsumeTheAccountBudget() {
         User user = User.builder().loginId("tester").email("current@example.com").password("encodedOld").build();
         when(userRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(user));
-        doThrow(new BusinessException(ErrorCode.EMAIL_NOT_VERIFIED)).when(verificationCodeService)
-                .validateVerificationTicket("next@example.com", VerificationPurpose.CHANGE_EMAIL, "invalid");
+        when(verificationCodeService.lockAndValidateVerificationTicket(
+                "next@example.com", VerificationPurpose.CHANGE_EMAIL, "invalid"))
+                .thenThrow(new BusinessException(ErrorCode.EMAIL_NOT_VERIFIED));
 
         assertThatThrownBy(() -> userSecurityService.verifyAndChangeEmail(1L, "next@example.com", "invalid", "wrong"))
                 .isInstanceOf(BusinessException.class)
@@ -190,6 +193,7 @@ class UserSecurityServiceTest {
 
     @Test
     void emailPasswordFailureBlocksFurtherPasswordChecksForThatAccount() {
+        givenVerifiedEmail("next@example.com", "valid");
         User user = User.builder().loginId("tester").email("current@example.com").password("encodedOld").build();
         when(userRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(user));
 
@@ -205,19 +209,19 @@ class UserSecurityServiceTest {
 
         loginAccountRateLimiter.assertAllowed("another-user");
         verify(passwordEncoder).matches("wrong", "encodedOld");
-        verify(verificationCodeService, never()).consumeValidatedVerificationTicket(anyString(), any(), anyString());
+        verify(verification, never()).consumeVerificationTicket();
     }
 
     @Test
     void verifyingSameAddressKeepsExistingRecoveryCredentials() {
+        givenVerifiedEmail("current@example.com", "ticket");
         User user = User.builder().email("Current@example.com").password("encodedOld").build();
         when(userRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(user));
 
         userSecurityService.verifyAndChangeEmail(1L, " current@example.com ", "ticket", null);
 
         assertThat(user.getIsEmailVerified()).isTrue();
-        verify(verificationCodeService).consumeValidatedVerificationTicket(
-                "current@example.com", VerificationPurpose.CHANGE_EMAIL, "ticket");
+        verify(verification).consumeVerificationTicket();
         verify(passwordEncoder, never()).matches(anyString(), anyString());
         verify(passwordResetTokenRepository, never()).invalidateAllUnusedTokens(any());
     }
@@ -225,6 +229,7 @@ class UserSecurityServiceTest {
     @Test
     @DisplayName("verifyAndChangeEmail normalizes email before validation, save, and ticket consumption")
     void verifyAndChangeEmail_normalizesEmail() {
+        givenVerifiedEmail("next@example.com", "123456");
         User user = User.builder().email("current@example.com").password("encodedOld").build();
         when(passwordEncoder.matches("old", "encodedOld")).thenReturn(true);
         ReflectionTestUtils.setField(user, "userId", 1L);
@@ -236,19 +241,13 @@ class UserSecurityServiceTest {
 
         assertThat(user.getEmail()).isEqualTo("next@example.com");
         verify(accountUniquenessPolicy).validateChangeEmailAvailable("next@example.com", user);
-        verify(verificationCodeService).validateVerificationTicket(
-                "next@example.com",
-                VerificationPurpose.CHANGE_EMAIL,
-                "123456");
-        verify(verificationCodeService).consumeValidatedVerificationTicket(
-                "next@example.com",
-                VerificationPurpose.CHANGE_EMAIL,
-                "123456");
+        verify(verification).consumeVerificationTicket();
     }
 
     @Test
     @DisplayName("verifyAndChangeEmail maps flush conflicts to duplicate email")
     void verifyAndChangeEmail_duplicateEmailOnFlush() {
+        givenVerifiedEmail("next@example.com", "123456");
         User user = User.builder().email("current@example.com").password("encodedOld").build();
         when(passwordEncoder.matches("old", "encodedOld")).thenReturn(true);
         ReflectionTestUtils.setField(user, "userId", 1L);
@@ -264,13 +263,12 @@ class UserSecurityServiceTest {
                 .isEqualTo(ErrorCode.DUPLICATE_EMAIL);
 
         verify(entityManager).clear();
-        verify(verificationCodeService).validateVerificationTicket(
-                "next@example.com",
-                VerificationPurpose.CHANGE_EMAIL,
-                "123456");
-        verify(verificationCodeService, never()).consumeValidatedVerificationTicket(
-                anyString(),
-                any(),
-                anyString());
+        verify(verification, never()).consumeVerificationTicket();
+        verify(passwordResetTokenRepository, never()).invalidateAllUnusedTokens(any());
+    }
+
+    private void givenVerifiedEmail(String email, String ticket) {
+        when(verificationCodeService.lockAndValidateVerificationTicket(email, VerificationPurpose.CHANGE_EMAIL, ticket))
+                .thenReturn(verification);
     }
 }

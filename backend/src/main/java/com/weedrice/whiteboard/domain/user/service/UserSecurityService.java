@@ -1,5 +1,6 @@
 package com.weedrice.whiteboard.domain.user.service;
 
+import com.weedrice.whiteboard.domain.auth.entity.VerificationCode;
 import com.weedrice.whiteboard.domain.auth.entity.VerificationPurpose;
 import com.weedrice.whiteboard.domain.auth.repository.PasswordResetTokenRepository;
 import com.weedrice.whiteboard.domain.auth.service.AccountUniquenessPolicy;
@@ -76,7 +77,7 @@ public class UserSecurityService {
         String normalizedEmail = AuthEmailNormalizer.normalize(email);
         String normalizedCurrentEmail = AuthEmailNormalizer.normalize(user.getEmail());
 
-        verificationCodeService.validateVerificationTicket(
+        VerificationCode verification = verificationCodeService.lockAndValidateVerificationTicket(
                 normalizedEmail,
                 VerificationPurpose.CHANGE_EMAIL,
                 verificationTicket);
@@ -102,10 +103,7 @@ public class UserSecurityService {
         if (addressChanged) {
             passwordResetTokenRepository.invalidateAllUnusedTokens(user);
         }
-        verificationCodeService.consumeValidatedVerificationTicket(
-                normalizedEmail,
-                VerificationPurpose.CHANGE_EMAIL,
-                verificationTicket);
+        verification.consumeVerificationTicket();
     }
 
 }

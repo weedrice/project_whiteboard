@@ -9,6 +9,7 @@ import com.weedrice.whiteboard.domain.comment.repository.CommentRepository;
 import com.weedrice.whiteboard.domain.comment.service.CommentQueryService;
 import com.weedrice.whiteboard.domain.post.service.PostListReadService;
 import com.weedrice.whiteboard.domain.user.service.UserProfileService;
+import com.weedrice.whiteboard.domain.user.service.UserSecurityService;
 import com.weedrice.whiteboard.domain.user.service.UserSettingsService;
 import com.weedrice.whiteboard.global.exception.ErrorCode;
 import org.springframework.data.domain.PageRequest;
@@ -67,6 +68,7 @@ import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.crypto.password.PasswordEncoder;
 
 import javax.sql.DataSource;
 import java.sql.Connection;
@@ -125,6 +127,12 @@ class PostgresApplicationContextSmokeTest {
 
     @Autowired
     private PasswordResetService passwordResetService;
+
+    @Autowired
+    private UserSecurityService userSecurityService;
+
+    @Autowired
+    private PasswordEncoder passwordEncoder;
 
     @Autowired
     private JwtTokenProvider jwtTokenProvider;
@@ -1473,6 +1481,54 @@ class PostgresApplicationContextSmokeTest {
     }
 
     @Test
+    void emailChangeCommitsRecoveryLinkRevocationAndTicketConsumptionTogether() {
+        String suffix = uniqueSuffix();
+        String password = "Example-pass42!";
+        String previous = "previous-" + suffix + "@example.com";
+        String next = "next-" + suffix + "@example.com";
+        Long userId = userRepository.saveAndFlush(User.builder().loginId("email-" + suffix)
+                .email(previous).password(passwordEncoder.encode(password)).displayName("Email " + suffix).build())
+                .getUserId();
+        String resetToken = createSentResetToken(userId);
+        String code = "123456";
+        LocalDateTime now = LocalDateTime.now(clock);
+        jdbcTemplate.update("""
+                INSERT INTO verification_codes
+                    (created_at, modified_at, code, delivery_status, email, expiry_date,
+                     is_ticket_consumed, is_verified, purpose, failed_attempts)
+                VALUES (?, ?, ?, 'SENT', ?, ?, 'N', 'N', 'CHANGE_EMAIL', 0)
+                """, now, now, tokenHashService.hashSha256(code), next, now.plusMinutes(10));
+        String ticket = verificationCodeService.verifyCode(next, code, VerificationPurpose.CHANGE_EMAIL)
+                .getVerificationTicket();
+
+        new TransactionTemplate(transactionManager).executeWithoutResult(status -> {
+            userSecurityService.verifyAndChangeEmail(userId, next, ticket, password);
+            status.setRollbackOnly();
+        });
+        assertEquals(previous, userRepository.findById(userId).orElseThrow().getEmail());
+        assertEquals("N", jdbcTemplate.queryForObject(
+                "SELECT is_used FROM password_reset_tokens WHERE user_id = ?", String.class, userId));
+
+        userSecurityService.verifyAndChangeEmail(userId, next, ticket, password);
+        assertEquals(next, userRepository.findById(userId).orElseThrow().getEmail());
+        assertEquals("Y", jdbcTemplate.queryForObject(
+                "SELECT is_ticket_consumed FROM verification_codes WHERE email = ?", String.class, next));
+        BusinessException rejected = assertThrows(BusinessException.class,
+                () -> passwordResetService.resetPasswordWithToken(resetToken, "New-password42!"));
+        assertEquals(ErrorCode.USED_PASSWORD_RESET_TOKEN, rejected.getErrorCode());
+    }
+
+    private String createSentResetToken(Long userId) {
+        String resetToken = UUID.randomUUID().toString();
+        LocalDateTime now = LocalDateTime.now(clock);
+        jdbcTemplate.update("""
+                INSERT INTO password_reset_tokens (created_at, modified_at, delivery_status, expiry_date, is_used, token, user_id)
+                VALUES (?, ?, 'SENT', ?, 'N', ?, ?)
+                """, now, now, now.plusHours(1), tokenHashService.hashSha256(resetToken), userId);
+        return resetToken;
+    }
+
+    @Test
     void passwordResetKeepsPushRestorableAfterTheOldBrowserAttemptsRefresh() {
         String unique = uniqueSuffix();
         User owner = userRepository.saveAndFlush(User.builder().loginId("reset-push-" + unique)
@@ -1483,12 +1539,7 @@ class PostgresApplicationContextSmokeTest {
                 jwtTokenProvider.authenticate(oldTokens.getAccessToken()));
         PushSubscriptionRequest request = pushSubscriptionRequest("https://push.example.test/reset-" + unique);
         Long subscriptionId = pushSubscriptionService.subscribe(userId, oldFamily, request).getSubscriptionId();
-        String resetToken = UUID.randomUUID().toString();
-        LocalDateTime now = LocalDateTime.now(clock);
-        jdbcTemplate.update("""
-                INSERT INTO password_reset_tokens (created_at, modified_at, delivery_status, expiry_date, is_used, token, user_id)
-                VALUES (?, ?, 'SENT', ?, 'N', ?, ?)
-                """, now, now, now.plusHours(1), tokenHashService.hashSha256(resetToken), userId);
+        String resetToken = createSentResetToken(userId);
 
         passwordResetService.resetPasswordWithToken(resetToken, "New-password42!");
         BusinessException rejection = assertThrows(BusinessException.class,
