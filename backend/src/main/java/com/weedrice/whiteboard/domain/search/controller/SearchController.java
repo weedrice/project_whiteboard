@@ -51,18 +51,16 @@ public class SearchController {
 
         boolean hasFilters = searchType != null || boardUrl != null || author != null
                 || from != null || to != null || period != null;
-        IntegratedSearchResponse response;
-        boolean includeInPopularKeywords = true;
+        SearchReadResult<IntegratedSearchResponse> result;
         if (hasFilters) {
-            SearchReadResult<IntegratedSearchResponse> result = searchPreviewReadService.readFilteredSearch(
+            result = searchPreviewReadService.readFilteredSearch(
                     q, searchType, boardUrl, author, from, to, period, page, size, postPage, commentPage, sort, userId);
-            response = result.response();
-            includeInPopularKeywords = result.includeInPopularKeywords();
         } else {
-            response = searchPreviewReadService.integratedSearch(q, page, size, postPage, commentPage, userId);
+            result = new SearchReadResult<>(
+                    searchPreviewReadService.integratedSearch(q, page, size, postPage, commentPage, userId), true);
         }
-        searchRecordFacade.record(userId, response.getKeyword(), includeInPopularKeywords);
-        return ApiResponse.success(response);
+        searchRecordFacade.record(userId, result.response().getKeyword(), result.includeInPopularKeywords());
+        return ApiResponse.success(result.response());
     }
 
     @GetMapping("/posts")

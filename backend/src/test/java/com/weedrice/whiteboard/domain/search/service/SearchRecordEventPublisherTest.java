@@ -50,6 +50,17 @@ class SearchRecordEventPublisherTest {
     }
 
     @Test
+    void restrictedSearchStaysOutOfPublicStatisticsWhenPersonalHistoryFails() {
+        doThrow(new IllegalStateException()).when(recentSearchCommandService).recordRecentSearch(1L, "private term");
+        var publisher = new SearchRecordEventPublisher(eventPublisher, recentSearchCommandService);
+
+        publisher.publish(1L, "private term", false);
+
+        verify(recentSearchCommandService).recordRecentSearch(1L, "private term");
+        verifyNoInteractions(eventPublisher);
+    }
+
+    @Test
     void recentHistoryFailureStillQueuesStatistics() {
         doThrow(new IllegalStateException()).when(recentSearchCommandService).recordRecentSearch(1L, "query");
         new SearchRecordEventPublisher(eventPublisher, recentSearchCommandService).publish(1L, "query", true);
