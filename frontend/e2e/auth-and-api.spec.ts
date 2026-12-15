@@ -13,12 +13,24 @@ test('login succeeds and a protected route redirects unauthenticated users', asy
 })
 
 test('a 401 refreshes once and retries the original request', async ({ page }) => {
+  // The storage key is removed immediately, so check the event seen by a second tab.
+  const observer = await page.context().newPage()
+  await observer.route('**/refresh-observer', route => route.fulfill({ contentType: 'text/html', body: '<body></body>' }))
+  await observer.goto('/refresh-observer')
+  await observer.evaluate(() => {
+    window.addEventListener('storage', event => {
+      if (event.key !== 'noviisAuthRefreshEvent' || !event.newValue) return
+      const signal = JSON.parse(event.newValue)
+      if (signal.type === 'refresh-result') document.body.textContent = Object.keys(signal).sort().join(',')
+    })
+  })
   const state = await installMockApi(page, { homeUnauthorizedOnce: true })
   await login(page)
 
   await expect(page.getByRole('heading', { level: 1 })).toBeAttached()
   await expect.poll(() => state.homeCount).toBe(2)
   await expect.poll(() => state.refreshCount).toBeGreaterThanOrEqual(1)
+  await expect(observer.locator('body')).toHaveText('at,nonce,sessionId,sourceId,type')
 })
 
 for (const verified of [true, false]) {

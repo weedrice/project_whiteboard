@@ -1,6 +1,5 @@
 package com.weedrice.whiteboard.global.log.aop;
 
-import com.weedrice.whiteboard.global.log.filter.SensitiveDataMaskingFilter;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.extern.slf4j.Slf4j;
 import org.aspectj.lang.ProceedingJoinPoint;
@@ -11,8 +10,8 @@ import org.slf4j.MDC;
 import org.springframework.stereotype.Component;
 import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.context.request.ServletRequestAttributes;
+import org.springframework.web.servlet.HandlerMapping;
 
-import java.util.Arrays;
 import java.util.UUID;
 
 @Aspect
@@ -34,18 +33,19 @@ public class LoggingAspect {
         MDC.put("requestId", requestId);
         
         // Request 정보 가져오기 (try 블록 밖에서 선언)
-        HttpServletRequest request = null;
         String method = "UNKNOWN";
         String uri = "UNKNOWN";
         String controllerName = joinPoint.getSignature().getDeclaringType().getSimpleName();
         String methodName = joinPoint.getSignature().getName();
         
         try {
-            request = ((ServletRequestAttributes) RequestContextHolder.currentRequestAttributes()).getRequest();
+            HttpServletRequest request = ((ServletRequestAttributes) RequestContextHolder.currentRequestAttributes())
+                    .getRequest();
             method = request.getMethod();
-            uri = request.getRequestURI();
-            String queryString = request.getQueryString();
-            String fullUri = requestUriForLog(uri, queryString);
+            Object pattern = request.getAttribute(HandlerMapping.BEST_MATCHING_PATTERN_ATTRIBUTE);
+            if (pattern != null) {
+                uri = pattern.toString();
+            }
             
             // MDC에 추가 정보 설정
             MDC.put("method", method);
@@ -53,11 +53,12 @@ public class LoggingAspect {
             MDC.put("controller", controllerName);
             MDC.put("handler", methodName);
             
-            // 파라미터 마스킹 처리
-            String params = maskSensitiveParams(joinPoint.getArgs());
-
-            log.debug("[REQ] -> {} {} | Controller: {}.{}() | Params: {}",
-                    method, fullUri, controllerName, methodName, params);
+            // 쿠키 등 이름 없는 인자 값은 마스킹할 수 없으므로 개수만 기록한다.
+            if (log.isDebugEnabled()) {
+                Object[] args = joinPoint.getArgs();
+                log.debug("[REQ] -> {} {} | Controller: {}.{}() | ArgCount: {}",
+                        method, uri, controllerName, methodName, args == null ? 0 : args.length);
+            }
 
             Object result = joinPoint.proceed(); // 실제 메서드 실행
 
@@ -73,12 +74,8 @@ public class LoggingAspect {
             MDC.put("error", e.getClass().getSimpleName());
             
             // 예외 발생 시, 어떤 Controller에서 발생했는지 명시적으로 남김
-            String errorUri = (request != null) ? request.getRequestURI() : uri;
-            String errorMethod = (request != null) ? request.getMethod() : method;
-            
-            log.debug("[ERR] <- {} {} | Controller: {}.{}() | Time: {}ms | Exception: {} | Message: {}",
-                    errorMethod, errorUri, controllerName, methodName, 
-                    executionTime, e.getClass().getSimpleName(), e.getMessage(), e);
+            log.debug("[ERR] <- {} {} | Controller: {}.{}() | Time: {}ms | Exception: {}",
+                    method, uri, controllerName, methodName, executionTime, e.getClass().getSimpleName());
             
             // 여기서 e를 다시 던져야 GlobalExceptionHandler가 잡아서 클라이언트에게 응답을 보낼 수 있음
             throw e;
@@ -86,21 +83,5 @@ public class LoggingAspect {
             // MDC 정리 (메모리 누수 방지)
             MDC.clear();
         }
-    }
-    
-    /**
-     * 파라미터에서 민감한 정보를 마스킹합니다.
-     */
-    private String maskSensitiveParams(Object[] args) {
-        if (args == null || args.length == 0) {
-            return "[]";
-        }
-        
-        String paramsString = Arrays.toString(args);
-        return SensitiveDataMaskingFilter.maskSensitiveData(paramsString);
-    }
-
-    static String requestUriForLog(String uri, String queryString) {
-        return uri;
     }
 }

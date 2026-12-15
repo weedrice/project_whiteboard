@@ -2,6 +2,7 @@ package com.weedrice.whiteboard.domain.admin.service;
 
 import com.weedrice.whiteboard.domain.admin.dto.SuperAdminResponse;
 import com.weedrice.whiteboard.domain.admin.dto.SuperAdminUpdateResponse;
+import com.weedrice.whiteboard.domain.auth.service.RefreshTokenLifecycleService;
 import com.weedrice.whiteboard.domain.user.entity.Role;
 import com.weedrice.whiteboard.domain.user.entity.User;
 import com.weedrice.whiteboard.domain.user.repository.UserRepository;
@@ -25,6 +26,7 @@ public class SuperAdminService {
     private final OperationalPrivilegeRevocationGuard privilegeRevocationGuard;
     private final UserReadableResolver userReadableResolver;
     private final ModerationAuditLogService moderationAuditLogService;
+    private final RefreshTokenLifecycleService refreshTokenLifecycleService;
 
     @PreAuthorize("hasRole('" + Role.SUPER_ADMIN + "')")
     @Transactional
@@ -48,6 +50,8 @@ public class SuperAdminService {
 
         user.grantSuperAdminRole();
         user.advanceSecurityVersion();
+        // Pre-grant sessions must not acquire administrator privileges on refresh.
+        refreshTokenLifecycleService.revokeActiveRefreshTokensForLockedUser(user);
         return SuperAdminUpdateResponse.from(userRepository.save(user));
     }
 

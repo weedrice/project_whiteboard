@@ -7,6 +7,8 @@ import com.weedrice.whiteboard.domain.file.entity.FileVariant;
 import com.weedrice.whiteboard.domain.file.entity.FileVariantType;
 import com.weedrice.whiteboard.domain.file.repository.FileVariantRepository;
 import com.weedrice.whiteboard.global.common.util.FileStorageService;
+import com.weedrice.whiteboard.global.exception.BusinessException;
+import com.weedrice.whiteboard.global.exception.ErrorCode;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -16,11 +18,14 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.test.util.ReflectionTestUtils;
 
 import java.io.ByteArrayInputStream;
+import java.io.IOException;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -93,29 +98,56 @@ class FileDownloadServiceTest {
     }
 
     @Test
-    void downloadVariantFile_fallsBackToOriginalWhenVariantMissing() {
-        File file = file("image.png", "image/png", "path/to/image.png");
-        ByteArrayInputStream inputStream = new ByteArrayInputStream("original".getBytes());
+    void downloadVariantFile_fallsBackToOriginalWhenVariantMissing() throws IOException {
+        File file = file("photo.jpg", "image/jpeg", "path/to/photo.jpg");
+        byte[] original = ImageMetadataSanitizerTest.geotaggedJpeg();
+        ByteArrayInputStream inputStream = new ByteArrayInputStream(original);
         when(fileAccessService.getFileAccessForDownload(2L, null)).thenReturn(access(file));
         when(fileVariantRepository.findByFileFileIdAndVariantTypeAndStorageStatus(
                 2L, FileVariantType.MEDIUM, FileStorageStatus.ACTIVE))
                 .thenReturn(Optional.empty());
-        when(fileStorageService.loadFile("path/to/image.png")).thenReturn(inputStream);
+        when(fileStorageService.loadFile("path/to/photo.jpg")).thenReturn(inputStream);
 
         FileDownloadResponse response = fileDownloadService.downloadVariantFile(2L, FileVariantType.MEDIUM, null);
 
-        assertThat(response.inputStream()).isSameAs(inputStream);
-        assertThat(response.originalName()).isEqualTo("image.png");
-        assertThat(response.mimeType()).isEqualTo("image/png");
+        assertThat(response.inputStream().readAllBytes())
+                .containsExactly(ImageMetadataSanitizer.sanitize(original.clone()));
+        assertThat(response.originalName()).isEqualTo("photo.jpg");
+        assertThat(response.mimeType()).isEqualTo("image/jpeg");
+    }
+
+    @Test
+    void legacyOriginalIsCleanedOnlyAfterAccessCheckAndWithoutChangingStorage() throws IOException {
+        File file = file("photo.jpg", "image/jpeg", "old.jpg");
+        byte[] original = ImageMetadataSanitizerTest.geotaggedJpeg();
+        when(fileAccessService.getFileAccessForDownload(3L, null)).thenReturn(access(file));
+        when(fileStorageService.loadFile("old.jpg")).thenReturn(new ByteArrayInputStream(original));
+        FileDownloadResponse result = fileDownloadService.downloadFile(3L, null);
+        verifyNoInteractions(fileStorageService);
+        byte[] clean = result.inputStream().readAllBytes();
+        assertThat(clean).containsExactly(ImageMetadataSanitizer.sanitize(original.clone()));
+        assertThat(clean.length).isLessThan(original.length);
+        verify(fileStorageService).loadFile("old.jpg");
+        verifyNoMoreInteractions(fileStorageService);
+    }
+
+    @Test
+    void malformedLegacyImageDoesNotReturnUnfilteredBytes() {
+        File file = file("photo.jpg", "image/jpeg", "legacy.jpg");
+        when(fileAccessService.getFileAccessForDownload(3L, null)).thenReturn(access(file));
+        when(fileStorageService.loadFile("legacy.jpg")).thenReturn(new ByteArrayInputStream(new byte[]{-1, -40, -31}));
+        assertThatThrownBy(() -> fileDownloadService.downloadFile(3L, null).inputStream())
+                .isInstanceOfSatisfying(BusinessException.class,
+                        failure -> assertThat(failure.getErrorCode()).isEqualTo(ErrorCode.FILE_LOAD_ERROR));
     }
 
     @Test
     void downloadFile_publicEmoticonCreatesLazyCacheableResponse() {
-        File file = file("emoticon.png", "image/png", "emoticons/original.png");
+        File file = file("emoticon.png", "image/png", "meta1-emoticon.png");
         ReflectionTestUtils.setField(file, "fileSize", 20L);
         when(fileAccessService.getFileAccessForDownload(9L, null))
                 .thenReturn(new FileAccessResult(file, FileAccessResult.CacheScope.PUBLIC_EMOTICON));
-        when(fileStorageService.loadFile("emoticons/original.png"))
+        when(fileStorageService.loadFile("meta1-emoticon.png"))
                 .thenReturn(new ByteArrayInputStream("content".getBytes()));
 
         FileDownloadResponse response = fileDownloadService.downloadFile(9L, null);
@@ -124,12 +156,12 @@ class FileDownloadServiceTest {
         assertThat(response.entityTag()).hasSize(64);
         verifyNoInteractions(fileStorageService);
         response.inputStream();
-        verify(fileStorageService).loadFile("emoticons/original.png");
+        verify(fileStorageService).loadFile("meta1-emoticon.png");
     }
 
     @Test
     void downloadVariantFile_publicEmoticonUsesVariantMetadataForEntityTag() {
-        File file = file("emoticon.png", "image/png", "emoticons/original.png");
+        File file = file("emoticon.png", "image/png", "meta1-emoticon.png");
         ReflectionTestUtils.setField(file, "fileSize", 20L);
         FileVariant variant = FileVariant.builder()
                 .file(file)

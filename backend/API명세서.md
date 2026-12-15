@@ -602,6 +602,14 @@ MESSAGE 알림 설정이 꺼져 있어도 기존 전달 outbox 처리 커밋 후
 최대 500자 문자열이다. 목록은 `ApiResponse<PageResponse<AdminShopItemResponse>>`, 변경 결과는
 `ApiResponse<AdminShopItemResponse>`로 반환한다.
 
+적용 — 두 업로드 API 모두 JPEG, PNG, WebP, GIF에서 위치 정보가 담길 수 있는 EXIF, XMP, IPTC 및 텍스트 메타데이터를 정리한다.
+유효한 EXIF 방향은 유지한다. 업로드 제한은 요청 파일 기준이며 `fileSize`와 임시 파일 사용량은 정리 후 바이트 수로 계산한다.
+`storedName`은 서버가 발급하는 저장 키로, 파일 조회에는 기존과 같이 `fileUrl`을 사용한다.
+메타데이터를 안전하게 분리할 수 없는 이미지 구조는 HTTP 400 (`F002`)으로 거부한다.
+JPEG는 첫 이미지가 끝나는 지점까지만 유지하므로 뒤에 붙은 모션 포토 동영상과 HDR 보조 이미지는 제외된다.
+기존 이미지의 원본 조회와 변환본 부재 시의 원본 응답에도 정리를 적용한다. 기존 저장소의 객체는 변경하지 않는다.
+정리 대상 원본이 10 MiB를 넘거나 구조가 손상되어 처리할 수 없으면 원본을 반환하지 않고 HTTP 500 (`F005`)으로 처리한다.
+
 파일 원본을 저장소에 업로드할 때 입력 스트림을 열거나 전송하는 데 실패하면 HTTP 500 (`F004`)을 반환한다. 서버는 전송 성공·실패 모두에서 원본 입력 스트림을 닫는다.
 
 이미지 업로드는 10 MiB 파일 제한과 형식 검증 외에 최대 한 변 `16,384px`, 최대 `50,000,000` 픽셀을
@@ -688,7 +696,7 @@ MESSAGE 알림 설정이 꺼져 있어도 기존 전달 outbox 처리 커밋 후
 | Method | URI | 설명 |
 | --- | --- | --- |
 | `GET` | `/api/v1/admin/super` | 슈퍼관리자 목록 |
-| `PUT` | `/api/v1/admin/super/active` | 슈퍼관리자 권한 부여 |
+| `PUT` | `/api/v1/admin/super/active` | 슈퍼관리자 권한 부여. 성공하면 대상 계정의 기존 세션이 모두 종료되며 새 로그인이 필요하다. |
 | `PUT` | `/api/v1/admin/super/deactive` | 슈퍼관리자 권한 회수 |
 | `POST` | `/api/v1/admin/admins` | 스페이스 관리자 생성 |
 | `GET` | `/api/v1/admin/admins` | 스페이스 관리자 목록 |
@@ -718,7 +726,7 @@ MESSAGE 알림 설정이 꺼져 있어도 기존 전달 outbox 처리 커밋 후
 | `GET` | `/api/v1/boards/{boardUrl}/manager/reports` | 스페이스 매니저 신고 목록 |
 | `GET` | `/api/v1/boards/{boardUrl}/manager/audits` | 스페이스 매니저 moderation 감사 로그 |
 | `GET` | `/api/v1/admin/moderation-audits` | 전체 moderation 감사 로그 |
-| `GET` | `/api/v1/admin/logs` | 사용자 행위 감사 로그 페이지 조회(`page`, `size`) |
+| `GET` | `/api/v1/admin/logs` | 사용자 행위 감사 로그 페이지 조회(`page`, `size`). 일반 API 활동 기록은 3개월이 지난 뒤 일일 정리 대상이다. |
 | `GET` | `/api/v1/admin/error-logs` | 에러 로그 목록 |
 | `GET` | `/api/v1/admin/error-logs/{errorLogId}` | 에러 로그 상세 |
 | `PUT` | `/api/v1/admin/error-logs/{errorLogId}/resolve` | 에러 로그 확인 처리 |

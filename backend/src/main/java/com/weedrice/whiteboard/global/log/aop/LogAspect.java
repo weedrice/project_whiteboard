@@ -1,7 +1,8 @@
 package com.weedrice.whiteboard.global.log.aop;
 
-import com.weedrice.whiteboard.global.log.service.LogService;
 import com.weedrice.whiteboard.global.common.util.ClientIpResolver;
+import com.weedrice.whiteboard.global.log.entity.Log;
+import com.weedrice.whiteboard.global.log.service.LogService;
 import com.weedrice.whiteboard.global.security.CustomUserDetails;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
@@ -47,7 +48,7 @@ public class LogAspect {
             // 간단한 로그 메시지 생성 (필요에 따라 파라미터 등을 JSON으로 변환하여 details에 저장 가능)
             Object[] args = joinPoint.getArgs();
             int argCount = args == null ? 0 : args.length;
-            String details = String.format("[API LOG] %s %s#%s | ArgCount: %d | UA: %s",
+            String details = String.format(Log.API_LOG_PREFIX + "%s %s#%s | ArgCount: %d | UA: %s",
                     request.getMethod(), request.getRequestURI(), actionType, argCount, userAgent);
 
             logService.saveLog(userId, actionType, ipAddress, details);

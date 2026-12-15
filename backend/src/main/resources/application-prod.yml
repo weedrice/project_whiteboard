@@ -82,7 +82,7 @@ spring:
             required: true
           ssl:
             protocols: TLSv1.2
-            trust: smtp.gmail.com
+            checkserveridentity: true
           connectiontimeout: 5000
           timeout: 5000
           writetimeout: 5000

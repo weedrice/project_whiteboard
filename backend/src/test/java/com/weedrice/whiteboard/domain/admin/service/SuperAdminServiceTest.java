@@ -2,6 +2,7 @@ package com.weedrice.whiteboard.domain.admin.service;
 
 import com.weedrice.whiteboard.domain.admin.dto.SuperAdminResponse;
 import com.weedrice.whiteboard.domain.admin.dto.SuperAdminUpdateResponse;
+import com.weedrice.whiteboard.domain.auth.service.RefreshTokenLifecycleService;
 import com.weedrice.whiteboard.domain.user.entity.User;
 import com.weedrice.whiteboard.domain.user.repository.UserRepository;
 import com.weedrice.whiteboard.global.exception.BusinessException;
@@ -23,6 +24,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -32,6 +34,8 @@ class SuperAdminServiceTest {
     private UserRepository userRepository;
     @Mock
     private OperationalPrivilegeRevocationGuard privilegeRevocationGuard;
+    @Mock
+    private RefreshTokenLifecycleService refreshTokenLifecycleService;
 
     @InjectMocks
     private SuperAdminService superAdminService;
@@ -47,6 +51,20 @@ class SuperAdminServiceTest {
 
         assertThat(response.isSuperAdmin()).isTrue();
         assertThat(response.getLoginId()).isEqualTo("target");
+        assertThat(user.getSecurityVersion()).isEqualTo(1L);
+        verify(refreshTokenLifecycleService).revokeActiveRefreshTokensForLockedUser(user);
+    }
+
+    @Test
+    void duplicateGrantKeepsExistingAdminSessions() {
+        User user = activeSuperAdmin("target");
+        when(userRepository.findByLoginIdForUpdate("target")).thenReturn(Optional.of(user));
+
+        assertThatThrownBy(() -> superAdminService.createSuperAdmin("target"))
+                .isInstanceOfSatisfying(BusinessException.class,
+                        ex -> assertThat(ex.getErrorCode()).isEqualTo(ErrorCode.DUPLICATE_RESOURCE));
+
+        verifyNoInteractions(refreshTokenLifecycleService);
     }
 
     @Test
@@ -97,6 +115,7 @@ class SuperAdminServiceTest {
         assertThat(response.isSuperAdmin()).isFalse();
         assertThat(response.getLoginId()).isEqualTo("target");
         verify(privilegeRevocationGuard).validateSuperAdminCanBeRevokedBy(target, 2L);
+        verifyNoInteractions(refreshTokenLifecycleService);
     }
 
     @Test
