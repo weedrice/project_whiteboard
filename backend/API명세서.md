@@ -688,7 +688,7 @@ MESSAGE 알림 설정이 꺼져 있어도 기존 전달 outbox 처리 커밋 후
 | Method | URI | 설명 |
 | --- | --- | --- |
 | `GET` | `/api/v1/admin/super` | 슈퍼관리자 목록 |
-| `PUT` | `/api/v1/admin/super/active` | 슈퍼관리자 권한 부여 |
+| `PUT` | `/api/v1/admin/super/active` | 슈퍼관리자 권한 부여. 성공하면 대상 계정의 기존 세션이 모두 종료되며 새 로그인이 필요하다. |
 | `PUT` | `/api/v1/admin/super/deactive` | 슈퍼관리자 권한 회수 |
 | `POST` | `/api/v1/admin/admins` | 스페이스 관리자 생성 |
 | `GET` | `/api/v1/admin/admins` | 스페이스 관리자 목록 |
