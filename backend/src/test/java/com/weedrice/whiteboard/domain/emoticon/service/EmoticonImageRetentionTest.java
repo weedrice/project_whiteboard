@@ -37,7 +37,11 @@ import org.springframework.context.annotation.FilterType;
 import org.springframework.context.annotation.Import;
 import org.springframework.test.context.jdbc.Sql;
 
+import javax.imageio.ImageIO;
+import java.awt.image.BufferedImage;
 import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
 import java.time.Clock;
 import java.util.List;
 
@@ -80,9 +84,13 @@ class EmoticonImageRetentionTest {
     private File removedFile;
     private File currentFile;
     private Long removedImageId;
+    private byte[] pngBytes;
 
     @BeforeEach
-    void seed() {
+    void seed() throws IOException {
+        var output = new ByteArrayOutputStream();
+        ImageIO.write(new BufferedImage(2, 2, BufferedImage.TYPE_INT_ARGB), "png", output);
+        pngBytes = output.toByteArray();
         owner = createUser("owner");
         when(userWritableResolver.resolveForUpdate(owner.getUserId())).thenReturn(owner);
         master = emoticonMasterRepository.save(EmoticonMaster.builder()
@@ -109,12 +117,12 @@ class EmoticonImageRetentionTest {
         assertThat(retained.getRelatedId()).isEqualTo(master.getEmoticonId());
         assertThat(retained.getRelatedType()).isEqualTo(FileService.RELATED_TYPE_EMOTICON_IMAGE);
         when(storage.loadFile("retention/removed.png"))
-                .thenReturn(new ByteArrayInputStream(new byte[] {1, 2, 3}));
+                .thenReturn(new ByteArrayInputStream(pngBytes));
 
         var download = fileDownloadService.downloadFile(removedFile.getFileId(), null);
         assertThat(download.freshnessCacheable()).isTrue();
         try (var input = download.inputStream()) {
-            assertThat(input.readAllBytes()).containsExactly((byte) 1, (byte) 2, (byte) 3);
+            assertThat(input.readAllBytes()).containsExactly(pngBytes);
         }
     }
 
@@ -185,7 +193,7 @@ class EmoticonImageRetentionTest {
 
     private File createFile(String name) {
         return fileRepository.save(File.builder().filePath("retention/" + name).originalName(name)
-                .mimeType("image/png").fileSize(3L).uploader(owner)
+                .mimeType("image/png").fileSize((long) pngBytes.length).uploader(owner)
                 .relatedId(master.getEmoticonId()).relatedType(FileService.RELATED_TYPE_EMOTICON_IMAGE).build());
     }
 
