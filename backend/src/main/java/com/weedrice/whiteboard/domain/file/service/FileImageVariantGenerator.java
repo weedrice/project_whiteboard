@@ -10,7 +10,6 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.dao.DataIntegrityViolationException;
-import software.amazon.awssdk.http.Abortable;
 
 import com.weedrice.whiteboard.domain.file.service.FileUploadValidationPolicy.ValidatedUpload;
 
@@ -21,15 +20,13 @@ import javax.imageio.stream.ImageInputStream;
 import java.awt.Graphics2D;
 import java.awt.Image;
 import java.awt.RenderingHints;
+import java.awt.geom.AffineTransform;
 import java.awt.image.BufferedImage;
-import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.Locale;
 import java.util.Iterator;
-import java.nio.file.Files;
-import java.nio.file.Path;
 
 @Slf4j
 @Component
@@ -61,7 +58,8 @@ class FileImageVariantGenerator {
 
     public ReconciliationResult generateMissingVariants(File originalFile) {
         try {
-            MultipartFile storedFile = readStoredOriginal(originalFile);
+            ImageSnapshot storedFile = ImageSnapshot.read(fileStorageService.loadFile(originalFile.getFilePath()),
+                    originalFile.getOriginalName(), originalFile.getMimeType());
             ValidatedUpload upload = validationPolicy.validate(storedFile);
             int generated = generateVariantsOrThrow(originalFile, storedFile, upload);
             return new ReconciliationResult(
@@ -71,24 +69,6 @@ class FileImageVariantGenerator {
                     expectedVariantCount(upload.width(), upload.height()));
         } catch (IOException exception) {
             throw new IllegalStateException("Failed to regenerate image variants", exception);
-        }
-    }
-
-    private MultipartFile readStoredOriginal(File originalFile) throws IOException {
-        // Legacy metadata may have a zero or stale size. Validate the actual object,
-        // reusing one bounded snapshot for validation and both variants, with S3 closed first.
-        try (InputStream input = fileStorageService.loadFile(originalFile.getFilePath())) {
-            boolean fullyRead = false;
-            try {
-                byte[] contents = input.readNBytes(Math.toIntExact(FileUploadValidationPolicy.MAX_FILE_SIZE) + 1);
-                fullyRead = contents.length <= FileUploadValidationPolicy.MAX_FILE_SIZE;
-                return new StoredMultipartFile(originalFile, contents);
-            } finally {
-                // Apache's S3 stream close otherwise drains the rest of an oversized object.
-                if (!fullyRead && input instanceof Abortable abortable) {
-                    abortable.abort();
-                }
-            }
         }
     }
 
@@ -129,13 +109,16 @@ class FileImageVariantGenerator {
         BufferedImage decodedImage = readSubsampled(multipartFile, upload, variantType.getMaxDimension());
         BufferedImage resizedImage = decodedImage.getWidth() == targetSize.width()
                 && decodedImage.getHeight() == targetSize.height() ? decodedImage : resize(decodedImage, targetSize);
-        byte[] contents = encodeWebp(resizedImage);
+        // The WebP writer receives pixels only. Apply the original orientation after subsampling.
+        BufferedImage displayImage = multipartFile instanceof ImageSnapshot snapshot
+                ? orient(resizedImage, snapshot.orientation()) : resizedImage;
+        byte[] contents = encodeWebp(displayImage);
         String filePath = buildVariantFilePath(originalFile.getFileId(), variantType);
         FileVariant pendingVariant;
         try {
             pendingVariant = stateCommand.createPending(
                     originalFile, variantType, filePath, contents.length, WEBP_MIME_TYPE,
-                    targetSize.width(), targetSize.height());
+                    displayImage.getWidth(), displayImage.getHeight());
         } catch (DataIntegrityViolationException duplicate) {
             return false;
         }
@@ -234,19 +217,28 @@ class FileImageVariantGenerator {
     record ReconciliationResult(int generated, int width, int height, int expectedVariantCount) {
     }
 
-    private record StoredMultipartFile(File file, byte[] contents) implements MultipartFile {
-        @Override public String getName() { return "file"; }
-        @Override public String getOriginalFilename() { return file.getOriginalName(); }
-        @Override public String getContentType() { return file.getMimeType(); }
-        @Override public boolean isEmpty() { return contents.length == 0; }
-        @Override public long getSize() { return contents.length; }
-        @Override public byte[] getBytes() { return contents.clone(); }
-        @Override public InputStream getInputStream() { return new ByteArrayInputStream(contents); }
-        @Override public void transferTo(java.io.File destination) throws IOException {
-            try (InputStream input = getInputStream()) { Files.copy(input, destination.toPath()); }
+    static BufferedImage orient(BufferedImage image, int orientation) {
+        int w = image.getWidth();
+        int h = image.getHeight();
+        AffineTransform transform = switch (orientation) {
+            case 2 -> new AffineTransform(-1, 0, 0, 1, w, 0);
+            case 3 -> new AffineTransform(-1, 0, 0, -1, w, h);
+            case 4 -> new AffineTransform(1, 0, 0, -1, 0, h);
+            case 5 -> new AffineTransform(0, 1, 1, 0, 0, 0);
+            case 6 -> new AffineTransform(0, 1, -1, 0, h, 0);
+            case 7 -> new AffineTransform(0, -1, -1, 0, h, w);
+            case 8 -> new AffineTransform(0, -1, 1, 0, 0, w);
+            default -> null;
+        };
+        if (transform == null) return image;
+        BufferedImage result = new BufferedImage(orientation >= 5 ? h : w, orientation >= 5 ? w : h,
+                image.getColorModel().hasAlpha() ? BufferedImage.TYPE_INT_ARGB : BufferedImage.TYPE_INT_RGB);
+        Graphics2D g = result.createGraphics();
+        try {
+            g.drawImage(image, transform, null);
+        } finally {
+            g.dispose();
         }
-        @Override public void transferTo(Path destination) throws IOException {
-            try (InputStream input = getInputStream()) { Files.copy(input, destination); }
-        }
+        return result;
     }
 }

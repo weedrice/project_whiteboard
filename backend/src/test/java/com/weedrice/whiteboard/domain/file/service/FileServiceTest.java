@@ -139,6 +139,38 @@ class FileServiceTest {
     }
 
     @Test
+    void uploadStoresOnlyCleanedBytesAndUsesCleanSizeForRecordAndVariants() throws IOException {
+        byte[] original = ImageMetadataSanitizerTest.geotaggedJpeg();
+        MultipartFile upload = new MockMultipartFile("file", "photo.jpg", "image/jpeg", original);
+        when(userWritableResolver.resolve(1L)).thenReturn(User.builder().build());
+        stubSuccessfulUpload(upload, "photo.jpg", "image/jpeg", "stored.jpg");
+
+        FileUploadResponse response = fileService.uploadFile(1L, upload);
+
+        ArgumentCaptor<MultipartFile> stored = ArgumentCaptor.forClass(MultipartFile.class);
+        verify(fileStorageService).storeFileAs(stored.capture(), eq("image/jpeg"), eq("meta1-stored.jpg"));
+        byte[] clean = stored.getValue().getBytes();
+        assertThat(clean).containsExactly(ImageMetadataSanitizer.sanitize(original.clone()));
+        assertThat(clean.length).isLessThan(original.length);
+        assertThat(response.getFileSize()).isEqualTo((long) clean.length);
+        verify(imageVariantGenerator).generateVariants(any(), eq(stored.getValue()), any());
+    }
+
+    @Test
+    void truncatedMetadataAfterImageHeaderIsRejectedBeforeAllocationOrStorage() {
+        byte[] png = validPngBytes();
+        // Header inspection can determine dimensions even when a later chunk is incomplete.
+        byte[] truncated = java.util.Arrays.copyOf(png, png.length - 1);
+        MultipartFile upload = new MockMultipartFile("file", "photo.png", "image/png", truncated);
+
+        assertThatThrownBy(() -> fileService.uploadFile(1L, upload))
+                .isInstanceOfSatisfying(BusinessException.class,
+                        failure -> assertThat(failure.getErrorCode()).isEqualTo(ErrorCode.INVALID_FILE_TYPE));
+        verify(fileRepository, never()).save(any());
+        org.mockito.Mockito.verifyNoInteractions(fileStorageService, imageVariantGenerator);
+    }
+
+    @Test
     @DisplayName("파일 업로드 성공")
     void uploadFile_success() {
         Long uploaderId = 1L;
@@ -151,12 +183,12 @@ class FileServiceTest {
         FileUploadResponse uploadedFile = fileService.uploadFile(uploaderId, multipartFile);
 
         assertThat(uploadedFile.getOriginalName()).isEqualTo("test.jpg");
-        assertThat(uploadedFile.getStoredName()).isEqualTo("storedFileName.jpg");
+        assertThat(uploadedFile.getStoredName()).isEqualTo("meta1-storedFileName.jpg");
         assertThat(uploadedFile.getFileUrl()).isEqualTo("/api/v1/files/10");
         assertThat(uploadedFile.getMimeType()).isEqualTo("image/jpeg");
-        verify(fileStorageService).storeFileAs(multipartFile, "image/jpeg", "storedFileName.jpg");
+        verify(fileStorageService).storeFileAs(any(ImageSnapshot.class), eq("image/jpeg"), eq("meta1-storedFileName.jpg"));
         verify(imageVariantGenerator).generateVariants(
-                any(File.class), eq(multipartFile), any(FileUploadValidationPolicy.ValidatedUpload.class));
+                any(File.class), any(ImageSnapshot.class), any(FileUploadValidationPolicy.ValidatedUpload.class));
     }
 
     @Test
@@ -172,7 +204,7 @@ class FileServiceTest {
         FileUploadResponse uploadedFile = fileService.uploadFile(uploaderId, multipartFile);
 
         assertThat(uploadedFile.getMimeType()).isEqualTo("image/jpeg");
-        verify(fileStorageService).storeFileAs(multipartFile, "image/jpeg", "storedFileName.jpg");
+        verify(fileStorageService).storeFileAs(any(ImageSnapshot.class), eq("image/jpeg"), eq("meta1-storedFileName.jpg"));
     }
 
     @Test
@@ -183,7 +215,7 @@ class FileServiceTest {
         byte[] pngHeader = validPngBytes();
         MultipartFile multipartFile = mock(MultipartFile.class);
         when(multipartFile.isEmpty()).thenReturn(false);
-        when(multipartFile.getSize()).thenReturn(10L);
+        when(multipartFile.getSize()).thenReturn((long) pngHeader.length);
         when(multipartFile.getContentType()).thenReturn("image/png");
         when(multipartFile.getOriginalFilename()).thenReturn("test.png");
         when(multipartFile.getInputStream()).thenAnswer(ignored -> new java.io.ByteArrayInputStream(pngHeader));
@@ -193,9 +225,9 @@ class FileServiceTest {
         FileUploadResponse uploadedFile = fileService.uploadFile(uploaderId, multipartFile);
 
         assertThat(uploadedFile.getMimeType()).isEqualTo("image/png");
-        verify(multipartFile, times(2)).getInputStream();
+        verify(multipartFile, times(3)).getInputStream();
         verify(multipartFile, never()).getBytes();
-        verify(fileStorageService).storeFileAs(multipartFile, "image/png", "storedFileName.png");
+        verify(fileStorageService).storeFileAs(any(ImageSnapshot.class), eq("image/png"), eq("meta1-storedFileName.png"));
     }
 
     @Test
@@ -265,7 +297,7 @@ class FileServiceTest {
         FileUploadResponse uploadedFile = fileService.uploadFile(uploaderId, multipartFile);
 
         assertThat(uploadedFile.getOriginalName()).isEqualTo(maxLengthFilename);
-        verify(fileStorageService).storeFileAs(multipartFile, "image/jpeg", "storedFileName.jpg");
+        verify(fileStorageService).storeFileAs(any(ImageSnapshot.class), eq("image/jpeg"), eq("meta1-storedFileName.jpg"));
     }
 
     @Test
@@ -316,7 +348,7 @@ class FileServiceTest {
         when(fileRepository.findByIdForUpdate(10L)).thenAnswer(invocation -> Optional.of(savedFile[0]));
         doThrow(new BusinessException(ErrorCode.INTERNAL_SERVER_ERROR))
                 .when(fileStorageService)
-                .storeFileAs(multipartFile, "image/jpeg", "storedFileName.jpg");
+                .storeFileAs(any(ImageSnapshot.class), eq("image/jpeg"), eq("meta1-storedFileName.jpg"));
 
         assertThatThrownBy(() -> fileService.uploadFile(uploaderId, multipartFile))
                 .isInstanceOf(BusinessException.class)
@@ -357,7 +389,7 @@ class FileServiceTest {
         doAnswer(invocation -> {
             savedFile[0].markDeletionPending(LocalDateTime.of(2026, 5, 7, 0, 0));
             return null;
-        }).when(fileStorageService).storeFileAs(multipartFile, "image/jpeg", "storedFileName.jpg");
+        }).when(fileStorageService).storeFileAs(any(ImageSnapshot.class), eq("image/jpeg"), eq("meta1-storedFileName.jpg"));
 
         assertThatThrownBy(() -> fileService.uploadFile(uploaderId, multipartFile))
                 .isInstanceOf(BusinessException.class)

@@ -49,11 +49,13 @@ class FileUploadService {
     private File processUpload(Long uploaderId, MultipartFile multipartFile, FileUploadTarget target) {
         ValidatedUpload validatedUpload = validationPolicy.validate(multipartFile, target);
         userWritableResolver.resolve(uploaderId);
-        String storedFileName = fileStorageService.generateStoredFileName(validatedUpload.originalFilename());
+        ImageSnapshot image = ImageSnapshot.fromUpload(multipartFile, validatedUpload);
+        String storedFileName = ImageSnapshot.CLEAN_PREFIX
+                + fileStorageService.generateStoredFileName(validatedUpload.originalFilename());
         File pendingUploadFile = stateCommand.createPendingUploadRecord(
                 storedFileName,
                 validatedUpload.originalFilename(),
-                validatedUpload.fileSize(),
+                image.getSize(),
                 validatedUpload.detectedMimeType(),
                 validatedUpload.width() > 0 ? validatedUpload.width() : null,
                 validatedUpload.height() > 0 ? validatedUpload.height() : null,
@@ -63,9 +65,9 @@ class FileUploadService {
                         : null,
                 uploaderId);
         try {
-            fileStorageService.storeFileAs(multipartFile, validatedUpload.detectedMimeType(), storedFileName);
+            fileStorageService.storeFileAs(image, validatedUpload.detectedMimeType(), storedFileName);
             boolean reconciled = imageVariantGenerator.generateVariants(
-                    pendingUploadFile, multipartFile, validatedUpload);
+                    pendingUploadFile, image, validatedUpload);
             if (reconciled) {
                 stateCommand.markVariantReconciled(
                         pendingUploadFile.getFileId(),

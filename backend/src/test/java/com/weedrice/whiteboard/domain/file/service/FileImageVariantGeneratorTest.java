@@ -184,6 +184,22 @@ class FileImageVariantGeneratorTest {
         verify(stateCommand, never()).storeAndActivate(any(), any(), any());
     }
 
+    @Test
+    void appliesRotationAndMirroringToVariantPixels() {
+        BufferedImage image = new BufferedImage(3, 2, BufferedImage.TYPE_INT_ARGB);
+        image.setRGB(0, 0, Color.RED.getRGB());
+        image.setRGB(2, 1, Color.BLUE.getRGB());
+        BufferedImage rotated = FileImageVariantGenerator.orient(image, 6);
+        assertThat(rotated.getWidth()).isEqualTo(2);
+        assertThat(rotated.getHeight()).isEqualTo(3);
+        assertThat(rotated.getRGB(1, 0)).isEqualTo(Color.RED.getRGB());
+        assertThat(rotated.getRGB(0, 2)).isEqualTo(Color.BLUE.getRGB());
+        BufferedImage mirrored = FileImageVariantGenerator.orient(image, 2);
+        assertThat(mirrored.getRGB(2, 0)).isEqualTo(Color.RED.getRGB());
+        assertThat(mirrored.getRGB(0, 1)).isEqualTo(Color.BLUE.getRGB());
+        assertThat(mirrored.getRGB(1, 1)).isZero();
+    }
+
     private FileImageVariantGenerator generator() {
         return new FileImageVariantGenerator(
                 fileStorageService, fileVariantRepository, stateCommand, new FileUploadValidationPolicy());
