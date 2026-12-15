@@ -155,7 +155,7 @@ function notifyPendingResults(message: RefreshMessage) {
       continue
     }
     if (message.type === 'refresh-result' && message.accessToken) pending.resolve(message.accessToken)
-    else pending.reject(new Error(message.message || 'Authentication refresh failed'))
+    else pending.reject(new Error('Authentication refresh failed'))
   }
 }
 
@@ -219,9 +219,12 @@ function postChannel(message: RefreshMessage) {
 function postStorageSignal(message: RefreshMessage) {
   if (typeof localStorage === 'undefined') return
   try {
-    const { accessToken: _accessToken, ...safeMessage } = message
+    // Storage only signals completion. Token matching stays in the in-memory channel.
     localStorage.setItem(AUTH_REFRESH_STORAGE_EVENT_KEY, JSON.stringify({
-      ...safeMessage,
+      type: message.type,
+      sourceId: message.sourceId,
+      sessionId: message.sessionId,
+      at: message.at,
       nonce: createAuthRefreshId(),
     }))
     localStorage.removeItem(AUTH_REFRESH_STORAGE_EVENT_KEY)
@@ -414,7 +417,7 @@ async function coordinateWithStorage(
   if (completed.type === 'refresh-cancelled') {
     throw new DOMException('Authentication session changed in another tab', 'AbortError')
   }
-  if (completed.type === 'refresh-error') throw new Error(completed.message || 'Authentication refresh failed')
+  if (completed.type === 'refresh-error') throw new Error('Authentication refresh failed')
   // Tokens remain memory-only. Compete for the next lease and rotate sequentially with the cookie.
   releaseStorageLeaseOwnedBy(completed.sourceId)
   return coordinateWithStorage(sessionId, previousToken, refresh, signal)
@@ -483,7 +486,6 @@ export function coordinateAuthRefresh(
         sourceId: state.sourceId,
         sessionId,
         previousToken,
-        message: error instanceof Error ? error.message : 'Authentication refresh failed',
         at: Date.now(),
       }
       if (!(error instanceof StorageLeaseLostError)) {

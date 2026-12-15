@@ -9,6 +9,7 @@ import { createDeferred } from '@/test/async'
 describe('auth refresh coordinator', () => {
   afterEach(() => {
     closeAuthRefreshCoordinatorForTest()
+    vi.restoreAllMocks()
     vi.useRealTimers()
     vi.unstubAllGlobals()
   })
@@ -120,6 +121,51 @@ describe('auth refresh coordinator', () => {
     expect(refresh).not.toHaveBeenCalled()
   })
 
+  describe.each(['Web Locks', 'BroadcastChannel', 'storage lease'])('%s coordination', (mode) => {
+    it.each(['refresh-result', 'refresh-error'])('only writes coordination metadata for %s', async (type) => {
+      const request = vi.fn(async (_name: string, callback: () => Promise<string>) => callback())
+      vi.stubGlobal('navigator', { ...navigator, locks: mode === 'Web Locks' ? { request } : undefined })
+      const postMessage = vi.fn()
+      class TestChannel extends EventTarget {
+        postMessage = postMessage
+        close() {}
+      }
+      vi.stubGlobal('BroadcastChannel', mode === 'BroadcastChannel' ? TestChannel : undefined)
+      const setItem = vi.spyOn(Storage.prototype, 'setItem')
+      const refreshError = new Error('private failure detail')
+      const result = coordinateAuthRefresh(async () => {
+        if (type === 'refresh-error') throw refreshError
+        return 'new-access'
+      }, { previousToken: 'old-access', sessionId: 'shared-session' })
+
+      const [outcome] = await Promise.allSettled([result])
+      expect(outcome.status).toBe(type === 'refresh-error' ? 'rejected' : 'fulfilled')
+      expect(outcome.status === 'rejected' ? outcome.reason : outcome.value)
+        .toBe(type === 'refresh-error' ? refreshError : 'new-access')
+
+      expect(request).toHaveBeenCalledTimes(mode === 'Web Locks' ? 1 : 0)
+      const broadcastRequest = expect.objectContaining({ type: 'refresh-request', previousToken: 'old-access' })
+      const broadcastResult = expect.objectContaining({
+        type, sessionId: 'shared-session', previousToken: 'old-access',
+        ...(type === 'refresh-result' ? { accessToken: 'new-access' } : {}),
+      })
+      expect(postMessage.mock.calls).toEqual(mode === 'BroadcastChannel' ? [[broadcastRequest], [broadcastResult]] : [])
+      expect(JSON.stringify(postMessage.mock.calls)).not.toContain(refreshError.message)
+      const leaseWrites = setItem.mock.calls.filter(([key]) => key === 'noviisAuthRefreshLease')
+      expect(leaseWrites).toHaveLength(mode === 'storage lease' ? 1 : 0)
+
+      const events = setItem.mock.calls.filter(([key]) => key === 'noviisAuthRefreshEvent')
+      expect(events.map(([, value]) => JSON.parse(value))).toStrictEqual([{
+        type,
+        sourceId: expect.any(String),
+        sessionId: 'shared-session',
+        at: expect.any(Number),
+        nonce: expect.any(String),
+      }])
+      expect(JSON.stringify(setItem.mock.calls)).not.toMatch(/old-access|new-access|private failure detail/)
+    })
+  })
+
   it('uses a storage lease without writing an access token when BroadcastChannel is unavailable', async () => {
     vi.stubGlobal('BroadcastChannel', undefined)
     localStorage.setItem('noviisAuthRefreshSession', 'shared-session')
@@ -139,7 +185,6 @@ describe('auth refresh coordinator', () => {
         type: 'refresh-result',
         sourceId: 'other-tab',
         sessionId: 'other-session',
-        previousToken: 'different-access',
         at: Date.now(),
       }),
     }))
@@ -151,7 +196,6 @@ describe('auth refresh coordinator', () => {
         type: 'refresh-result',
         sourceId: 'other-tab',
         sessionId: 'shared-session',
-        previousToken: 'old-access',
         at: Date.now(),
       }),
     }))
@@ -161,7 +205,8 @@ describe('auth refresh coordinator', () => {
     const eventWrites = setItem.mock.calls
       .filter(([key]) => key === 'noviisAuthRefreshEvent')
       .map(([, value]) => value)
-    expect(eventWrites.every((value) => !value.includes('sequential-access'))).toBe(true)
+    expect(eventWrites).toHaveLength(1)
+    expect(eventWrites[0]).not.toMatch(/old-access|sequential-access/)
   })
 
   it('does not refresh after another tab logs out while waiting on a storage lease', async () => {
@@ -242,6 +287,7 @@ describe('auth refresh coordinator', () => {
   })
 
   it('re-enters election so three different tab tokens refresh serially without Web Locks or storage', async () => {
+    vi.useFakeTimers()
     const channels: BlockedStorageBroadcastChannel[] = []
     class BlockedStorageBroadcastChannel {
       listeners: Array<(event: MessageEvent) => void> = []
@@ -293,8 +339,9 @@ describe('auth refresh coordinator', () => {
       return 'local-access'
     })
 
-    await expect(coordinateAuthRefresh(refresh, { previousToken: 'tab-specific-access' }))
-      .resolves.toBe('local-access')
+    const result = coordinateAuthRefresh(refresh, { previousToken: 'tab-specific-access' })
+    await vi.runAllTimersAsync()
+    await expect(result).resolves.toBe('local-access')
     expect(peerCompletions).toBe(2)
     expect(refresh).toHaveBeenCalledTimes(1)
   })

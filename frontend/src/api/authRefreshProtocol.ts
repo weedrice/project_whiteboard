@@ -10,7 +10,6 @@ export type RefreshMessage = {
   previousToken?: string | null
   sessionId?: string
   accessToken?: string
-  message?: string
   at: number
 }
 
