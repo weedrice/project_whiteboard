@@ -518,7 +518,7 @@ BAN 등록 시 커밋 후 작성자 관련 익명 조회 캐시를 무효화한�
 | `POST` | `/api/v1/users/me/push-subscriptions/status` | 본문의 `endpoint`가 현재 사용자와 로그인 세션에 등록되어 있으면 `true`를 반환한다. 조회 전용. |
 | `POST` | `/api/v1/users/me/push-subscriptions/restore` | 활성 세션이 없는 본인 기기의 기존 구독을 현재 세션에 연결하고 `ApiResponse<boolean>`을 반환한다. |
 | `POST` | `/api/v1/push/subscription-recovery-status` | 인증 만료 후 브라우저가 구독의 endpoint와 두 키를 제출한다. 해당 구독과 키가 일치하고 연결된 세션이 없거나 비활성이면 `true`를 반환한다. 로그인과 무관하게 조회할 수 있다. |
-| `DELETE` | `/api/v1/users/me/push-subscriptions` | Web Push 구독 해지 |
+| `DELETE` | `/api/v1/users/me/push-subscriptions` | 본인과 현재 로그인 세션에 속한 Web Push 구독만 해지한다. 일치하는 구독이 없으면 구독, 대기 알림, 사용자 설정을 변경하지 않는다. |
 | `DELETE` | `/api/v1/users/me/push-subscriptions/all` | 현재 사용자의 Web Push 구독 전체 해지 및 push 설정 비활성화 |
 | `GET` | `/api/v1/push/public-key` | Web Push VAPID 공개키 조회 |
 | `POST` | `/api/v1/messages` | 쪽지 발송 |

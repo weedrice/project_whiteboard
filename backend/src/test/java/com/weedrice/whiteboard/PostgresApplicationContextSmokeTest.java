@@ -1115,6 +1115,7 @@ class PostgresApplicationContextSmokeTest {
         assertTrue(pushSubscriptions.findDispatchableById(userId, subscriptionId, LocalDateTime.now(clock)).isEmpty());
         assertTrue(pushSubscriptions.findDispatchableByUserId(userId, LocalDateTime.now(clock)).isEmpty());
         assertTrue(pushSubscriptionService.restoreLegacySubscription(userId, newFamily, request));
+        pushSubscriptionService.unsubscribe(userId, oldFamily, request);
         assertTrue(pushSubscriptionService.isSubscribed(userId, newFamily, request.getEndpoint()));
         assertFalse(pushSubscriptionService.isRecoverable(request));
         assertTrue(pushSubscriptions.findDispatchableById(userId, subscriptionId, LocalDateTime.now(clock)).isPresent());
