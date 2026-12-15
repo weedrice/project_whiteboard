@@ -28,6 +28,71 @@ export interface AdminMessages {
     commonCodes: string
     shop: string
   }
+  monitoring: {
+    title: string
+    period: string
+    hours: string
+    days: string
+    refresh: string
+    updated: string
+    partial: string
+    empty: string
+    unknown: string
+    up: string
+    down: string
+    backend: string
+    host: string
+    mcp: string
+    prometheus: string
+    section: string
+    overview: string
+    jvm: string
+    api: string
+    tasks: string
+    cpu: string
+    memory: string
+    total: string
+    available: string
+    swap: string
+    heap: string
+    used: string
+    max: string
+    afterGc: string
+    gc: string
+    threads: string
+    requests: string
+    allRequests: string
+    serverErrors: string
+    latency: string
+    p95: string
+    p99: string
+    connections: string
+    active: string
+    sse: string
+    async: string
+    running: string
+    queued: string
+    pending: string
+    feed: string
+    notifications: string
+    semantic: string
+    rss: string
+    tools: string
+    errors: string
+    mcpLatency: string
+    inFlight: string
+    alerts: string
+    resolved: string
+    firing: string
+    alertsEmpty: string
+    interval: string
+    rate: string
+    minutes: string
+    seconds: string
+    warning: string
+    critical: string
+    info: string
+  }
   dashboard: {
     title: string
     totalUsers: string

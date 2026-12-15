@@ -702,6 +702,7 @@ MESSAGE 알림 설정이 꺼져 있어도 기존 전달 outbox 처리 커밋 후
 | `GET` | `/api/v1/admin/ip-blocks` | IP 차단 목록 |
 | `GET` | `/api/v1/admin/stats` | 관리자 대시보드 통계 |
 | `GET` | `/api/v1/admin/stats/deep` | 기간별 심화 통계 대시보드 |
+| `GET` | `/api/v1/admin/monitoring` | 슈퍼관리자 전용 서버 지표 및 경고 이력 (`range=1h/6h/24h/3d/7d`, 기본 `24h`) |
 | `GET` | `/api/v1/admin/inquiries` | 문의 게시글 목록 |
 | `GET` | `/api/v1/admin/inquiries/{postId}` | 문의 게시글 상세 |
 | `GET` | `/api/v1/admin/users` | 사용자 검색 |
@@ -732,6 +733,8 @@ MESSAGE 알림 설정이 꺼져 있어도 기존 전달 outbox 처리 커밋 후
 | `POST` | `/api/v1/admin/badges/backfill` | 기존 활성 사용자의 콘텐츠 뱃지 동기 일괄 보정 |
 | `POST` | `/api/v1/security/csp-report` | 브라우저 CSP 위반 report 수집 |
 | `POST` | `/api/v1/logs/client` | 브라우저 전역 오류 수집, JSON body 최대 32 KiB |
+
+모니터링(적용)은 `SUPER_ADMIN`만 접근한다. `range`에 따라 1시간/6시간/24시간/3일/7일을 30/60/300/900/1800초 간격으로 조회한다. 성공 시 `data`는 `range`, `start`, `end`, `step`(Unix 초 및 초 단위 간격), `partial`, `series`, `alerts`로 구성된다. `series`의 키별 배열에서 i번째 값은 `start + i * step` 시점이다. 수집 누락과 계산할 수 없는 지연 시간은 `null`이다. 일부 조회 실패 시 `partial=true`와 함께 조회 가능한 결과만 반환한다. `alerts`는 선택 기간 내 발화한 규칙명, 심각도, 관측 시작과 종료 추정 시각(`name`, `severity`, `start`, `end`)을 제공하며 활성 상태의 `end`는 `null`이다. 종료는 마지막 표본에서 규칙 평가 주기 30초를 더해 추정하므로 수집 중단과 실제 해제는 구분이 필요하다. 서버는 기간별 결과를 30초 캐시한다. 지원하지 않는 기간은 400(`C001`), 지표 조회 불가는 503(`C013`)으로 응답한다.
 
 `GET /api/v1/admin/moderation-audits`는 기존 `boardUrl`, `actorUserId` 정확 일치 필터를 호환성 목적으로
 유지하며, 관리자 대시보드의 이름 기반 조회를 위해 `boardName`, `actorName` 선택 파라미터를 추가로

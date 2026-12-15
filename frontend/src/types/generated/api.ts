@@ -308,6 +308,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/monitoring": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getMonitoring"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/reports": {
         parameters: {
             query?: never;
@@ -3361,6 +3377,21 @@ export interface components {
             summary?: string;
             title?: string;
         };
+        AdminMonitoringResponse: {
+            alerts?: components["schemas"]["Alert"][];
+            /** Format: int64 */
+            end?: number;
+            partial?: boolean;
+            range?: string;
+            /** @description 지표별로 start부터 end까지 step초 간격의 값을 제공합니다. 누락되거나 유한하지 않은 값은 null입니다. */
+            series?: {
+                [key: string]: number[];
+            };
+            /** Format: int64 */
+            start?: number;
+            /** Format: int32 */
+            step?: number;
+        };
         AdminResponse: {
             active?: boolean;
             /** Format: int64 */
@@ -3498,6 +3529,22 @@ export interface components {
             description?: string;
             name?: string;
             status?: string;
+        };
+        Alert: {
+            /**
+             * Format: int64
+             * @description 경보 종료 추정 시각입니다. 조회 종료 시점에도 발령 중이면 null입니다.
+             */
+            end?: number | null;
+            name?: string;
+            severity?: string;
+            /** Format: int64 */
+            start?: number;
+        };
+        ApiResponseAdminMonitoringResponse: {
+            data?: components["schemas"]["AdminMonitoringResponse"];
+            error?: components["schemas"]["ErrorResponse"];
+            success?: boolean;
         };
         ApiResponseAdminResponse: {
             data?: components["schemas"]["AdminResponse"];
@@ -7015,6 +7062,28 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ApiResponsePageResponseModerationAuditLogResponse"];
+                };
+            };
+        };
+    };
+    getMonitoring: {
+        parameters: {
+            query?: {
+                range?: "1h" | "6h" | "24h" | "3d" | "7d";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseAdminMonitoringResponse"];
                 };
             };
         };

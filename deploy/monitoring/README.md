@@ -71,7 +71,8 @@ Validate and start:
 promtool check config /etc/prometheus/prometheus.yml
 promtool check rules /etc/prometheus/noviis-alerts.yml
 sudo systemctl daemon-reload
-sudo systemctl enable --now prometheus grafana-server
+sudo systemctl enable --now prometheus
+sudo systemctl start grafana-server  # temporary comparison before switching to on-demand use
 curl -fsS http://127.0.0.1:8081/actuator/prometheus >/dev/null
 curl -fsS http://127.0.0.1:9090/-/ready
 curl -fsS http://127.0.0.1:9090/metrics >/dev/null
@@ -89,9 +90,57 @@ The fixture is CI-only and does not need to be installed under `/etc/prometheus`
 
 Open Grafana only through an SSH tunnel: `ssh -L 3000:127.0.0.1:3000 ubuntu@<host>` and browse to `http://127.0.0.1:3000`.
 
+## Admin monitoring and on-demand Grafana
+
+The Vue route `/admin/monitoring` and Spring endpoint `GET /api/v1/admin/monitoring` require
+`SUPER_ADMIN`. The browser sends one of `1h`, `6h`, `24h` (default), `3d`, `7d` to Spring.
+Spring uses fixed queries on loopback, bounds the response and caches each range for 30 seconds.
+Chart points use 30, 60, 300, 900 and 1800 second steps respectively. The history uses original
+`ALERTS` firing samples, so short incidents remain visible on long ranges. A first timestamp may
+be clipped by the selected window or retention. A last firing sample plus 30 seconds estimates
+resolution. Verify scrape gaps and rule health before treating a missing series as recovery.
+
+### Rollout on the application EC2 instance
+
+1. Deploy `noviis_mcp` with the loopback-only `GET http://127.0.0.1:8001/metrics` first.
+   Confirm the response passes `promtool check metrics`. Keep Nginx restricted to the exact
+   `/mcp` location. The target name is `noviis-mcp`. Missing or failed scrapes for two minutes
+   trigger `NoviIsMcpDown`. The MCP tool counters classify protocol errors even on HTTP 200.
+2. Review the live configuration against the approved prior version. Back up both YAML files
+   and the watchdog digest outside the rule glob. Validate the new rules and staged config
+   with the pinned promtool. Install both reviewed files, check the installed config, then
+   `sudo systemctl reload prometheus`. Check successful reload, unchanged existing targets,
+   the new target, all rule evaluations and the Alertmanager connection. Refresh the approved
+   watchdog digest using the procedure below and run the independent health check.
+3. The dashboard records below begin at activation. They do not backfill prior periods.
+   Rates need at least two samples. Healthy counters can yield zero while percentiles are
+   undefined without observations. Missing samples remain gaps. Compare at the same timestamp
+   and step after deploying the backend and frontend. Use the provisioned Grafana Prometheus
+   data source, including Explore for expressions without a matching panel.
+4. Verify backend availability, JVM heap, CPU, queue depth, MCP status and alert history.
+   For bounded checks use one hour first. Check the 7-day view separately. Keep Grafana
+   running if values disagree, unrelated dashboards depend on it or Grafana-managed alerts
+   still require it. After parity and independent alerting are verified, run
+   `sudo systemctl disable --now grafana-server`. Verify disabled and inactive states,
+   Prometheus readiness, the watchdog and Alertmanager. Retain Grafana configuration and data.
+   To use it again check preflight capacity, start it with `sudo systemctl start grafana-server`
+   and access it via SSH. Stop it after use. To restore automatic startup after preflight
+   use `sudo systemctl enable --now grafana-server`.
+5. For a failed collection rollout restore the saved rules and config, revalidate and reload,
+   then restore the matching digest and verify the watchdog. Revert the collection config
+   before rolling back MCP. The web application can be rolled back independently.
+   During an application outage use the Prometheus API over SSH. Alertmanager remains
+   independent of Spring and Grafana. Neither dashboard covers a total EC2 outage.
+
+| Five-minute records | Meaning |
+|---|---|
+| `noviis:http_rps:rate5m`, `noviis:http_5xx_rps:rate5m` | Completed application requests per second and 5xx subset |
+| `noviis:http_latency_bucket:rate5m`, `noviis:http_p95_seconds:rate5m`, `noviis:http_p99_seconds:rate5m` | Bucket rates grouped by le and interactive latency excluding streams and actuator, in seconds |
+| `noviis:mcp_tool_rps:rate5m`, `noviis:mcp_tool_errors_rps:rate5m`, `noviis:mcp_tool_p95_seconds:rate5m` | MCP tool outcomes per second and aggregate tool latency in seconds |
+
 ## Alert thresholds and metric semantics
 
-Deployment follow-up debt is exported through the node-exporter textfile collector as `noviis_deployment_cleanup_debt`. Install `record-cleanup-debt.sh` as `/usr/local/sbin/record-noviis-cleanup-debt` and use the checked-in exporter override. Under the separately provisioned hardened host profile, successful cleanup writes zero; failed retention, incoming-release cleanup, or status diagnostics write one and alert after 15 minutes. The current inline production workflows do not invoke this writer. The six `noviis_deployment_cleanup_expected` recording rules belong to `prometheus/optional/noviis-deployment-profile.yml`, not the baseline rules. The default configuration accepts `/etc/prometheus/optional/*.yml`, but that directory must contain no deployment-profile file for the inline model: otherwise missing unprovisioned writers produce false alerts. Install the optional file only after explicitly adopting the hardened deployment profile, provisioning every expected writer/label, and verifying their initial samples. Validate and reload Prometheus, refresh its approved watchdog configuration digest, and verify the active rule groups. When retiring that profile, remove its expectation file under the approved maintenance change before removing writers; do not disable unrelated host monitoring. Baseline inline deployments load 84 rules; opting into these six expectations brings the total to 90. CI validates both the inline no-writer case and the enabled-profile missing-writer alert. The rules retain the legacy `seo_submission` debt label, but current production workflows and the SEO monitor only verify public SEO endpoints and perform no search-engine submission. Do not treat that label as evidence of an active submission integration. Incoming release reconciliation also exports `noviis_deployment_incoming_orphans` and `noviis_deployment_incoming_orphan_oldest_age_seconds`; any orphan persisting for 15 minutes is a warning, and an orphan older than one hour is escalated to critical. Re-run the component-specific `reconcile incoming_release` command after removing only verified, unreferenced release directories.
+Deployment follow-up debt is exported through the node-exporter textfile collector as `noviis_deployment_cleanup_debt`. Install `record-cleanup-debt.sh` as `/usr/local/sbin/record-noviis-cleanup-debt` and use the checked-in exporter override. Under the separately provisioned hardened host profile, successful cleanup writes zero; failed retention, incoming-release cleanup, or status diagnostics write one and alert after 15 minutes. The current inline production workflows do not invoke this writer. The six `noviis_deployment_cleanup_expected` recording rules belong to `prometheus/optional/noviis-deployment-profile.yml`, not the baseline rules. The default configuration accepts `/etc/prometheus/optional/*.yml`, but that directory must contain no deployment-profile file for the inline model: otherwise missing unprovisioned writers produce false alerts. Install the optional file only after explicitly adopting the hardened deployment profile, provisioning every expected writer/label, and verifying their initial samples. Validate and reload Prometheus, refresh its approved watchdog configuration digest, and verify the active rule groups. When retiring that profile, remove its expectation file under the approved maintenance change before removing writers; do not disable unrelated host monitoring. Baseline inline deployments load 93 rules. Opting into these six expectations brings the total to 99. CI validates both the inline no-writer case and the enabled-profile missing-writer alert. The rules retain the legacy `seo_submission` debt label, but current production workflows and the SEO monitor only verify public SEO endpoints and perform no search-engine submission. Do not treat that label as evidence of an active submission integration. Incoming release reconciliation also exports `noviis_deployment_incoming_orphans` and `noviis_deployment_incoming_orphan_oldest_age_seconds`; any orphan persisting for 15 minutes is a warning, and an orphan older than one hour is escalated to critical. Re-run the component-specific `reconcile incoming_release` command after removing only verified, unreferenced release directories.
 
 `noviis_scheduler_last_success_timestamp_seconds` advances only after a scheduled method completes successfully. A failed run records the existing error timer but does not overwrite its previous success timestamp. The stale and heartbeat startup grace calculations use only `process_start_time_seconds{job="noviis-backend"}`; Prometheus uptime or restart cannot bypass backend startup grace or produce a backend restart event. A missing timestamp becomes stale only after the backend process has been up longer than that job's threshold.
 

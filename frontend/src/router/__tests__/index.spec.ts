@@ -105,6 +105,7 @@ vi.mock('@/views/emoticon/EmoticonList.vue', () => ({ default: { template: '<div
 vi.mock('@/views/emoticon/EmoticonRegister.vue', () => ({ default: { template: '<div>EmoticonRegister</div>' } }))
 vi.mock('@/views/emoticon/EmoticonDetail.vue', () => ({ default: { template: '<div>EmoticonDetail</div>' } }))
 vi.mock('@/views/emoticon/EmoticonEdit.vue', () => ({ default: { template: '<div>EmoticonEdit</div>' } }))
+vi.mock('@/views/admin/AdminMonitoring.vue', () => ({ default: { template: '<div>AdminMonitoring</div>' } }))
 vi.mock('@/views/admin/AdminDashboard.vue', () => ({ default: { template: '<div>AdminDashboard</div>' } }))
 vi.mock('@/views/admin/UserManagement.vue', () => ({ default: { template: '<div>UserManagement</div>' } }))
 vi.mock('@/views/admin/BoardManagement.vue', () => ({ default: { template: '<div>BoardManagement</div>' } }))
@@ -360,6 +361,16 @@ describe('Router Navigation Guards', () => {
         mockAuthStore.user = { role: 'SUPER_ADMIN' }
         await router.push('/admin/dashboard')
         expect(router.currentRoute.value.name).toBe('AdminDashboard')
+    })
+
+    it('restricts monitoring to super admins', async () => {
+        mockAuthStore.isAuthenticated = true
+        mockAuthStore.user = { role: 'ADMIN' }
+        await router.push('/admin/monitoring')
+        expect(router.currentRoute.value.name).toBe('home')
+        mockAuthStore.user = { role: 'SUPER_ADMIN' }
+        await router.push('/admin/monitoring')
+        expect(router.currentRoute.value.name).toBe('AdminMonitoring')
     })
 
     it('checks board write permission before entering post write route', async () => {

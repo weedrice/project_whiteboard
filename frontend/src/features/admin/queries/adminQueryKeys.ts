@@ -1,3 +1,5 @@
+import type { MonitoringRange } from '@/types/adminMonitoring'
+
 function snapshotParams<TParams extends object>(params: TParams): TParams {
     return { ...params }
 }
@@ -27,6 +29,7 @@ export const adminQueryKeys = {
     ipBlocks: <TParams extends object>(params: TParams) => ['admin', 'ip-blocks', snapshotParams(params)] as const,
     configs: ['admin', 'configs'] as const,
     stats: ['admin', 'stats'] as const,
+    monitoring: (range: MonitoringRange) => ['admin', 'monitoring', range] as const,
     deepStats: (days: 30 | 90) => ['admin', 'stats', 'deep', days] as const,
     boards: ['admin', 'boards'] as const,
     boardManager: (boardId: number | null) => ['admin', 'board-manager', boardId] as const,

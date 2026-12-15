@@ -68,6 +68,38 @@ groups:
         expr: vector(108000)
         labels: { cadence: daily, scheduled_job: VerificationCodeCleanupScheduler.cleanupExpiredVerificationCodes, threshold: 30h }
 
+      # Keep dashboard range queries independent of endpoint/tool cardinality.
+      # Preserve absence on a failed scrape. A healthy counter with no errors is zero.
+      - record: noviis:http_rps:rate5m
+        expr: >-
+          sum(rate(http_server_requests_seconds_count{job="noviis-backend"}[5m]))
+          and on() (up{job="noviis-backend"} == 1)
+      - record: noviis:http_5xx_rps:rate5m
+        expr: >-
+          (sum(rate(http_server_requests_seconds_count{job="noviis-backend",status=~"5.."}[5m]))
+          or (0 * noviis:http_rps:rate5m)) and on() noviis:http_rps:rate5m
+      # Exclude long-lived streams and management traffic from interactive latency.
+      - record: noviis:http_latency_bucket:rate5m
+        expr: >-
+          sum by (le) (rate(http_server_requests_seconds_bucket{job="noviis-backend",uri!~".*/stream|/actuator.*"}[5m]))
+          and on() (up{job="noviis-backend"} == 1)
+      - record: noviis:http_p95_seconds:rate5m
+        expr: histogram_quantile(0.95, noviis:http_latency_bucket:rate5m)
+      - record: noviis:http_p99_seconds:rate5m
+        expr: histogram_quantile(0.99, noviis:http_latency_bucket:rate5m)
+      - record: noviis:mcp_tool_rps:rate5m
+        expr: >-
+          sum(rate(noviis_mcp_tool_calls_total{job="noviis-mcp"}[5m]))
+          and on() (up{job="noviis-mcp"} == 1)
+      - record: noviis:mcp_tool_errors_rps:rate5m
+        expr: >-
+          (sum(rate(noviis_mcp_tool_calls_total{job="noviis-mcp",outcome="error"}[5m]))
+          or (0 * noviis:mcp_tool_rps:rate5m)) and on() noviis:mcp_tool_rps:rate5m
+      - record: noviis:mcp_tool_p95_seconds:rate5m
+        expr: >-
+          histogram_quantile(0.95, sum by (le) (rate(noviis_mcp_tool_duration_seconds_bucket{job="noviis-mcp"}[5m])))
+          and on() (up{job="noviis-mcp"} == 1)
+
       - alert: NoviIsAlertmanagerDown
         expr: up{job="alertmanager"} == 0 or absent(up{job="alertmanager"})
         for: 2m
@@ -82,6 +114,11 @@ groups:
         for: 2m
         labels: { severity: critical }
         annotations: { summary: "NoviIs backend metrics scrape has failed for 2 minutes" }
+      - alert: NoviIsMcpDown
+        expr: up{job="noviis-mcp"} == 0 or absent(up{job="noviis-mcp"})
+        for: 2m
+        labels: { severity: critical }
+        annotations: { summary: "NoviIs MCP metrics scrape has failed for 2 minutes" }
       - alert: NoviIsPrometheusSelfScrapeDown
         expr: up{job="prometheus"} == 0 or absent(up{job="prometheus"})
         for: 2m

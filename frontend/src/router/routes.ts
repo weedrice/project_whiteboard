@@ -170,6 +170,7 @@ export const routes: RouteRecordRaw[] = [
         meta: { requiresAuth: true, roles: ['SUPER_ADMIN'], layout: 'AdminLayout' },
         children: [
             { path: 'dashboard', name: 'AdminDashboard', component: () => import('@/views/admin/AdminDashboard.vue') },
+            { path: 'monitoring', name: 'AdminMonitoring', component: () => import('@/views/admin/AdminMonitoring.vue') },
             { path: 'users', name: 'UserManagement', component: () => import('@/views/admin/UserManagement.vue') },
             { path: 'boards', name: 'BoardManagement', component: () => import('@/views/admin/BoardManagement.vue') },
             { path: 'shop', name: 'ShopManagement', component: () => import('@/views/admin/ShopManagement.vue') },
