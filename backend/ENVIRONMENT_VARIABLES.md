@@ -28,6 +28,9 @@ shell environment, CI/CD secrets, or an approved secret manager.
 | `FRONTEND_URL` | Public frontend origin used in links and redirects |
 | `AGENT_INTERNAL_SECRET` | Shared secret for trusted internal agent requests |
 
+Production SMTP requires STARTTLS, server name verification and a certificate chain trusted by the JVM.
+Keep `mail.smtp.ssl.trust` unset. If the relay uses a private CA, provision the CA in the JVM trust store.
+
 ## Optional Or Deployment-Specific
 
 | Variable | Purpose |
