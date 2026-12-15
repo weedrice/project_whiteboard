@@ -1,3 +1,4 @@
+import type { MonitoringRange, MonitoringSnapshot } from '@/types/adminMonitoring'
 import api from '@/api'
 import type { AxiosRequestConfig } from 'axios'
 import type { ApiResponse, DashboardStats, DeepDashboardStats, GlobalConfig } from '@/types'
@@ -16,6 +17,13 @@ export const adminSystemApi = {
     },
     deleteConfig(key: string, config?: AxiosRequestConfig) {
         return api.delete<ApiResponse<void>>(`/admin/configs/${encodePathSegment(key)}`, config)
+    },
+    getMonitoring(range: MonitoringRange, config?: AxiosRequestConfig) {
+        return api.get<ApiResponse<MonitoringSnapshot>>('/admin/monitoring', {
+            ...config,
+            params: { range },
+            skipGlobalErrorHandler: true,
+        })
     },
     getDashboardStats(config?: AxiosRequestConfig) {
         return getWithOptionalConfig<ApiResponse<DashboardStats>>('/admin/stats', config)

@@ -4,6 +4,7 @@ import { useRoute } from 'vue-router'
 import {
   ChevronDown,
   LayoutDashboard,
+  Activity,
   Users,
   ShieldAlert,
   Settings,
@@ -31,6 +32,7 @@ const isMobileMenuOpen = ref(false)
 
 const navigation = computed(() => [
   { name: t('admin.menu.dashboard'), href: '/admin/dashboard', icon: LayoutDashboard },
+  { name: t('admin.monitoring.title'), href: '/admin/monitoring', icon: Activity },
   { name: t('admin.menu.users'), href: '/admin/users', icon: Users },
   { name: t('admin.menu.boards'), href: '/admin/boards', icon: LayoutDashboard },
   { name: t('admin.menu.shop'), href: '/admin/shop', icon: Store },
@@ -114,7 +116,7 @@ watch(
         <nav
           v-if="isMobileMenuOpen"
           id="admin-mobile-nav"
-          class="border-t border-[var(--nv-line)] px-2 py-2"
+          class="max-h-[calc(100dvh-3.5rem)] overflow-y-auto border-t border-[var(--nv-line)] px-2 py-2"
           :aria-label="t('admin.layout.title')"
         >
           <router-link
