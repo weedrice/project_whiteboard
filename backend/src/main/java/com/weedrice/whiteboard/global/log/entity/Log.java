@@ -17,6 +17,8 @@ import jakarta.persistence.*;
 })
 public class Log extends BaseTimeEntity {
 
+    public static final String API_LOG_PREFIX = "[API LOG] ";
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "log_id")

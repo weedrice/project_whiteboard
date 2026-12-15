@@ -144,7 +144,7 @@
 | `reports` | 신고 |
 | `sanctions` | 제재 기록 |
 | `ip_blocks` | IP 차단 |
-| `logs` | 감사 로그 |
+| `logs` | 감사 로그. `details`가 `[API LOG] `로 시작하는 일반 API 활동 기록은 생성 후 3개월이 지나면 매일 04:10(한국 시간)에 정리한다. |
 | `moderation_audit_logs` | 관리자·스페이스 매니저의 moderation 감사 기록 |
 | `error_logs` | 에러 로그 |
 | `global_configs` | 동적 전역 설정 |

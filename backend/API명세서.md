@@ -718,7 +718,7 @@ MESSAGE 알림 설정이 꺼져 있어도 기존 전달 outbox 처리 커밋 후
 | `GET` | `/api/v1/boards/{boardUrl}/manager/reports` | 스페이스 매니저 신고 목록 |
 | `GET` | `/api/v1/boards/{boardUrl}/manager/audits` | 스페이스 매니저 moderation 감사 로그 |
 | `GET` | `/api/v1/admin/moderation-audits` | 전체 moderation 감사 로그 |
-| `GET` | `/api/v1/admin/logs` | 사용자 행위 감사 로그 페이지 조회(`page`, `size`) |
+| `GET` | `/api/v1/admin/logs` | 사용자 행위 감사 로그 페이지 조회(`page`, `size`). 일반 API 활동 기록은 3개월이 지난 뒤 일일 정리 대상이다. |
 | `GET` | `/api/v1/admin/error-logs` | 에러 로그 목록 |
 | `GET` | `/api/v1/admin/error-logs/{errorLogId}` | 에러 로그 상세 |
 | `PUT` | `/api/v1/admin/error-logs/{errorLogId}/resolve` | 에러 로그 확인 처리 |
