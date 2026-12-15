@@ -31,6 +31,7 @@
 | `GET` | `/api/v1/admin/ip-blocks` | 차단 IP 목록 조회 |
 | `GET` | `/api/v1/admin/stats` | 대시보드 요약 통계 조회 |
 | `GET` | `/api/v1/admin/stats/deep` | 기간별 심화 통계 조회 |
+| `GET` | `/api/v1/admin/monitoring` | 슈퍼관리자 전용 운영 지표와 경고 이력 |
 | `PUT` | `/api/v1/admin/boards/order` | 전체 스페이스 순서 원자적 변경 |
 | `GET` | `/api/v1/admin/inquiries` | 문의 게시글 목록 |
 | `GET` | `/api/v1/admin/inquiries/{postId}` | 문의 게시글 상세 |
