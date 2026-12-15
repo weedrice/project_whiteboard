@@ -167,12 +167,14 @@ public class PushSubscriptionService {
                 .filter(subscription -> userId.equals(subscription.getUser().getUserId())
                         && familyId.equals(subscription.getSessionFamilyId()))
                 .orElse(null);
-        if (current != null) {
-            pushSubscriptionRepository.delete(current);
-            pushSubscriptionRepository.flush();
-            pushDeliveryJobRepository.redactForSubscriptionSnapshot(
-                    current.getSubscriptionId(), current.getModifiedAt());
+        if (current == null) {
+            // A delayed request from another session must not change the current push preference.
+            return;
         }
+        pushSubscriptionRepository.delete(current);
+        pushSubscriptionRepository.flush();
+        pushDeliveryJobRepository.redactForSubscriptionSnapshot(
+                current.getSubscriptionId(), current.getModifiedAt());
         userSettingsService.setPushEnabledForLockedUser(
                 user,
                 pushSubscriptionRepository.existsByUser_UserId(userId));

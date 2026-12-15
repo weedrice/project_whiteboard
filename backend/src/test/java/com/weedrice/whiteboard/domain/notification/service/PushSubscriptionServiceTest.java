@@ -382,6 +382,52 @@ class PushSubscriptionServiceTest {
     }
 
     @Test
+    void staleUnsubscribeLeavesTheNewFamilyItsDeliveriesAndPreferencesUntouched() {
+        User user = mock(User.class);
+        when(user.getUserId()).thenReturn(9L);
+        when(userResolver.resolveForUpdate(9L)).thenReturn(user);
+        PushSubscriptionRequest request = request("https://push.example/rebound");
+        UUID newFamily = UUID.randomUUID();
+        PushSubscription rebound = PushSubscription.builder().user(user).sessionFamilyId(newFamily).build();
+        when(repository.findByEndpoint(request.getEndpoint())).thenReturn(Optional.of(rebound));
+
+        service.unsubscribe(9L, FAMILY, request);
+
+        assertEquals(newFamily, rebound.getSessionFamilyId());
+        verify(repository, never()).delete(any());
+        verifyNoInteractions(jobs, settingsService);
+    }
+
+    @Test
+    void unsubscribeIgnoresAnAlreadyRemovedSubscription() {
+        User user = mock(User.class);
+        PushSubscriptionRequest request = request("https://push.example/removed");
+        when(userResolver.resolveForUpdate(9L)).thenReturn(user);
+        when(repository.findByEndpoint(request.getEndpoint())).thenReturn(Optional.empty());
+
+        service.unsubscribe(9L, FAMILY, request);
+
+        verify(repository, never()).delete(any());
+        verifyNoInteractions(jobs, settingsService);
+    }
+
+    @Test
+    void unsubscribeIgnoresASubscriptionOwnedByAnotherUser() {
+        User user = mock(User.class);
+        User owner = mock(User.class);
+        when(owner.getUserId()).thenReturn(10L);
+        when(userResolver.resolveForUpdate(9L)).thenReturn(user);
+        PushSubscriptionRequest request = request("https://push.example/other-owner");
+        PushSubscription subscription = PushSubscription.builder().user(owner).sessionFamilyId(FAMILY).build();
+        when(repository.findByEndpoint(request.getEndpoint())).thenReturn(Optional.of(subscription));
+
+        service.unsubscribe(9L, FAMILY, request);
+
+        verify(repository, never()).delete(any());
+        verifyNoInteractions(jobs, settingsService);
+    }
+
+    @Test
     void unsubscribeReflectsWhetherAnotherSubscriptionRemains() {
         User user = mock(User.class);
         PushSubscriptionRequest request = request("https://push.example/remove");
