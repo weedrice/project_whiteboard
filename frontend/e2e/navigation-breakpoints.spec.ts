@@ -1,8 +1,49 @@
 import { expect, test } from '@playwright/test'
 import { installMockApi, mockUser } from './fixtures/mockApi'
 
+for (const [day, season, hasAccessory] of [
+  ['2026-01-15', 'new-year', false],
+  ['2026-03-15', 'spring', true],
+  ['2026-07-15', 'summer', true],
+  ['2026-10-31', 'halloween', true],
+  ['2026-12-15', 'winter', false],
+  ['2026-12-25', 'winter', true],
+] as const) {
+  test(`${season} decorations preserve the home link and respect reduced motion on ${day}`, async ({ page }) => {
+    await page.clock.setFixedTime(new Date(`${day}T12:00:00+09:00`))
+    await installMockApi(page, { authenticated: false })
+    await page.emulateMedia({ reducedMotion: 'no-preference' })
+    await page.goto('/terms')
+    const home = page.getByRole('link', { name: '노비스 홈', exact: true })
+    const accessory = home.locator('.logo-accessory')
+    const particles = home.locator('.logo-particles')
+    const layers = hasAccessory ? [particles, accessory] : [particles]
+    for (const width of [320, 1280]) {
+      await page.setViewportSize({ width, height: 900 })
+      for (const layer of layers) {
+        await expect(layer).toBeVisible()
+        await expect(layer).toHaveAttribute('data-season', season)
+        await expect(layer).toHaveAttribute('aria-hidden', 'true')
+        await expect(layer).toHaveCSS('pointer-events', 'none')
+      }
+      if (!hasAccessory) await expect(accessory).toHaveCount(0)
+      await expect(home.locator('img:visible')).toHaveCSS('height', '32px')
+      await expect(home).toHaveCSS('height', '44px')
+    }
+    const animation = season === 'new-year' || season === 'summer'
+      ? () => particles.locator(':scope > i:first-child').evaluate(el => getComputedStyle(el).animationName)
+      : () => particles.evaluate(el => getComputedStyle(el, '::before').animationName)
+    await expect.poll(animation).not.toBe('none')
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await expect.poll(animation).toBe('none')
+    for (const layer of layers) await expect(layer).toBeVisible()
+    await home.click()
+    await expect(page).toHaveURL(/\/$/)
+  })
+}
+
 for (const authenticated of [false, true]) {
-  for (const width of [390, 639, 640, 700, 767, 768, 1280]) {
+  for (const width of [320, 390, 639, 640, 700, 767, 768, 1280]) {
     test(`space navigation remains available at ${width}px (${authenticated ? 'member' : 'guest'})`, async ({ page }) => {
       await page.setViewportSize({ width, height: 900 })
       await installMockApi(page, { authenticated })
@@ -13,6 +54,11 @@ for (const authenticated of [false, true]) {
       }
       await page.goto('/board/general/post/1')
       await expect(page.getByRole('heading', { name: 'Accessible post' })).toBeVisible()
+
+      const homeLogo = page.getByRole('link', { name: '노비스 홈', exact: true }).locator('img:visible')
+      await expect(homeLogo).toHaveCount(1)
+      await expect(homeLogo).toHaveJSProperty('naturalWidth', width < 768 ? 322 : 380)
+      await expect(homeLogo).toHaveCSS('height', '32px')
 
       const bottomNav = page.locator('.nv-mobile-nav')
       const desktopSpaces = page.locator('#all-board-dropdown-trigger')

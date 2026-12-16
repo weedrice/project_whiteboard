@@ -85,7 +85,6 @@ it.each(['success', 'individual failure', 'total failure'])(
         await mkdir(join(dir, 'dist/board/free/post'), { recursive: true })
         await mkdir(join(dir, 'public'), { recursive: true })
         await mkdir(join(dir, 'scripts/assets/fonts'), { recursive: true })
-        await copyFile(resolve('public/favicon.ico'), join(dir, 'public/favicon.ico'))
         await copyFile(resolve('scripts/assets/fonts/NotoSansKR-Regular.otf'), join(dir, 'scripts/assets/fonts/NotoSansKR-Regular.otf'))
         await writeFile(join(dir, 'dist/index.html'), indexHtml, 'utf8')
         await writeFile(join(dir, 'dist/board/free/post/index.html'), 'existing parent', 'utf8')

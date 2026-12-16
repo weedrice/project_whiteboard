@@ -7,7 +7,7 @@ const readFile = vi.fn()
 const distDir = resolve(process.cwd(), 'dist')
 const firstPost = 'board/free/post/1/index.html'
 const secondPost = 'board/free/post/2/index.html'
-const imagePath = '/img/og/community-brand-v2.png'
+const imagePath = '/img/og/community-brand-v3.png'
 
 function postHtml(path = imagePath) {
     return `<meta property="og:image" content="https://noviis.kr${path}">

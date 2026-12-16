@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { Resvg } from '@resvg/resvg-js'
 import {
     buildPostOgMeta,
-    loadOgIcon,
+    loadOgLogo,
     renderSiteOgImage,
     resolveSiteOgImage,
 } from '../og-image.mjs'
@@ -23,8 +23,6 @@ afterEach(async () => {
 describe('static community OG images', () => {
     it('keeps generated-image typography in one named scale', () => {
         expect(OG_TEXT_SIZE).toEqual({
-            brand: 30,
-            boardName: 22,
             title: 56,
             titleCompact: 46,
             tagline: 21,
@@ -32,8 +30,9 @@ describe('static community OG images', () => {
         })
     })
 
-    it('loads the favicon PNG as a stable data URL', async () => {
-        await expect(loadOgIcon()).resolves.toMatch(/^data:image\/png;base64,/)
+    it('uses the same SVG as the light desktop header', async () => {
+        const logo = await readFile('src/assets/noviis.svg')
+        await expect(loadOgLogo()).resolves.toBe(`data:image/svg+xml;base64,${logo.toString('base64')}`)
     })
 
     it('renders the brand image to a 1200x630 PNG', async () => {
@@ -53,6 +52,7 @@ describe('static community OG images', () => {
             }
             return count
         }
+        expect(darkPixels(190, 70, 460, 170), 'wordmark must be visible').toBeGreaterThan(1000)
         expect(darkPixels(70, 525, 450, 580), 'Korean footer must remain inside the image').toBeGreaterThan(100)
         expect(darkPixels(1000, 525, 1130, 580), 'site domain must remain inside the image').toBeGreaterThan(50)
         expect(darkPixels(0, 590, 1200, 630), 'footer must keep its bottom margin').toBe(0)
@@ -66,7 +66,7 @@ describe('static community OG images', () => {
         validatePng(png)
 
         expect(image.generated).toBe(true)
-        expect(image.url).toContain('/img/og/community-brand-v2.png')
+        expect(image.url).toContain('/img/og/community-brand-v3.png')
         const html = buildPostOgMeta(image)
         expect(html).not.toContain('/files/first.webp')
         expect(validatePrerenderHtml(html)).toEqual(new URL(image.url))
@@ -107,7 +107,7 @@ describe('static community OG images', () => {
 
     it('uses only generic page metadata and never claims a static article author or date', () => {
         const image = {
-            url: 'https://noviis.kr/img/og/community-brand-v2.png',
+            url: 'https://noviis.kr/img/og/community-brand-v3.png',
             alt: 'NoviIs 공유 이미지',
             generated: true,
         }

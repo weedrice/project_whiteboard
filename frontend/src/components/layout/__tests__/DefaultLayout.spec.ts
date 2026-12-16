@@ -1,8 +1,14 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { mount, RouterLinkStub } from '@vue/test-utils'
-import { defineComponent, h, nextTick, ref } from 'vue'
+import { defineComponent, h, nextTick, reactive, ref } from 'vue'
+import logoLight from '@/assets/noviis.svg'
+import logoDark from '@/assets/noviis-dark.svg'
+import logoKoLight from '@/assets/noviis-ko.svg'
+import logoKoDark from '@/assets/noviis-ko-dark.svg'
 
 const routeState = ref({ name: 'home' as string | null, fullPath: '/' })
+const locale = ref('ko')
+const themeStore = reactive({ isDark: false })
 const routerPush = vi.fn()
 const toggleThemePreference = vi.hoisted(() => vi.fn())
 const authMocks = vi.hoisted(() => {
@@ -68,9 +74,7 @@ vi.mock('@/stores/auth', () => ({
 }))
 
 vi.mock('@/stores/theme', () => ({
-    useThemeStore: () => ({
-        isDark: false,
-    }),
+    useThemeStore: () => themeStore,
 }))
 
 vi.mock('@/composables/useThemePreference', () => ({
@@ -88,6 +92,7 @@ vi.mock('vue-i18n', async (importOriginal) => {
     return {
         ...actual,
         useI18n: () => ({
+            locale,
             t: (key: string, values?: Record<string, string>) => {
                 if (key === 'layout.a11y.openNotifications') return 'Open notifications'
                 if (key === 'layout.a11y.goToNotifications') return 'Go to notifications'
@@ -137,9 +142,6 @@ vi.mock('@/utils/keyboard', async (importOriginal) => ({
     isInputFocused: () => false,
 }))
 
-vi.mock('@/assets/noviis_logo.webp', () => ({ default: '/logo-light.webp' }))
-vi.mock('@/assets/noviis_logo_dark.webp', () => ({ default: '/logo-dark.webp' }))
-
 import DefaultLayout from '../DefaultLayout.vue'
 
 const MobileBottomNavStub = defineComponent({
@@ -155,6 +157,8 @@ const MobileBottomNavStub = defineComponent({
 describe('DefaultLayout', () => {
     beforeEach(() => {
         vi.clearAllMocks()
+        locale.value = 'ko'
+        themeStore.isDark = false
         toggleThemePreference.mockClear()
         authMocks.authStore.isAuthenticated = false
         authMocks.authStore.user = null
@@ -205,7 +209,7 @@ describe('DefaultLayout', () => {
         wrapper.unmount()
     })
 
-    it('keeps the desktop logo from shrinking when the header width is constrained', () => {
+    it('keeps the home logo at full width and selects the mobile language and theme', async () => {
         const wrapper = mount(DefaultLayout, {
             global: {
                 stubs: {
@@ -227,11 +231,28 @@ describe('DefaultLayout', () => {
         })
 
         const homeLink = wrapper.get('a[aria-label="Noviis home"]')
-        const desktopLogo = wrapper.get('img[alt="common.appName"]')
+        const desktopLogo = homeLink.get('img[alt="common.appName"]')
+        const mobileLogo = homeLink.get('img[alt=""]')
 
         expect(homeLink.classes()).toContain('shrink-0')
-        expect(desktopLogo.classes()).toContain('shrink-0')
-        expect(desktopLogo.classes()).toContain('object-contain')
+        expect(desktopLogo.classes()).toEqual(expect.arrayContaining(['shrink-0', 'object-contain', 'hidden', 'md:block']))
+        expect(mobileLogo.classes()).toContain('md:hidden')
+        expect(desktopLogo.attributes('src')).toBe(logoLight)
+        expect(mobileLogo.attributes('src')).toBe(logoKoLight)
+
+        themeStore.isDark = true
+        await nextTick()
+        expect(desktopLogo.attributes('src')).toBe(logoDark)
+        expect(mobileLogo.attributes('src')).toBe(logoKoDark)
+
+        for (const language of ['en', 'ja']) {
+            locale.value = language
+            await nextTick()
+            expect(homeLink.findAll('img')).toHaveLength(1)
+            expect(homeLink.get('img').attributes('src')).toBe(logoDark)
+            expect(homeLink.get('img').classes()).not.toContain('hidden')
+        }
+        wrapper.unmount()
     })
 
     it('does not own the app-wide notification stream lifecycle', () => {
