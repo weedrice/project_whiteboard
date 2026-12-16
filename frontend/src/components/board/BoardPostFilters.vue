@@ -175,7 +175,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="nv-board-toolbar-sticky flex items-center gap-2 px-4 py-3 sm:gap-3 sm:px-5">
+  <div class="nv-board-toolbar-sticky flex items-center gap-2 px-3 py-2 sm:gap-3 sm:px-5 sm:py-3">
     <div
       ref="filterRail"
       class="nv-board-filter-rail"
@@ -300,21 +300,19 @@ onBeforeUnmount(() => {
   width: max-content;
 }
 
-@media (max-width: 639px) {
-  .nv-board-filter-chip {
-    min-height: 2.75rem;
-  }
-}
-
 .nv-board-filter-track > .nv-board-filter-chip {
   min-width: max-content;
 }
 
-@media (max-width: 640px) {
+@media (max-width: 639px) {
+  .nv-board-filter-track {
+    gap: 0.375rem;
+  }
+
   .nv-board-filter-chip {
-  font-size: var(--text-xs);
+    font-size: var(--text-compact);
     min-height: 2.75rem;
-    padding: 0.4rem 0.7rem;
+    padding: 0.4rem 0.625rem;
   }
 }
 </style>
