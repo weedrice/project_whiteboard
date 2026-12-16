@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test'
 import { installMockApi, mockUser } from './fixtures/mockApi'
 
 for (const authenticated of [false, true]) {
-  for (const width of [390, 639, 640, 700, 767, 768, 1280]) {
+  for (const width of [320, 390, 639, 640, 700, 767, 768, 1280]) {
     test(`space navigation remains available at ${width}px (${authenticated ? 'member' : 'guest'})`, async ({ page }) => {
       await page.setViewportSize({ width, height: 900 })
       await installMockApi(page, { authenticated })
@@ -13,6 +13,11 @@ for (const authenticated of [false, true]) {
       }
       await page.goto('/board/general/post/1')
       await expect(page.getByRole('heading', { name: 'Accessible post' })).toBeVisible()
+
+      const homeLogo = page.getByRole('link', { name: '노비스 홈', exact: true }).locator('img:visible')
+      await expect(homeLogo).toHaveCount(1)
+      await expect(homeLogo).toHaveJSProperty('naturalWidth', width < 768 ? 322 : 380)
+      await expect(homeLogo).toHaveCSS('height', '32px')
 
       const bottomNav = page.locator('.nv-mobile-nav')
       const desktopSpaces = page.locator('#all-board-dropdown-trigger')

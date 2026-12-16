@@ -7,13 +7,13 @@ import { OG_TEXT_SIZE } from './static-typography-tokens.mjs'
 
 export const OG_IMAGE_WIDTH = 1200
 export const OG_IMAGE_HEIGHT = 630
-export const OG_TEMPLATE_VERSION = 'community-brand-v2'
+export const OG_TEMPLATE_VERSION = 'community-brand-v3'
 const SITE_OG_TITLE = '생각을 나누는 커뮤니티'
 
 const fontPath = resolve(process.cwd(), 'scripts', 'assets', 'fonts', 'NotoSansKR-Regular.otf')
-const iconPath = resolve(process.cwd(), 'public', 'favicon.ico')
+const logoPath = resolve(import.meta.dirname, '../src/assets/noviis.svg')
 let fontDataPromise
-let iconDataUrlPromise
+let logoDataUrlPromise
 
 const text = (value, style = {}) => ({
     type: 'div',
@@ -28,20 +28,19 @@ export async function loadOgFont() {
     return fontDataPromise
 }
 
-export async function loadOgIcon() {
-    iconDataUrlPromise ??= readFile(iconPath)
-        .then((icon) => `data:image/png;base64,${icon.toString('base64')}`)
-    return iconDataUrlPromise
+export async function loadOgLogo() {
+    logoDataUrlPromise ??= readFile(logoPath)
+        .then((logo) => `data:image/svg+xml;base64,${logo.toString('base64')}`)
+    return logoDataUrlPromise
 }
 
 // One brand image for every public artifact; post visibility can change after build.
-export async function renderSiteOgImage(fontData, iconDataUrl) {
-    const [resolvedFontData, resolvedIconDataUrl] = await Promise.all([
+export async function renderSiteOgImage(fontData, logoDataUrl) {
+    const [resolvedFontData, resolvedLogoDataUrl] = await Promise.all([
         fontData ?? loadOgFont(),
-        iconDataUrl ?? loadOgIcon(),
+        logoDataUrl ?? loadOgLogo(),
     ])
     const title = SITE_OG_TITLE
-    const boardName = 'NoviIs'
     const tree = {
         type: 'div',
         props: {
@@ -60,68 +59,12 @@ export async function renderSiteOgImage(fontData, iconDataUrl) {
             },
             children: [
                 {
-                    type: 'div',
+                    type: 'img',
                     props: {
-                        style: {
-                            alignItems: 'center',
-                            display: 'flex',
-                            gap: '24px',
-                        },
-                        children: [
-                            {
-                                type: 'div',
-                                props: {
-                                    style: {
-                                        alignItems: 'center',
-                                        background: '#e6e8f2',
-                                        border: '2px solid #d5d9ea',
-                                        boxSizing: 'border-box',
-                                        borderRadius: '24px',
-                                        display: 'flex',
-                                        height: '96px',
-                                        justifyContent: 'center',
-                                        width: '96px',
-                                    },
-                                    children: {
-                                        type: 'img',
-                                        props: {
-                                            alt: '',
-                                            height: 56,
-                                            src: resolvedIconDataUrl,
-                                            style: {
-                                                height: '56px',
-                                                objectFit: 'contain',
-                                                width: '56px',
-                                            },
-                                            width: 56,
-                                        },
-                                    },
-                                },
-                            },
-                            {
-                                type: 'div',
-                                props: {
-                                    style: {
-                                        display: 'flex',
-                                        flexDirection: 'column',
-                                        gap: '7px',
-                                    },
-                                    children: [
-                                        text('NOVIIS', {
-                                            color: '#1d2433',
-                                            fontSize: OG_TEXT_SIZE.brand,
-                                            fontWeight: 700,
-                                            letterSpacing: '0.12em',
-                                        }),
-                                        text(boardName, {
-                                            color: '#646772',
-                                            fontSize: OG_TEXT_SIZE.boardName,
-                                            fontWeight: 500,
-                                        }),
-                                    ],
-                                },
-                            },
-                        ],
+                        alt: 'noviis',
+                        src: resolvedLogoDataUrl,
+                        width: 380,
+                        height: 100,
                     },
                 },
                 text(title, {
@@ -145,7 +88,7 @@ export async function renderSiteOgImage(fontData, iconDataUrl) {
                             paddingTop: '26px',
                         },
                         children: [
-                            text('생각을 나누는 커뮤니티', {
+                            text('노비스', {
                                 color: '#646772',
                                 fontSize: OG_TEXT_SIZE.tagline,
                                 fontWeight: 500,

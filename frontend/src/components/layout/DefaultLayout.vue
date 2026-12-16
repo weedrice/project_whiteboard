@@ -25,12 +25,14 @@ import RecentBoardsBar from '@/components/layout/RecentBoardsBar.vue'
 import MobileBottomNav from '@/components/layout/MobileBottomNav.vue'
 import BadgeAwardCelebration from '@/components/user/BadgeAwardCelebration.vue'
 
-import logoLight from '@/assets/noviis_logo.webp'
-import logoDark from '@/assets/noviis_logo_dark.webp'
+import logoLight from '@/assets/noviis.svg'
+import logoDark from '@/assets/noviis-dark.svg'
+import logoKoLight from '@/assets/noviis-ko.svg'
+import logoKoDark from '@/assets/noviis-ko-dark.svg'
 
 const router = useRouter()
 const route = useRoute()
-const { t } = useI18n()
+const { t, locale } = useI18n()
 const authStore = useAuthStore()
 const themeStore = useThemeStore()
 const keyboardStore = useKeyboardStore()
@@ -38,6 +40,7 @@ const { requireAuth } = useAuthGuard()
 const { toggleTheme } = useThemePreference()
 
 const logoSrc = computed(() => (themeStore.isDark ? logoDark : logoLight))
+const logoKoSrc = computed(() => (themeStore.isDark ? logoKoDark : logoKoLight))
 
 const { useUnreadCount } = useNotification()
 const { data: unreadCount } = useUnreadCount()
@@ -135,10 +138,25 @@ const goToNotificationsPage = async () => {
     <nav class="nv-topnav">
       <div class="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
         <div class="flex shrink-0 items-center gap-3">
-          <router-link to="/" class="flex min-h-11 shrink-0 items-center gap-2 rounded-md nv-focus-ring" :aria-label="t('layout.a11y.homeLink', { appName: t('common.appName') })">
-            <img v-image-state :src="themeStore.isDark ? '/favicon_dark.ico' : '/favicon.ico'" alt="" width="32" height="32" class="h-8 w-8 rounded-[var(--nv-radius-xs)] md:hidden" />
-            <img v-image-state :src="logoSrc" :alt="$t('common.appName')" width="1239" height="419" class="hidden h-8 w-auto shrink-0 object-contain md:block" />
-            <span class="text-lg font-semibold tracking-[-0.04em] text-[var(--nv-ink)] md:hidden">{{ $t('common.appName') }}</span>
+          <router-link to="/" class="flex min-h-11 shrink-0 items-center rounded-md nv-focus-ring" :aria-label="t('layout.a11y.homeLink', { appName: t('common.appName') })">
+            <img
+              v-if="locale === 'ko'"
+              v-image-state
+              :src="logoKoSrc"
+              alt=""
+              width="322"
+              height="100"
+              class="h-8 w-auto shrink-0 object-contain md:hidden"
+            />
+            <img
+              v-image-state
+              :src="logoSrc"
+              :alt="$t('common.appName')"
+              width="380"
+              height="100"
+              class="h-8 w-auto shrink-0 object-contain"
+              :class="{ 'hidden md:block': locale === 'ko' }"
+            />
           </router-link>
 
           <div class="hidden items-center gap-2 md:flex">

@@ -35,7 +35,6 @@ it('keeps public post and board content out of every static release file before 
     await mkdir(join(dir, 'dist'), { recursive: true })
     await mkdir(join(dir, 'public'), { recursive: true })
     await mkdir(join(dir, 'scripts/assets/fonts'), { recursive: true })
-    await copyFile(resolve('public/favicon.ico'), join(dir, 'public/favicon.ico'))
     await copyFile(resolve('scripts/assets/fonts/NotoSansKR-Regular.otf'), join(dir, 'scripts/assets/fonts/NotoSansKR-Regular.otf'))
     await writeFile(join(dir, 'dist/index.html'), '<html><head><title>NoviIs</title></head><body><div id="app"></div></body></html>', 'utf8')
     const paths = ['/boards/', '/board/free/', '/board/free/post/17/']
@@ -64,7 +63,7 @@ it('keeps public post and board content out of every static release file before 
         if (entry.name.endsWith('.png')) validatePng(contents)
     }
     const postHtml = await readFile(join(dir, 'dist/board/free/post/17/index.html'), 'utf8')
-    expect(postHtml).toContain('community-brand-v2.png')
+    expect(postHtml).toContain('community-brand-v3.png')
     expect(postHtml).toContain('data-prerendered="true"')
     const manifest = JSON.parse(await readFile(join(dir, 'dist/.noviis-seo-release.json'), 'utf8'))
     expect(manifest).toMatchObject({ postUrlCount: 1, prerenderCount: 1, commitSha: 'a'.repeat(40) })
