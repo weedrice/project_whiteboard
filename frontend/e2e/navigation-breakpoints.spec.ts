@@ -1,6 +1,32 @@
 import { expect, test } from '@playwright/test'
 import { installMockApi, mockUser } from './fixtures/mockApi'
 
+test('December decorations preserve the home link and respect reduced motion', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2026-12-15T12:00:00+09:00'))
+  await installMockApi(page, { authenticated: false })
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await page.goto('/terms')
+  const home = page.getByRole('link', { name: '노비스 홈', exact: true })
+  const hat = home.locator('.winter-hat')
+  const snow = home.locator('.winter-snow')
+  for (const width of [320, 1280]) {
+    await page.setViewportSize({ width, height: 900 })
+    await expect(hat).toBeVisible()
+    await expect(hat).toHaveCSS('pointer-events', 'none')
+    await expect(snow).toHaveCSS('pointer-events', 'none')
+    await expect(snow).toHaveAttribute('aria-hidden', 'true')
+    await expect(home.locator('img:visible')).toHaveCSS('height', '32px')
+    await expect(home).toHaveCSS('height', '44px')
+  }
+  const animation = () => snow.evaluate(el => getComputedStyle(el, '::before').animationName)
+  await expect.poll(animation).toContain('snowfall')
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await expect.poll(animation).toBe('none')
+  await expect(hat).toBeVisible()
+  await home.click()
+  await expect(page).toHaveURL(/\/$/)
+})
+
 for (const authenticated of [false, true]) {
   for (const width of [320, 390, 639, 640, 700, 767, 768, 1280]) {
     test(`space navigation remains available at ${width}px (${authenticated ? 'member' : 'guest'})`, async ({ page }) => {

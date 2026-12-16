@@ -23,6 +23,7 @@ import GlobalSearchBar from '@/components/search/GlobalSearchBar.vue'
 import KeyboardShortcutsModal from '@/components/common/KeyboardShortcutsModal.vue'
 import RecentBoardsBar from '@/components/layout/RecentBoardsBar.vue'
 import MobileBottomNav from '@/components/layout/MobileBottomNav.vue'
+import WinterLogoDecoration from '@/components/layout/WinterLogoDecoration.vue'
 import BadgeAwardCelebration from '@/components/user/BadgeAwardCelebration.vue'
 
 import logoLight from '@/assets/noviis.svg'
@@ -138,7 +139,8 @@ const goToNotificationsPage = async () => {
     <nav class="nv-topnav">
       <div class="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
         <div class="flex shrink-0 items-center gap-3">
-          <router-link to="/" class="flex min-h-11 shrink-0 items-center rounded-md nv-focus-ring" :aria-label="t('layout.a11y.homeLink', { appName: t('common.appName') })">
+          <router-link to="/" class="relative isolate flex min-h-11 shrink-0 items-center rounded-md nv-focus-ring" :aria-label="t('layout.a11y.homeLink', { appName: t('common.appName') })">
+            <WinterLogoDecoration />
             <img
               v-if="locale === 'ko'"
               v-image-state

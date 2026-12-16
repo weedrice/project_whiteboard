@@ -4,7 +4,7 @@ import { useQuery, useQueryClient } from '@tanstack/vue-query'
 import { useAuthScopedMutation } from '@/composables/useAuthScopedMutation'
 import { attendanceApi } from '@/api/attendance'
 import { unwrapAxiosApiData } from '@/api/response'
-import { useAttendanceDay } from './useAttendanceDay'
+import { useServerDay } from '@/composables/useServerDay'
 import { attendanceQueryKeys } from '@/features/user/attendance/attendanceQueryKeys'
 import { userQueryKeys } from '@/features/user/userQueryKeys'
 import { withQuerySignal } from '@/utils/querySignal'
@@ -26,7 +26,7 @@ export function useAttendance() {
     const authStore = useAuthStore()
 
     const useMyAttendance = (enabled: Ref<boolean>, month?: Ref<string | undefined>) => {
-        const today = useAttendanceDay(enabled)
+        const today = useServerDay(enabled)
         return useQuery({
             ...createReactiveAuthScopedQueryOptions(authStore, computed(() => currentSessionQueryKey(
                 authStore, attendanceQueryKeys.me(month?.value, today.value),
