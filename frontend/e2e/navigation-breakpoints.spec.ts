@@ -1,31 +1,46 @@
 import { expect, test } from '@playwright/test'
 import { installMockApi, mockUser } from './fixtures/mockApi'
 
-test('December decorations preserve the home link and respect reduced motion', async ({ page }) => {
-  await page.clock.setFixedTime(new Date('2026-12-15T12:00:00+09:00'))
-  await installMockApi(page, { authenticated: false })
-  await page.emulateMedia({ reducedMotion: 'no-preference' })
-  await page.goto('/terms')
-  const home = page.getByRole('link', { name: '노비스 홈', exact: true })
-  const hat = home.locator('.winter-hat')
-  const snow = home.locator('.winter-snow')
-  for (const width of [320, 1280]) {
-    await page.setViewportSize({ width, height: 900 })
-    await expect(hat).toBeVisible()
-    await expect(hat).toHaveCSS('pointer-events', 'none')
-    await expect(snow).toHaveCSS('pointer-events', 'none')
-    await expect(snow).toHaveAttribute('aria-hidden', 'true')
-    await expect(home.locator('img:visible')).toHaveCSS('height', '32px')
-    await expect(home).toHaveCSS('height', '44px')
-  }
-  const animation = () => snow.evaluate(el => getComputedStyle(el, '::before').animationName)
-  await expect.poll(animation).toContain('snowfall')
-  await page.emulateMedia({ reducedMotion: 'reduce' })
-  await expect.poll(animation).toBe('none')
-  await expect(hat).toBeVisible()
-  await home.click()
-  await expect(page).toHaveURL(/\/$/)
-})
+for (const [day, season, hasAccessory] of [
+  ['2026-01-15', 'new-year', false],
+  ['2026-03-15', 'spring', true],
+  ['2026-07-15', 'summer', true],
+  ['2026-10-31', 'halloween', true],
+  ['2026-12-15', 'winter', false],
+  ['2026-12-25', 'winter', true],
+] as const) {
+  test(`${season} decorations preserve the home link and respect reduced motion on ${day}`, async ({ page }) => {
+    await page.clock.setFixedTime(new Date(`${day}T12:00:00+09:00`))
+    await installMockApi(page, { authenticated: false })
+    await page.emulateMedia({ reducedMotion: 'no-preference' })
+    await page.goto('/terms')
+    const home = page.getByRole('link', { name: '노비스 홈', exact: true })
+    const accessory = home.locator('.logo-accessory')
+    const particles = home.locator('.logo-particles')
+    const layers = hasAccessory ? [particles, accessory] : [particles]
+    for (const width of [320, 1280]) {
+      await page.setViewportSize({ width, height: 900 })
+      for (const layer of layers) {
+        await expect(layer).toBeVisible()
+        await expect(layer).toHaveAttribute('data-season', season)
+        await expect(layer).toHaveAttribute('aria-hidden', 'true')
+        await expect(layer).toHaveCSS('pointer-events', 'none')
+      }
+      if (!hasAccessory) await expect(accessory).toHaveCount(0)
+      await expect(home.locator('img:visible')).toHaveCSS('height', '32px')
+      await expect(home).toHaveCSS('height', '44px')
+    }
+    const animation = season === 'new-year' || season === 'summer'
+      ? () => particles.locator(':scope > i:first-child').evaluate(el => getComputedStyle(el).animationName)
+      : () => particles.evaluate(el => getComputedStyle(el, '::before').animationName)
+    await expect.poll(animation).not.toBe('none')
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await expect.poll(animation).toBe('none')
+    for (const layer of layers) await expect(layer).toBeVisible()
+    await home.click()
+    await expect(page).toHaveURL(/\/$/)
+  })
+}
 
 for (const authenticated of [false, true]) {
   for (const width of [320, 390, 639, 640, 700, 767, 768, 1280]) {

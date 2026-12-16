@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 200" preserveAspectRatio="none">
+  <defs>
+    <path id="bat" fill="#9266db" d="M0 13Q-5 3-12 7q0-9-12-9l-6-13Q-15-14-5-5L-3-12 0-8 4-12 5-5Q17-16 30-15L24-2Q13-2 12 7 5 3 0 13"/>
+  </defs>
+  <use href="#bat" transform="translate(163 48) rotate(-14)"/>
+  <use href="#bat" transform="translate(226 24) rotate(17) scale(.62)"/>
+  <use href="#bat" transform="translate(315 169) rotate(15) scale(.8)"/>
+  <use href="#bat" transform="translate(385 54) rotate(-23) scale(.66)"/>
+  <path fill="#ff9129" d="M97 16l4 12 11 4-11 4-4 12-4-12-11-4 11-4Zm154 20 3 9 9 3-9 3-3 9-3-9-9-3 9-3Zm-108 112 4 11 9 3-9 3-4 11-3-11-10-3 10-3Z"/>
+  <g fill="#b99cf8">
+    <circle cx="211" cy="147" r="3.5"/>
+    <circle cx="58" cy="174" r="4"/>
+    <circle cx="366" cy="28" r="4.5"/>
+  </g>
+</svg>
