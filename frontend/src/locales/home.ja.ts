@@ -3,7 +3,8 @@ import type { HomeMessages } from './types'
 export const homeJa: HomeMessages = {
   landing: {
     seoDescription: '{appName} - 人気の投稿とスペースの最新情報をまとめてチェック',
-    curatedToday: '今日のおすすめ',
+    curatedToday: '今日の発見',
+    latestFallback: '最新の投稿',
     liveNow: 'ライブ',
     online: 'オンライン',
     live: 'ライブ',
@@ -33,7 +34,7 @@ export const homeJa: HomeMessages = {
       last30Days: '30日間',
     },
     liveActivity: '最新のアクティビティ',
-    liveActivityTitle: 'スペースの最新情報',
+    liveActivityTitle: '新着投稿',
     liveActivityEmpty: '最近のアクティビティはまだありません。コミュニティに投稿が増えると、ここに表示されます。',
     siteStats: 'サイトの統計',
     statsCards: {

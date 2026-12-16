@@ -338,6 +338,7 @@ export interface HomeMessages {
   landing: {
     seoDescription: string
     curatedToday: string
+    latestFallback: string
     liveNow: string
     online: string
     live: string
