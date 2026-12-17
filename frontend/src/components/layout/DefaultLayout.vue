@@ -77,7 +77,7 @@ const isAuthRoute = computed(() => {
 })
 const isAdminRoute = computed(() => String(route.name ?? '').startsWith('Admin'))
 const showRecentBoardsBar = computed(() => !isAuthRoute.value && !isAdminRoute.value)
-const showMobileBottomNav = computed(() => !isAuthRoute.value && !isAdminRoute.value)
+const showMobileBottomNav = computed(() => !isAuthRoute.value && !isAdminRoute.value && !isEditorFocused.value)
 const notificationTriggerRef = ref<HTMLButtonElement | null>(null)
 const notificationPanelRef = ref<HTMLElement | null>(null)
 let suppressDropdownFocusRestore = false
@@ -237,8 +237,8 @@ const goToNotificationsPage = async () => {
       <router-view />
     </main>
 
-    <Footer />
-    <MobileBottomNav :hidden="!showMobileBottomNav || isEditorFocused" />
+    <Footer :class="{ 'has-bottom-nav': showMobileBottomNav }" />
+    <MobileBottomNav :hidden="!showMobileBottomNav" />
     <KeyboardShortcutsModal v-if="!isMobile" />
     <BadgeAwardCelebration v-if="authStore.isAuthenticated" />
   </div>
@@ -247,13 +247,6 @@ const goToNotificationsPage = async () => {
 <style scoped>
 .nv-main-content {
   background: color-mix(in srgb, var(--nv-surface) 96%, transparent);
-  padding-bottom: calc(var(--nv-bottom-nav-height) + 1.5rem);
   transition: background-color 0.2s ease;
-}
-
-@media (min-width: 768px) {
-  .nv-main-content {
-    padding-bottom: 1.5rem;
-  }
 }
 </style>

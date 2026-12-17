@@ -37,14 +37,14 @@ const mobileSortOptions = computed(() => {
 <template>
   <div class="relative w-fit min-w-0 max-w-full">
     <ArrowDownWideNarrow
-      class="pointer-events-none absolute left-0 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--nv-muted)]"
+      class="pointer-events-none absolute left-0 top-1/2 hidden h-4 w-4 -translate-y-1/2 text-[var(--nv-muted)] min-[380px]:block"
       aria-hidden="true"
     />
     <BaseSelect
       :model-value="currentSort"
       :label="t('board.list.sortLabel')"
       :options="mobileSortOptions"
-      input-class="min-h-11 cursor-pointer bg-transparent pl-6 pr-1 text-sm font-medium hover:bg-[var(--nv-surface-hover)]"
+      input-class="min-h-11 cursor-pointer bg-transparent pl-0 pr-1 text-compact font-medium hover:bg-[var(--nv-surface-hover)] min-[380px]:pl-6 min-[380px]:text-sm"
       hide-label
       @update:model-value="emit('update:sort', String($event))"
     />

@@ -1,6 +1,25 @@
 import { expect, test } from '@playwright/test'
 import { installMockApi } from './fixtures/mockApi'
 
+test('keeps the category, title and editor in view with settings closed on a narrow phone', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 844 })
+  await installMockApi(page, { authenticated: true })
+  await page.goto('/board/general/write')
+  const editor = page.getByRole('textbox', { name: '내용', exact: true })
+  await expect(editor).toBeInViewport()
+  await expect(page.locator('#series')).toBeHidden()
+  const category = await page.locator('#category').boundingBox()
+  const title = await page.locator('#title').boundingBox()
+  const settings = await page.getByRole('button', { name: '게시글 설정' }).boundingBox()
+  expect(Math.abs(settings!.y - category!.y)).toBeLessThan(4)
+  expect(category!.y + category!.height).toBeLessThanOrEqual(title!.y)
+  expect(title!.y + title!.height).toBeLessThanOrEqual((await editor.boundingBox())!.y)
+  const actions = await page.locator('.nv-compose-header button').evaluateAll(buttons =>
+    buttons.map(button => button.getBoundingClientRect().top))
+  expect(actions).toHaveLength(3)
+  expect(Math.max(...actions) - Math.min(...actions)).toBeLessThan(4)
+})
+
 for (const width of [390, 1280]) {
   test(`preserves existing series when a creation completes before the initial list at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 1000 })
@@ -35,9 +54,13 @@ for (const width of [390, 1280]) {
     try {
       await page.goto('/board/general/write')
       await expect.poll(() => listRequested).toBe(true)
-      const suffix = width < 1024 ? '-mobile' : ''
-      const newSeriesInput = page.locator(`#new-series${suffix}`)
-      const seriesSelect = page.locator(`#series${suffix}`)
+      const toggle = page.getByRole('button', { name: '게시글 설정' })
+      const newSeriesInput = page.locator('#new-series')
+      const seriesSelect = page.locator('#series')
+      await expect(toggle).toHaveAttribute('aria-expanded', 'false')
+      await expect(newSeriesInput).toBeHidden()
+      await toggle.click()
+      await expect(page.locator('.nv-compose-page').getByText(/NSFW/)).toHaveCount(0)
       await expect(newSeriesInput).toBeVisible()
       await newSeriesInput.fill('Created while loading')
       await newSeriesInput.press('Enter')
@@ -53,6 +76,18 @@ for (const width of [390, 1280]) {
       await seriesSelect.selectOption('1')
       await expect(seriesSelect).toHaveValue('1')
       await expect(seriesSelect.locator('option[value="2"]')).toHaveCount(1)
+      await page.locator('#spoiler').check()
+      await page.locator('#secret').check()
+      await toggle.click()
+      const summary = page.locator('.nv-compose-settings-summary')
+      await expect(summary).toContainText('Existing series')
+      await expect(summary).toContainText('비밀글')
+      await expect(summary).toContainText('스포일러')
+      await page.setViewportSize({ width: width === 390 ? 1280 : 390, height: 1000 })
+      await toggle.click()
+      await expect(seriesSelect).toHaveValue('1')
+      await expect(page.locator('#secret')).toBeChecked()
+      await expect(page.locator('#spoiler')).toBeChecked()
     } finally {
       releaseList()
     }

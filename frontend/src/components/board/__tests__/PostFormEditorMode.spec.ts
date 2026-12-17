@@ -44,7 +44,7 @@ describe('PostForm editor mode', () => {
         expect((wrapper.get('[data-testid=\"editor-input\"]').element as HTMLTextAreaElement).value).toBe('<p>html-source</p>')
 
         expect(wrapper.find('#isNotice').exists()).toBe(true)
-        expect(wrapper.find('#nsfw').exists()).toBe(true)
+        expect(wrapper.find('#nsfw').exists()).toBe(false)
         expect(wrapper.find('#spoiler').exists()).toBe(true)
         expect(wrapper.find('#secret').exists()).toBe(true)
 

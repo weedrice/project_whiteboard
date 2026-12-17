@@ -453,7 +453,10 @@ describe('extracted board components', () => {
       },
     })
 
-    expect(wrapper.get('.nv-post-back-btn').attributes('aria-label')).toBe('board.postDetail.toList')
+    expect(wrapper.get('.nv-post-back-btn').text()).toBe('Free')
+    expect(wrapper.get('.nv-post-back-btn').attributes('aria-label')).toBe('Free · board.postDetail.toList')
+    await wrapper.get('[aria-label="layout.shortcuts.copyUrl"]').trigger('click')
+    expect(wrapper.emitted('copy-url')).toHaveLength(1)
     await wrapper.get('.nv-post-back-btn').trigger('click')
     await wrapper.get('[aria-label="common.delete"]').trigger('click')
 
@@ -472,39 +475,25 @@ describe('extracted board components', () => {
   it('emits metadata updates from post form metadata panel', async () => {
     const wrapper = mount(PostFormMetadataPanel, {
       props: {
-        layout: 'desktop',
         categories: [{ categoryId: 2, name: 'QnA' }],
         categoryId: '',
         seriesOptions: [],
         seriesId: '',
         newSeriesTitle: '',
         isCreatingSeries: false,
-        tags: [],
         isNotice: false,
-        isNsfw: false,
         isSpoiler: false,
         isSecret: false,
         showNotice: true,
-        canShowNsfw: true,
-      },
-      global: {
-        stubs: {
-          PostTags: {
-            props: ['modelValue', 'inputId'],
-            emits: ['update:modelValue'],
-            template: '<button type="button" data-testid="tags" @click="$emit(\'update:modelValue\', [\'vue\'])">tags</button>',
-          },
-        },
       },
     })
 
     await wrapper.get('#category').setValue('2')
+    await wrapper.get('.nv-compose-settings-toggle').trigger('click')
     await wrapper.get('#isNotice').setValue(true)
-    await wrapper.get('[data-testid="tags"]').trigger('click')
 
     expect(wrapper.emitted('update:categoryId')?.[0]).toEqual(['2'])
     expect(wrapper.emitted('update:isNotice')?.[0]).toEqual([true])
-    expect(wrapper.emitted('update:tags')?.[0]).toEqual([['vue']])
   })
 
   it('renders mobile post items with route target and navigation event', async () => {

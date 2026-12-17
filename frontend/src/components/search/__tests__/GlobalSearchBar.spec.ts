@@ -127,7 +127,7 @@ describe('GlobalSearchBar', () => {
             autocomplete: 'off',
         })
         expect(wrapper.get('label').classes()).toContain('sr-only')
-        expect(wrapper.get('label').text()).toBe('search.placeholder')
+        expect(wrapper.get('label').text()).toBe('search.globalPlaceholder')
 
         await input.setValue('Vue')
         await input.trigger('focus')
@@ -151,7 +151,7 @@ describe('GlobalSearchBar', () => {
         mobileViewport.value = true
         const wrapper = mountSearchBar()
 
-        await wrapper.get('button[aria-label="search.placeholder"]').trigger('click')
+        await wrapper.get('button[aria-label="search.globalPlaceholder"]').trigger('click')
         await nextTick()
 
         const input = wrapper.get('input')
@@ -173,7 +173,7 @@ describe('GlobalSearchBar', () => {
         boardIsError.value = true
         const wrapper = mountSearchBar()
         try {
-            await wrapper.get('button[aria-label="search.placeholder"]').trigger('click')
+            await wrapper.get('button[aria-label="search.globalPlaceholder"]').trigger('click')
             const input = wrapper.get('input')
             await input.setValue('Vue')
             await input.trigger('focus')
@@ -203,13 +203,13 @@ describe('GlobalSearchBar', () => {
         mobileViewport.value = true
         const wrapper = mountSearchBar()
 
-        await wrapper.get('button[aria-label="search.placeholder"]').trigger('click')
+        await wrapper.get('button[aria-label="search.globalPlaceholder"]').trigger('click')
         await nextTick()
 
         await wrapper.get('input').trigger('keydown', { key: 'Escape' })
         await nextTick()
 
-        const searchTrigger = wrapper.get('button[aria-label="search.placeholder"]')
+        const searchTrigger = wrapper.get('button[aria-label="search.globalPlaceholder"]')
         expect(document.activeElement).toBe(searchTrigger.element)
     })
 
@@ -217,7 +217,7 @@ describe('GlobalSearchBar', () => {
         mobileViewport.value = true
         const wrapper = mountSearchBar()
 
-        await wrapper.get('button[aria-label="search.placeholder"]').trigger('click')
+        await wrapper.get('button[aria-label="search.globalPlaceholder"]').trigger('click')
         await nextTick()
 
         const input = wrapper.get('input')
@@ -232,7 +232,7 @@ describe('GlobalSearchBar', () => {
 
         expect(document.body.querySelector('.nv-global-search-dropdown')).toBeNull()
         expect(wrapper.find('input').exists()).toBe(false)
-        expect(wrapper.find('button[aria-label="search.placeholder"]').exists()).toBe(true)
+        expect(wrapper.find('button[aria-label="search.globalPlaceholder"]').exists()).toBe(true)
     })
 
     it('submits search with Enter when no board option is selected', async () => {
@@ -303,7 +303,7 @@ describe('GlobalSearchBar', () => {
         mobileViewport.value = mobile
         const wrapper = mountSearchBar()
         if (mobile) {
-            await wrapper.get('button[aria-label="search.placeholder"]').trigger('click')
+            await wrapper.get('button[aria-label="search.globalPlaceholder"]').trigger('click')
             await nextTick()
         }
         const input = wrapper.get('input')

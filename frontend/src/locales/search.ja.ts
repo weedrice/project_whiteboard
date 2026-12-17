@@ -10,6 +10,7 @@ export const searchJa: SearchMessages = {
   noResults: '検索結果が見つかりません。',
   noResultsFor: '「{query}」の検索結果が見つかりません。',
   noResultsSuggestion: '入力内容を確認するか、短いキーワードで検索してください。',
+  globalPlaceholder: '全体検索',
   placeholder: '検索...',
   popularKeywords: '人気の検索キーワード',
   recentKeywords: '最近の検索',

@@ -9,6 +9,7 @@ for (const width of [390, 1280]) {
     await installMockApi(page, { postContents: '<aside data-callout="info"><p>Alpha Alpha</p></aside><details><summary><strong>Title</strong></summary><div data-details-content=""><p>Body</p></div></details>' })
     await login(page)
     await page.goto('/board/general/post/1/edit')
+    if (width < 640) await page.getByRole('button', { name: '더보기', exact: true }).click()
     const editor = page.locator('.ProseMirror')
     await editor.getByText('Alpha Alpha', { exact: true }).click()
     await page.getByRole('combobox', { name: '상자 종류', exact: true }).selectOption('warning')

@@ -323,8 +323,6 @@ export interface BoardMessages {
     scheduledNotEditable: string
     selectCategory: string
     noticeDesc: string
-    nsfw: string
-    nsfwDesc: string
     spoiler: string
     spoilerDesc: string
     secret: string
@@ -361,6 +359,7 @@ export interface BoardMessages {
     }
     placeholder: {
       title: string
+      content: string
       tags: string
     }
     submitting: string
@@ -370,6 +369,7 @@ export interface BoardMessages {
     scheduleSuccess: string
     scheduleUpdateSuccess: string
     scheduleNsfwBlocked: string
+    clearSensitiveMark: string
     scheduleChangedDuringSave: string
     updateSchedule: string
     update: string

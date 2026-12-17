@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { vImageState } from '@/directives/imageState'
-import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { ThumbsUp } from 'lucide-vue-next'
 import { useI18n } from 'vue-i18n'
 import type { RouteLocationRaw } from 'vue-router'
@@ -53,6 +53,7 @@ const emit = defineEmits<{
 }>()
 
 const { t } = useI18n()
+const isSingleBoard = computed(() => !props.columns.some(column => column.key === 'boardName'))
 
 const PREVIEW_WIDTH = 192
 const PREVIEW_HEIGHT = 128
@@ -180,8 +181,9 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="hidden overflow-x-auto sm:block">
+  <div class="hidden overflow-x-auto sm:block" :class="{ 'nv-single-board-table': isSingleBoard }">
     <BaseTable
+      :min-width-class="isSingleBoard ? 'min-w-full' : undefined"
       :columns="columns"
       :items="posts"
       :loading="loading"
@@ -429,13 +431,13 @@ onBeforeUnmount(() => {
 
 :deep(.post-list-row td:first-child) {
   border-left: 3px solid transparent;
-  padding-left: calc(1.5rem - 3px);
+  padding-left: calc(var(--post-cell-padding, 1.5rem) - 3px);
 }
 
 :deep(.post-list-row:hover td:first-child),
 :deep(.post-list-row-current td:first-child) {
   border-left-color: var(--nv-accent);
-  padding-left: 1.5rem;
+  padding-left: var(--post-cell-padding, 1.5rem);
 }
 
 :deep(.post-list-row:hover td) {
@@ -448,5 +450,61 @@ onBeforeUnmount(() => {
 
 :deep(.post-list-row-current td:first-child) {
   border-left-width: 4px;
+}
+
+.nv-single-board-table {
+  --post-cell-padding: clamp(0.375rem, 1.6vw - 0.5rem, 0.875rem);
+}
+
+.nv-single-board-table :deep(.nv-base-table-header),
+.nv-single-board-table :deep(.nv-base-table-cell) {
+  padding-inline: var(--post-cell-padding);
+}
+
+.nv-single-board-table :deep(.nv-base-table-header) {
+  letter-spacing: normal;
+}
+
+.nv-single-board-table :deep(.nv-base-table-header-button) {
+  gap: 0.125rem;
+}
+
+.nv-single-board-table :deep(.nv-base-table-header-button > span:empty) {
+  display: none;
+}
+
+@media (max-width: 1023px) {
+  .nv-single-board-table :deep(.nv-base-table-header) {
+    padding-inline: 0.25rem;
+  }
+
+  .nv-single-board-table :deep(.nv-base-table-cell) {
+    font-size: var(--text-compact);
+  }
+
+  .nv-single-board-table .nv-post-author-cell {
+    flex-wrap: wrap;
+  }
+
+  .nv-single-board-table .nv-post-title-link {
+    flex-wrap: wrap;
+    gap: 0.25rem;
+  }
+
+  .nv-single-board-table :deep(.nv-post-badge-category) {
+    max-width: 100%;
+    overflow-wrap: anywhere;
+    white-space: normal;
+  }
+
+  .nv-single-board-table :deep(.nv-post-title-text) {
+    display: -webkit-box;
+    flex-basis: 100%;
+    order: 1;
+    overflow-wrap: anywhere;
+    white-space: normal;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
 }
 </style>

@@ -21,7 +21,7 @@ for (const width of [390, 1280]) {
     await installMockApi(page)
     await page.goto('/board/general/post/1')
     const back = page.locator('.nv-post-back-btn')
-    await expect(back).toHaveAccessibleName('목록으로')
+    await expect(back).toHaveAccessibleName('General · 목록으로')
     await back.focus()
     await expect(back).toBeFocused()
     const result = await new AxeBuilder({ page }).include('.nv-post-header').analyze()

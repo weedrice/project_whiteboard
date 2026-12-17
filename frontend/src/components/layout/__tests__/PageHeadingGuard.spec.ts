@@ -75,10 +75,10 @@ describe('route page heading hierarchy', () => {
     expect(source).toMatch(/<PageHeader\b/)
   })
 
-  it('demotes the board heading when a post detail supplies the page heading', () => {
+  it('omits the board introduction when a post detail supplies the page heading', () => {
     const source = readFileSync(resolve(process.cwd(), 'src/views/board/BoardDetail.vue'), 'utf8')
 
-    expect(source).toContain(`:heading-tag="currentPostId ? 'h2' : 'h1'"`)
+    expect(source).toMatch(/<BoardDetailHeader\s+v-if="!currentPostId"/)
   })
 
   it.each([
