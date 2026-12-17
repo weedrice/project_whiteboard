@@ -4,12 +4,15 @@ import {
     assertPostUrlsPresent,
     assertStableActiveReleaseSha,
     createImageMetadataFetcher,
+    fetchPostPage,
+    hasMatchingPostCanonical,
     isPrivateOrReservedAddress,
     resolveAllowedRedirect,
     resolveActiveReleaseSha,
     selectRotatingPostUrls,
     sitemapSha256,
-    validateReleaseManifest
+    validateReleaseManifest,
+    validateSitemapAndFindPostUrls
 } from '../verify-seo.mjs'
 
 const commitSha = '0123456789abcdef0123456789abcdef01234567'
@@ -84,6 +87,39 @@ describe('runtime SEO release verification', () => {
     it('rejects a production sitemap without post URLs', () => {
         expect(() => assertPostUrlsPresent([], true)).toThrow('contains no post URLs')
         expect(() => assertPostUrlsPresent([], false)).not.toThrow()
+    })
+
+    it('validates every sitemap URL before sampling posts', () => {
+        expect(validateSitemapAndFindPostUrls(allUrls)).toEqual(postUrls)
+        expect(() => validateSitemapAndFindPostUrls([...allUrls, 'https://other.example/boards/']))
+            .toThrow('origin is not allowed')
+    })
+
+    it.each(['2', '2//', '2/?page=3', '2/?'])('rejects noncanonical sitemap post paths ending in %s', (suffix) => {
+        expect(() => validateSitemapAndFindPostUrls([...allUrls, `https://noviis.kr/board/general/post/${suffix}`]))
+            .toThrow('noncanonical sitemap post URL')
+    })
+
+    it.each([200, 204, 301, 302, 308, 404])('checks the first HTTP %i response without following redirects', async (status) => {
+        const request = vi.fn().mockResolvedValue({ status, text: 'page', location: '/other/' })
+        await expect(fetchPostPage(postUrls[0], 'googlebot', request))
+            .resolves.toEqual({ ok: status === 200, status, text: 'page' })
+        expect(request).toHaveBeenCalledTimes(1)
+        expect(request).toHaveBeenCalledWith(new URL(postUrls[0]), 'googlebot', 'SEO post URL', true)
+    })
+
+    it('requires one exact canonical link in the post head regardless of attribute order', () => {
+        const url = postUrls[0]
+        const link = `<link href='${url}' rel="canonical">`
+        const page = (tags) => `<head><link rel="icon" href="/icon.png">${tags}</head>`
+        expect(hasMatchingPostCanonical(page(link), url)).toBe(true)
+        expect(hasMatchingPostCanonical(page(`<link rel="canonical" href="${url}">`), url)).toBe(true)
+        expect(hasMatchingPostCanonical(page(`<!--${link}--><script>"${link}"</script>`), url)).toBe(false)
+        expect(hasMatchingPostCanonical(`<head></head><body>${link}</body>`, url)).toBe(false)
+        expect(hasMatchingPostCanonical(page(`${link}${link}`), url)).toBe(false)
+        expect(hasMatchingPostCanonical(page('<link rel="canonical">'), url)).toBe(false)
+        expect(hasMatchingPostCanonical(page(`<link rel="canonical" href="${url}?page=2">`), url)).toBe(false)
+        expect(hasMatchingPostCanonical(page('<link rel="canonical" href="/">'), url)).toBe(false)
     })
 
     it('accepts a manifest bound to the sitemap counts, digest, and release SHA', () => {

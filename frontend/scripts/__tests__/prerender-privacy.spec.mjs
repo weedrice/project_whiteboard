@@ -24,7 +24,8 @@ it('keeps public post and board content out of every static release file before 
     const post = {
         postId: 17, title: 'PRIVATE_POST_TITLE', contents: '<p>PRIVATE_POST_BODY</p>',
         author: { displayName: 'PRIVATE_AUTHOR' }, board,
-        createdAt: '2026-07-14T12:34:56Z', isSecret: false, isBlinded: false,
+        createdAt: '2026-07-14T12:34:56Z', modifiedAt: '2026-07-15T23:45:01Z',
+        isSecret: false, isBlinded: false,
     }
     const server = createServer((request, response) => {
         response.setHeader('Content-Type', 'application/json')
@@ -60,11 +61,18 @@ it('keeps public post and board content out of every static release file before 
         const contents = await readFile(join(entry.parentPath, entry.name))
         expect(contents.toString('utf8'), entry.name).not.toContain('PRIVATE_')
         expect(contents.toString('utf8'), entry.name).not.toContain(post.createdAt)
+        expect(contents.toString('utf8'), entry.name).not.toContain(post.modifiedAt)
         if (entry.name.endsWith('.png')) validatePng(contents)
     }
     const postHtml = await readFile(join(dir, 'dist/board/free/post/17/index.html'), 'utf8')
     expect(postHtml).toContain('community-brand-v3.png')
     expect(postHtml).toContain('data-prerendered="true"')
+    expect(postHtml).toContain('<title>free 스페이스 게시글 #17 | NoviIs</title>')
+    const listingHtml = await readFile(join(dir, 'dist/board/free/index.html'), 'utf8')
+    expect(listingHtml).toContain('<title>free 스페이스 | NoviIs</title>')
+    expect(listingHtml).toContain('>게시글 #17</a>')
+    const spacesHtml = await readFile(join(dir, 'dist/boards/index.html'), 'utf8')
+    expect(spacesHtml).toContain('>free 스페이스</a>')
     const manifest = JSON.parse(await readFile(join(dir, 'dist/.noviis-seo-release.json'), 'utf8'))
     expect(manifest).toMatchObject({ postUrlCount: 1, prerenderCount: 1, commitSha: 'a'.repeat(40) })
 }, 45_000)

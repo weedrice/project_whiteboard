@@ -215,6 +215,13 @@ async function fetchText(url, userAgent) {
     return { ok: response.ok, status: response.status, text: response.text }
 }
 
+export async function fetchPostPage(url, userAgent, request = requestPinned) {
+    // A sitemap post must serve its own HTML, even if a redirect would end on a valid page.
+    const target = assertAllowedSeoUrl(url, pageOrigins, 'SEO post URL')
+    const { status, text } = await request(target, userAgent, 'SEO post URL', true)
+    return { ok: status === 200, status, text }
+}
+
 async function fetchImageMetadata(url, userAgent) {
     const response = await fetchAllowed(url, userAgent, imageOrigins, 'SEO image URL', false)
     return {
@@ -244,15 +251,34 @@ function parseSitemapUrls(xmlText) {
         .filter(Boolean)
 }
 
-function findPostUrls(urls) {
+export function validateSitemapAndFindPostUrls(urls) {
     return urls.filter((url) => {
-        try {
-            const pathname = new URL(url).pathname
-            return /^\/board\/[^/]+\/post\/\d+\/?$/.test(pathname)
-        } catch {
-            return false
+        const { origin, pathname } = assertAllowedSeoUrl(url, pageOrigins, 'sitemap URL')
+        const post = pathname.match(/^(\/board\/[^/]+\/post\/\d+)\/*$/)
+        if (!post) return false
+        const expected = `${origin}${post[1]}/`
+        if (url !== expected) {
+            throw new Error(`noncanonical sitemap post URL: expected ${expected} without a query`)
         }
+        return true
     })
+}
+
+export function hasMatchingPostCanonical(html, url) {
+    const head = html.match(/<head\b[^>]*>([\s\S]*?)<\/head>/i)?.[1] ?? ''
+    const markup = head.replace(/<!--[\s\S]*?-->|<script\b[^>]*>[\s\S]*?<\/script>/gi, '')
+    const canonicals = []
+    for (const [link] of markup.matchAll(/<link\s[^>]*>/gi)) {
+        const attributes = new Map()
+        const pairs = link.matchAll(/\s([^\s=/>]+)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/g)
+        for (const [, name, doubleQuoted, singleQuoted, bare] of pairs) {
+            attributes.set(name.toLowerCase(), doubleQuoted ?? singleQuoted ?? bare)
+        }
+        if (attributes.get('rel')?.toLowerCase().split(/\s+/).includes('canonical')) {
+            canonicals.push(attributes.get('href'))
+        }
+    }
+    return canonicals.length === 1 && canonicals[0] === url
 }
 
 function assertContains(text, pattern, message, failures) {
@@ -387,10 +413,7 @@ async function main() {
     }
 
     const allUrls = parseSitemapUrls(sitemapRes.text)
-    for (const url of allUrls) {
-        assertAllowedSeoUrl(url, pageOrigins, 'sitemap URL')
-    }
-    const allPostUrls = findPostUrls(allUrls)
+    const allPostUrls = validateSitemapAndFindPostUrls(allUrls)
     if (requireReleaseManifest) {
         const manifestRes = await fetchText(releaseManifestUrl)
         if (!manifestRes.ok) throw new Error(`release manifest fetch failed: HTTP ${manifestRes.status}`)
@@ -416,7 +439,7 @@ async function main() {
     )
     const targetUrls = postUrls.length > 0
         ? postUrls
-        : [`${siteUrl}/`, `${siteUrl}/boards`]
+        : [`${siteUrl}/`, `${siteUrl}/boards/`]
     const shouldCheckArticleSignals = postUrls.length > 0
 
     if (postUrls.length === 0) {
@@ -426,7 +449,9 @@ async function main() {
 
     for (const url of targetUrls) {
         for (const ua of userAgents) {
-            const res = await fetchText(url, ua.value)
+            const res = shouldCheckArticleSignals
+                ? await fetchPostPage(url, ua.value)
+                : await fetchText(url, ua.value)
             if (!res.ok) {
                 failures.push(`[${ua.name}] ${url} returned HTTP ${res.status}`)
                 continue
@@ -434,7 +459,9 @@ async function main() {
 
             assertContains(res.text, /<title>[\s\S]*?<\/title>/i, `[${ua.name}] ${url} missing <title>`, failures)
             if (shouldCheckArticleSignals) {
-                assertContains(res.text, /rel=["']canonical["']/i, `[${ua.name}] ${url} missing canonical`, failures)
+                if (!hasMatchingPostCanonical(res.text, url)) {
+                    failures.push(`[${ua.name}] ${url} expected exactly one matching canonical link in <head>`)
+                }
                 assertContains(res.text, /application\/ld\+json/i, `[${ua.name}] ${url} missing JSON-LD`, failures)
                 assertContains(res.text, /(?:property|name)=["']og:image["']/i, `[${ua.name}] ${url} missing og:image`, failures)
                 assertContains(res.text, /(?:property|name)=["']og:image:alt["']/i, `[${ua.name}] ${url} missing og:image:alt`, failures)

@@ -105,6 +105,61 @@ describe('static community OG images', () => {
         expect(html).toContain('CollectionPage')
     })
 
+    it('distinguishes post and space previews using the same URL labels as the listing links', () => {
+        const image = { url: 'https://noviis.kr/img/og/community-brand-v3.png', alt: 'NoviIs' }
+        const spaceUrl = 'https://noviis.kr/board/free/'
+        const urls = [17, 18].map((id) => `${spaceUrl}post/${id}/`)
+        const [first, second] = urls.map((url) => buildPreRenderedSnippet(url, image))
+        expect(first.title).toContain('free 스페이스 게시글 #17')
+        expect(second.title).toContain('free 스페이스 게시글 #18')
+        expect(first.description).not.toBe(second.description)
+        expect(extractMetaContent(first.extraHead, 'og:title')).toBe(first.title)
+        expect(extractMetaContent(first.extraHead, 'og:description')).toBe(first.description)
+        expect(first.body).toContain(`href="${spaceUrl}"`)
+        expect(first.body).toContain('href="https://noviis.kr/boards/"')
+
+        const listing = buildPreRenderedListingSnippet({ canonicalUrl: spaceUrl, isAllBoards: false, urls })
+        const parsed = new DOMParser().parseFromString(listing.extraHead + listing.body, 'text/html')
+        const labels = [...parsed.querySelectorAll('li a')].map((link) => link.textContent)
+        expect(labels).toEqual(['게시글 #17', '게시글 #18'])
+        const data = JSON.parse(parsed.querySelector('script[type="application/ld+json"]').textContent)
+        expect(data.mainEntity.itemListElement.map((item) => item.name)).toEqual(labels)
+    })
+
+    it('renders Unicode and special URL characters as text in HTML and JSON-LD', () => {
+        const slug = '한글 $& "</script><b>테스트</b>'
+        const spaceUrl = `https://noviis.kr/board/${encodeURIComponent(slug)}/`
+        const postUrl = `${spaceUrl}post/42/`
+        const template = '<html><head><title>App</title><meta name="description" content="Default"></head><body><div id="app"></div></body></html>'
+        const post = buildPreRenderedSnippet(postUrl, { url: 'https://noviis.kr/og.png', alt: 'NoviIs' })
+        const doc = new DOMParser().parseFromString(injectIntoTemplate(template, post), 'text/html')
+        expect(doc.title).toContain(slug)
+        expect(doc.querySelector('meta[name="description"]').content).toBe(post.description)
+        expect(doc.querySelector('h1').textContent).toContain(slug)
+        expect(doc.querySelector('link[rel="canonical"]').href).toBe(postUrl)
+        expect(doc.querySelector('b')).toBeNull()
+        expect(JSON.parse(doc.querySelector('script').textContent).name).toContain(slug)
+
+        const spaces = buildPreRenderedListingSnippet({
+            canonicalUrl: 'https://noviis.kr/boards/', isAllBoards: true, urls: [spaceUrl],
+        })
+        const listing = new DOMParser().parseFromString(injectIntoTemplate(template, spaces), 'text/html')
+        expect(listing.querySelector('li a').textContent).toBe(`${slug} 스페이스`)
+        expect(listing.querySelector('li a').href).toBe(spaceUrl)
+        expect(JSON.parse(listing.querySelector('script').textContent).mainEntity.itemListElement[0].name).toContain(slug)
+    })
+
+    it.each([
+        'https://example.org/board/free/post/17/',
+        'https://noviis.kr/board/free/post/17/?private=token',
+        'https://noviis.kr/board/free/post/not-a-number/',
+        'javascript:alert(1)',
+    ])('rejects noncanonical listing links: %s', (url) => {
+        expect(() => buildPreRenderedListingSnippet({
+            canonicalUrl: 'https://noviis.kr/board/free/', isAllBoards: false, urls: [url],
+        })).toThrow()
+    })
+
     it('uses only generic page metadata and never claims a static article author or date', () => {
         const image = {
             url: 'https://noviis.kr/img/og/community-brand-v3.png',
