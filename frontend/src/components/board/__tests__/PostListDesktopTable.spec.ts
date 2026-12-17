@@ -110,6 +110,14 @@ describe('PostListDesktopTable', () => {
     revokeObjectUrlSpy.mockRestore()
   })
 
+  it('lets single-board tables fit narrower screens and keeps shared lists scrollable', async () => {
+    const wrapper = mountTable()
+    expect(wrapper.get('table').classes()).toContain('sm:min-w-[48rem]')
+    await wrapper.setProps({ columns: columns.filter(column => column.key !== 'boardName') })
+    expect(wrapper.get('table').classes()).not.toContain('sm:min-w-[48rem]')
+    wrapper.unmount()
+  })
+
   it('renders desktop cell labels and emits sort keys', async () => {
     const wrapper = mountTable({
       posts: [createPost({ isNotice: true, boardName: '', likeCount: 8, viewCount: 13 })],

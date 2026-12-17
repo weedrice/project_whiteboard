@@ -200,7 +200,7 @@ export function createPostListColumns(
     cols.push({
       key: 'postId',
       label: labels.no,
-      width: '10%',
+      width: showBoardName ? '10%' : 'clamp(3.5rem, 6vw, 5rem)',
       align: 'center',
       sortable: true
     })
@@ -218,33 +218,33 @@ export function createPostListColumns(
   cols.push({
     key: 'title',
     label: labels.title,
-    width: showBoardName ? '31%' : '45%',
+    width: showBoardName ? '31%' : 'auto',
     align: 'left'
   })
   cols.push({
     key: 'author',
     label: labels.author,
-    width: '18%',
+    width: showBoardName ? '18%' : 'clamp(6.5rem, 14vw, 11rem)',
     align: 'left'
   })
   cols.push({
     key: 'likeCount',
     label: labels.likes,
-    width: '8%',
+    width: showBoardName ? '8%' : 'clamp(4rem, 7vw, 6rem)',
     align: 'center',
     sortable: true
   })
   cols.push({
     key: 'viewCount',
     label: labels.views,
-    width: '6%',
+    width: showBoardName ? '6%' : 'clamp(3.5rem, 6vw, 5rem)',
     align: 'right',
     sortable: true
   })
   cols.push({
     key: 'createdAt',
     label: labels.date,
-    width: '13%',
+    width: showBoardName ? '13%' : 'clamp(6.5rem, 11vw, 9rem)',
     align: 'center',
     sortable: false
   })

@@ -112,9 +112,10 @@ describe('postListModel', () => {
       'createdAt',
     ])
     expect(Object.fromEntries(defaultColumns.map((column) => [column.key, column.width]))).toMatchObject({
-      title: '45%',
-      author: '18%',
-      viewCount: '6%',
+      postId: 'clamp(3.5rem, 6vw, 5rem)',
+      title: 'auto',
+      author: 'clamp(6.5rem, 14vw, 11rem)',
+      viewCount: 'clamp(3.5rem, 6vw, 5rem)',
     })
 
     const boardColumns = createPostListColumns(labels, { showBoardName: true, hideNoColumn: true })

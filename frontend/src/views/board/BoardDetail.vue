@@ -9,6 +9,7 @@ import BoardNoticeList from '@/components/board/BoardNoticeList.vue'
 import BoardPostFilters from '@/components/board/BoardPostFilters.vue'
 import BoardPostSearch from '@/components/board/BoardPostSearch.vue'
 import PostList from '@/components/board/PostList.vue'
+import PostListDensityControl from '@/components/board/PostListDensityControl.vue'
 import PostListMobileSort from '@/components/board/PostListMobileSort.vue'
 import { usePostListDensity } from '@/components/board/postListDensity'
 import Pagination from '@/components/common/ui/Pagination.vue'
@@ -174,6 +175,7 @@ useHead({
 
         <BoardPostFilters
           v-model:density="listDensity"
+          :show-density-control="!mobilePostListEnabled"
           :categories="categories"
           :is-all-posts-active="isAllPostsActive"
           :concept-only="conceptOnly"
@@ -197,6 +199,7 @@ useHead({
         >
           <template #sort>
             <PostListMobileSort :current-sort="sort" @update:sort="handleSortChange" />
+            <PostListDensityControl v-model="listDensity" class="nv-board-density-control" />
           </template>
         </BoardPostSearch>
 
