@@ -174,11 +174,7 @@ const {
 } = usePostDetailUiEffects()
 
 const {
-  currentUrl,
-  compactUrl,
-  showCopyHint,
   handleCopyUrl,
-  onUrlBarClick,
   handleShare
 } = usePostDetailShare({
   route,
@@ -253,6 +249,8 @@ const {
 })
 
 const { assignContentRef } = usePostContentViewRef(contentRef)
+const headerInView = ref(true)
+watch(postId, () => { headerInView.value = true })
 const canViewHistory = computed(() => isAuthor.value || canManage.value)
 const isVersionHistoryOpen = ref(false)
 watch(post, (accessiblePost) => {
@@ -288,6 +286,7 @@ const { setLastReadCommentId } = usePostViewHistory({
 
       <template v-else-if="post && postView">
         <PostDetailHeader
+          :key="postView.postId"
           :post-view="postView"
           :edit-route="buildEditRoute()"
           :is-agent-author="isAgentAuthor"
@@ -296,7 +295,9 @@ const { setLastReadCommentId } = usePostViewHistory({
           :can-manage="canManage"
           :is-manager-action-pending="isManagerActionPending"
           :can-view-history="canViewHistory"
-          @back-to-list="router.push(buildBoardListRoute(postView.boardUrl))"
+          @back-to-list="goToList"
+          @copy-url="handleCopyUrl"
+          @visibility-change="headerInView = $event"
           @delete="handleDelete"
           @blind="handleManagerBlind"
           @unblind="handleManagerUnblind"
@@ -309,16 +310,12 @@ const { setLastReadCommentId } = usePostViewHistory({
               :post-view="postView"
               :post-contents="postContents"
               :assign-content-ref="assignContentRef"
-              :current-url="currentUrl"
-              :compact-url="compactUrl"
-              :show-copy-hint="showCopyHint"
               :is-blurred="isBlurred"
               :time-left="timeLeft"
               :is-authenticated="authStore.isAuthenticated"
               :can-report="canReport"
               :is-like-animating="isLikeAnimating"
               :is-bookmark-animating="isBookmarkAnimating"
-              @copy-url="onUrlBarClick"
               @reveal-spoiler="revealSpoiler"
               @tag-click="handleTagClick"
               @like="handleLike"
@@ -345,7 +342,7 @@ const { setLastReadCommentId } = usePostViewHistory({
     </BaseCard>
 
     <PostDetailQuickActions
-      :visible="!!postView"
+      :visible="!!postView && !error && !headerInView"
       @comments="scrollToCommentComposer"
       @list="goToList"
       @top="scrollToTop"

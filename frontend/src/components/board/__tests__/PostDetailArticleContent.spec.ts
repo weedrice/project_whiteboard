@@ -37,9 +37,6 @@ function mountContent(overrides: Partial<InstanceType<typeof PostDetailArticleCo
       postView: postView(),
       postContents: '<p>본문</p>',
       assignContentRef: vi.fn(),
-      currentUrl: 'https://noviis.kr/free/1',
-      compactUrl: 'noviis.kr/free/1',
-      showCopyHint: true,
       isBlurred: true,
       timeLeft: 3,
       isAuthenticated: true,
@@ -102,12 +99,10 @@ describe('PostDetailArticleContent', () => {
     const wrapper = mountContent()
 
     expect(wrapper.get('[data-testid="content"]').html()).toContain('본문')
-    expect(wrapper.get('.nv-post-copy-hint').text()).toBe('common.messages.urlCopied')
-    expect(wrapper.get('.nv-post-url-chip').text()).toContain('noviis.kr/free/1')
+    expect(wrapper.element.firstElementChild).toBe(wrapper.get('.nv-post-article').element)
     expect(wrapper.text()).toContain('board.postDetail.spoilerTimer:3')
     expect(wrapper.get('[data-testid="tag"]').text()).toBe('alpha,beta')
 
-    await wrapper.get('.nv-post-url-chip').trigger('click')
     await wrapper.get('.base-button').trigger('click')
     await wrapper.get('[data-testid="tag"]').trigger('click')
     await wrapper.get('[data-testid="like"]').trigger('click')
@@ -115,7 +110,6 @@ describe('PostDetailArticleContent', () => {
     await wrapper.get('[data-testid="share"]').trigger('click')
     await wrapper.get('[data-testid="report"]').trigger('click')
 
-    expect(wrapper.emitted('copy-url')).toHaveLength(1)
     expect(wrapper.emitted('reveal-spoiler')).toHaveLength(1)
     expect(wrapper.emitted('tag-click')?.[0]).toEqual(['alpha'])
     expect(wrapper.emitted('like')).toHaveLength(1)
@@ -124,14 +118,12 @@ describe('PostDetailArticleContent', () => {
     expect(wrapper.emitted('report')).toHaveLength(1)
   })
 
-  it('omits optional spoiler, copy hint and tags when inactive', () => {
+  it('omits optional spoiler and tags when inactive', () => {
     const wrapper = mountContent({
       postView: postView({ tags: [] }),
-      showCopyHint: false,
       isBlurred: false,
     })
 
-    expect(wrapper.find('.nv-post-copy-hint').exists()).toBe(false)
     expect(wrapper.find('.nv-post-spoiler').exists()).toBe(false)
     expect(wrapper.find('[data-testid="tag"]').exists()).toBe(false)
   })

@@ -453,7 +453,10 @@ describe('extracted board components', () => {
       },
     })
 
-    expect(wrapper.get('.nv-post-back-btn').attributes('aria-label')).toBe('board.postDetail.toList')
+    expect(wrapper.get('.nv-post-back-btn').text()).toBe('Free')
+    expect(wrapper.get('.nv-post-back-btn').attributes('aria-label')).toBe('Free · board.postDetail.toList')
+    await wrapper.get('[aria-label="layout.shortcuts.copyUrl"]').trigger('click')
+    expect(wrapper.emitted('copy-url')).toHaveLength(1)
     await wrapper.get('.nv-post-back-btn').trigger('click')
     await wrapper.get('[aria-label="common.delete"]').trigger('click')
 

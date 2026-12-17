@@ -317,7 +317,7 @@ describe('PostDetail', () => {
     wrapper.unmount()
   })
 
-  it('renders only the bottom quick actions and header URL chip', async () => {
+  it('keeps copy in the header and only shows quick actions after the header scrolls away', async () => {
     Object.defineProperty(window, 'innerWidth', {
       configurable: true,
       value: 1440
@@ -342,21 +342,27 @@ describe('PostDetail', () => {
     await wrapper.vm.$nextTick()
     await wrapper.vm.$nextTick()
 
-    const urlChip = wrapper.find('.nv-post-url-chip')
-    const quickActions = wrapper.find('.nv-post-mobile-actions')
-
-    expect(urlChip.exists()).toBe(true)
+    const copy = wrapper.get('.nv-post-header [aria-label="layout.shortcuts.copyUrl"]')
+    expect(copy.text()).toBe('')
+    expect(wrapper.text()).not.toContain('/board/free/post/15')
+    expect(wrapper.find('.nv-post-mobile-actions').exists()).toBe(false)
+    const header = wrapper.getComponent({ name: 'PostDetailHeader' })
+    header.vm.$emit('visibility-change', false)
+    await wrapper.vm.$nextTick()
+    const quickActions = wrapper.get('.nv-post-mobile-actions')
     expect(wrapper.find('.nv-post-board-actions').exists()).toBe(false)
     expect(quickActions.attributes('role')).toBe('navigation')
     expect(quickActions.attributes('aria-label')).toBe('board.postDetail.quickActions')
-    expect(urlChip.text()).toContain('/board/free/post/15')
-    await urlChip.trigger('click')
+    await copy.trigger('click')
 
     expect(navigator.clipboard.writeText).toHaveBeenCalledWith(expect.stringMatching(/\/board\/free\/post\/15\/$/))
     expect(wrapper.text()).not.toContain('board.postDetail.reactions')
     expect(quickActions.text()).toContain('board.postDetail.comments')
     expect(quickActions.text()).toContain('board.postDetail.toList')
     expect(quickActions.text()).toContain('board.postDetail.scrollTop')
+    header.vm.$emit('visibility-change', true)
+    await wrapper.vm.$nextTick()
+    expect(wrapper.find('.nv-post-mobile-actions').exists()).toBe(false)
     expect(wrapper.findAll('.nv-post-action-btn-circle')).toHaveLength(3)
     const likeButton = wrapper.get('.nv-post-action-btn-circle[aria-label^="common.likes "]')
     expect(likeButton.attributes('aria-label')).toBe(`common.likes ${likeButton.text()}`)
@@ -416,7 +422,7 @@ describe('PostDetail', () => {
       }
     })
 
-    await wrapper.find('.nv-post-url-chip').trigger('click')
+    await wrapper.get('.nv-post-copy-btn').trigger('click')
 
     await vi.waitFor(() => {
       expect(toastAdd).toHaveBeenCalledWith('common.messages.processFailed', 'error')
@@ -444,8 +450,7 @@ describe('PostDetail', () => {
       }
     })
 
-    const listButton = wrapper.findAll('button').find((button) => button.attributes('aria-label') === 'board.postDetail.toList')
-    await listButton?.trigger('click')
+    await wrapper.get('.nv-post-back-btn').trigger('click')
 
     expect(router.push).toHaveBeenCalledWith({
       path: '/board/free/',
@@ -614,6 +619,8 @@ describe('PostDetail', () => {
     composer.scrollIntoView = scrollSpy
     textarea.focus = focusSpy
 
+    wrapper.getComponent({ name: 'PostDetailHeader' }).vm.$emit('visibility-change', false)
+    await wrapper.vm.$nextTick()
     const commentButton = wrapper.findAll('button').find(
       (button) => button.attributes('aria-label') === 'board.postDetail.comments'
     )
@@ -687,7 +694,7 @@ describe('PostDetail', () => {
 
     await flushPromises()
     expect(router.replace).not.toHaveBeenCalled()
-    await wrapper.get('button[aria-label="board.postDetail.toList"]').trigger('click')
+    await wrapper.get('.nv-post-back-btn').trigger('click')
     expect(router.push).toHaveBeenCalledWith({ path: '/board/free/', query: { page: '4' } })
     wrapper.unmount()
   })

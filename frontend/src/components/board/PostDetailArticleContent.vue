@@ -9,7 +9,6 @@ import PostViewportEffect from '@/components/board/PostViewportEffect.vue'
 import PostDetailReactionBar from '@/components/board/PostDetailReactionBar.vue'
 import PostDetailSpoilerOverlay from '@/components/board/PostDetailSpoilerOverlay.vue'
 import PostDetailTagSection from '@/components/board/PostDetailTagSection.vue'
-import PostDetailUrlChip from '@/components/board/PostDetailUrlChip.vue'
 import PostPoll from '@/components/board/PostPoll.vue'
 import { useRichContentInteractions } from '@/features/board/posts/detail/useRichContentInteractions'
 import type { PostDetailViewModel } from '@/features/board/posts/detail/usePostDetailViewModel'
@@ -18,9 +17,6 @@ const props = defineProps<{
   postView: PostDetailViewModel
   postContents: string
   assignContentRef: VNodeRef
-  currentUrl: string
-  compactUrl: string
-  showCopyHint: boolean
   isBlurred: boolean
   timeLeft: number
   isAuthenticated: boolean
@@ -30,7 +26,6 @@ const props = defineProps<{
 }>()
 
 const emit = defineEmits<{
-  (e: 'copy-url'): void
   (e: 'reveal-spoiler'): void
   (e: 'tag-click', tag: string): void
   (e: 'like'): void
@@ -73,13 +68,6 @@ onUpdated(prepareRichContent)
 
 <template>
   <div class="nv-post-content-stack min-w-0">
-    <PostDetailUrlChip
-      :current-url="currentUrl"
-      :compact-url="compactUrl"
-      :show-copy-hint="showCopyHint"
-      @copy-url="emit('copy-url')"
-    />
-
     <div
       ref="articleRef"
       class="nv-post-article relative overflow-hidden"
@@ -187,5 +175,12 @@ onUpdated(prepareRichContent)
 
 .nv-post-article {
   padding: 0.25rem 0;
+}
+
+/* Constrain prose only. Embedded documents and wide media retain the article viewport. */
+@media (min-width: 1024px) {
+  .nv-post-article :deep(.nv-post-readable > :is(p, h1, h2, h3, h4, h5, h6, blockquote, ul, ol):not(:has(img, video, iframe, table, pre))) {
+    max-inline-size: 48rem;
+  }
 }
 </style>

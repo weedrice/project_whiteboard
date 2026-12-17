@@ -149,9 +149,9 @@ useHead({
 
     <template v-else-if="board">
       <BoardDetailHeader
+        v-if="!currentPostId"
         :board="board"
-        :heading-tag="currentPostId ? 'h2' : 'h1'"
-        :can-write="canWrite && (!mobilePostListEnabled || !!currentPostId)"
+        :can-write="canWrite && !mobilePostListEnabled"
         :is-authenticated="authStore.isAuthenticated"
         :is-subscribe-pending="isSubscribePending"
         :build-board-list-route="buildBoardListRoute"

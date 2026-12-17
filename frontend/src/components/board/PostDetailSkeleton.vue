@@ -4,41 +4,22 @@ import BaseSkeleton from '@/components/common/ui/BaseSkeleton.vue'
 
 <template>
   <div aria-busy="true">
-    <header class="nv-post-header px-4 py-4 sm:px-6 sm:py-5">
-      <div class="flex items-start justify-between gap-4">
-        <div class="min-w-0 flex-1 space-y-4">
-          <div class="flex items-center justify-between gap-2">
-            <BaseSkeleton width="6rem" height="2.25rem" rounded="rounded-full" />
-            <div class="flex gap-2">
-              <BaseSkeleton width="2.5rem" height="2.5rem" rounded="rounded-full" />
-              <BaseSkeleton width="2.5rem" height="2.5rem" rounded="rounded-full" />
-            </div>
-          </div>
-
-          <div class="space-y-3">
-            <div class="flex flex-wrap items-center gap-2">
-              <BaseSkeleton width="5.5rem" height="0.875rem" />
-              <BaseSkeleton width="0.25rem" height="0.25rem" rounded="rounded-full" />
-              <BaseSkeleton width="3.75rem" height="0.875rem" />
-            </div>
-            <BaseSkeleton width="82%" height="2.25rem" />
-            <div class="flex flex-wrap items-center gap-x-4 gap-y-2">
-              <BaseSkeleton width="7.5rem" height="1rem" />
-              <BaseSkeleton width="8rem" height="1rem" />
-              <BaseSkeleton width="3.5rem" height="1rem" />
-              <BaseSkeleton width="4rem" height="1rem" />
-            </div>
-          </div>
-        </div>
+    <header class="nv-post-header space-y-3 px-4 pt-2 pb-4 lg:px-6 lg:pt-3 lg:pb-5">
+      <div class="flex min-h-11 items-center justify-between gap-2">
+        <BaseSkeleton width="6rem" height="1rem" />
+        <BaseSkeleton width="2rem" height="2rem" rounded="rounded-full" />
+      </div>
+      <BaseSkeleton width="82%" height="2.25rem" />
+      <div class="flex flex-wrap gap-3">
+        <BaseSkeleton width="5rem" height="1rem" />
+        <BaseSkeleton width="8rem" height="1rem" />
+        <BaseSkeleton width="3.5rem" height="1rem" />
+        <BaseSkeleton width="4rem" height="1rem" />
       </div>
     </header>
 
     <div class="px-4 pt-5 lg:px-6">
       <article class="nv-post-content-stack min-w-0">
-        <div class="nv-post-content-top">
-          <BaseSkeleton width="min(16rem, 42vw)" height="2rem" rounded="rounded-full" />
-        </div>
-
         <div class="nv-post-article space-y-3">
           <BaseSkeleton width="100%" height="1.25rem" />
           <BaseSkeleton width="94%" height="1.25rem" />
