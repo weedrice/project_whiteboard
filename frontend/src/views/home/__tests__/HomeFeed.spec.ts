@@ -380,7 +380,7 @@ describe('HomeFeed', () => {
         const boardLinks = wrapper.findAllComponents(RouterLinkStub)
             .filter((link) => String(link.props('to')).startsWith('/board/'))
         const viewAll = wrapper.findAllComponents(RouterLinkStub)
-            .filter((link) => link.props('to') === '/boards')
+            .filter((link) => link.props('to') === '/boards/')
 
         expect(boardLinks).toHaveLength(6)
         expect(viewAll).toHaveLength(1)
@@ -417,7 +417,7 @@ describe('HomeFeed', () => {
 
         const links = wrapper.findAllComponents(RouterLinkStub)
         expect(links.some((link) => link.props('to') === '/board/create')).toBe(true)
-        expect(links.some((link) => link.props('to') === '/boards')).toBe(true)
+        expect(links.some((link) => link.props('to') === '/boards/')).toBe(true)
     })
 
     it('uses the home landing skeleton while the landing data is loading', () => {

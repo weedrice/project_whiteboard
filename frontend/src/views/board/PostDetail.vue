@@ -30,6 +30,7 @@ import { useToastStore } from '@/stores/toast'
 import { isRestrictedResourceError } from '@/utils/errorHandler'
 import logger from '@/utils/logger'
 
+const listPage = defineModel<number>('listPage')
 const route = useRoute()
 const router = useRouter()
 function resolveQueryClient(): QueryClient | null {
@@ -192,6 +193,7 @@ const {
   buildEditRoute,
   goToList,
 } = usePostDetailNavigation({
+  listPage,
   route,
   router,
   post,

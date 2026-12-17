@@ -1,8 +1,9 @@
 import { computed, ref, watch, type ComputedRef, type Ref } from 'vue'
-import type { LocationQuery, RouteLocationNormalizedLoaded, Router } from 'vue-router'
+import type { RouteLocationNormalizedLoaded, Router } from 'vue-router'
 import { useBoardDetailShortcuts } from '@/composables/useKeyboardShortcuts'
 import type { BoardDetail, PostSummary } from '@/types'
-import { encodePathSegment } from '@/utils/urlPath'
+import { boardReturnQuery } from './boardListStateModel'
+import { buildPostDetailPath, encodePathSegment } from '@/utils/urlPath'
 
 export const BOARD_DETAIL_SEARCH_INPUT_ID = 'board-search-input'
 
@@ -54,10 +55,6 @@ export function useBoardDetailNavigation({
   resetNoticeState
 }: UseBoardDetailNavigationOptions) {
   const suppressedCurrentPostId = ref<string | null>(null)
-  const listQuery = computed<LocationQuery>(() => {
-    const { fromCreate: _fromCreate, ...query } = route.query
-    return query
-  })
   const highlightedPostId = computed(() => (
     currentPostId.value && currentPostId.value !== suppressedCurrentPostId.value
       ? currentPostId.value
@@ -66,17 +63,18 @@ export function useBoardDetailNavigation({
 
   const buildBoardListRoute = () => ({
     path: `/board/${encodePathSegment(boardUrl.value)}/`,
-    query: listQuery.value
+    query: boardReturnQuery(route.query, page.value)
   })
 
   function onPageChange(newPage: number) {
     handlePageChange(newPage, totalPages.value)
   }
 
-  function getNoticeRoute(notice: PostSummary) {
+  function getPostRoute(post: PostSummary) {
     return {
-      path: `/board/${encodePathSegment(boardUrl.value)}/post/${encodePathSegment(notice.postId)}/`,
-      query: listQuery.value
+      path: buildPostDetailPath(boardUrl.value, post.postId),
+      query: boardReturnQuery(route.query, 0),
+      state: { boardListPage: page.value },
     }
   }
 
@@ -95,7 +93,8 @@ export function useBoardDetailNavigation({
       suppressedCurrentPostId.value = postId
       router.replace({
         path: route.path,
-        query: listQuery.value
+        ...(route.hash && { hash: route.hash }),
+        query: boardReturnQuery(route.query, undefined)
       })
     }
   }, { immediate: true })
@@ -103,20 +102,20 @@ export function useBoardDetailNavigation({
   useBoardDetailShortcuts({
     goToNextPage: () => {
       if (page.value < totalPages.value - 1) {
-        page.value++
+        onPageChange(page.value + 1)
       }
     },
     goToPrevPage: () => {
       if (page.value > 0) {
-        page.value--
+        onPageChange(page.value - 1)
       }
     },
     goToFirstPage: () => {
-      page.value = 0
+      onPageChange(0)
     },
     goToLastPage: () => {
       if (totalPages.value > 0) {
-        page.value = totalPages.value - 1
+        onPageChange(totalPages.value - 1)
       }
     },
     goToWrite: () => {
@@ -134,9 +133,8 @@ export function useBoardDetailNavigation({
 
   return {
     buildBoardListRoute,
-    getNoticeRoute,
+    getPostRoute,
     highlightedPostId,
-    listQuery,
     onPageChange,
     searchInputElementId: BOARD_DETAIL_SEARCH_INPUT_ID,
   }

@@ -193,9 +193,8 @@ export function usePostDetailScrollEffects({
   watch(post, (newPost, oldPost) => {
     if (!newPost) return
 
-    syncBoardListPageForDirectEntry()
-
     if (!oldPost || newPost.postId !== oldPost.postId) {
+      syncBoardListPageForDirectEntry()
       const expectedPostId = newPost.postId
       const expectedRouteName = route.name
       nextTick(() => {

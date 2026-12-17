@@ -213,7 +213,7 @@ useHead({
                     {{ $t('home.landing.emptyDescription') }}
                   </p>
                   <div class="mt-5 flex flex-wrap gap-2">
-                    <BaseButton to="/boards">{{ $t('home.landing.emptySecondaryAction') }}</BaseButton>
+                    <BaseButton to="/boards/">{{ $t('home.landing.emptySecondaryAction') }}</BaseButton>
                     <BaseButton to="/board/create" variant="secondary">
                       {{ $t('home.landing.emptyPrimaryAction') }}
                     </BaseButton>

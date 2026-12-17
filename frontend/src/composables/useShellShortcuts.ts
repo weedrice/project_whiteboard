@@ -70,7 +70,7 @@ export function useShellShortcuts(options: UseShellShortcutsOptions) {
     if (shiftKey) {
       if (key === 'B') {
         event.preventDefault()
-        await options.router.push('/boards')
+        await options.router.push('/boards/')
         return
       }
 

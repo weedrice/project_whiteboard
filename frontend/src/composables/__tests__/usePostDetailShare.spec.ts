@@ -24,7 +24,9 @@ vi.mock('@/utils/logger', () => ({
 }))
 
 const route = {
-  fullPath: '/board/free/post/1',
+  path: '/board/free/post/1',
+  fullPath: '/board/free/post/1?page=2&q=private#comment-7',
+  hash: '#comment-7',
 } as RouteLocationNormalizedLoaded
 
 const post = {
@@ -75,7 +77,7 @@ describe('usePostDetailShare', () => {
     expect(mocks.addToast).toHaveBeenCalledWith('common.messages.processFailed', 'error')
   })
 
-  it('copies the current URL when clipboard API is available', async () => {
+  it('shares a clean post URL preserving the comment fragment without list parameters', async () => {
     const writeText = vi.fn().mockResolvedValue(undefined)
     vi.stubGlobal('navigator', {
       clipboard: { writeText },
@@ -85,7 +87,7 @@ describe('usePostDetailShare', () => {
     share.handleCopyUrl()
 
     await vi.waitFor(() => {
-      expect(writeText).toHaveBeenCalledWith('https://noviis.example/board/free/post/1')
+      expect(writeText).toHaveBeenCalledWith('https://noviis.example/board/free/post/1/#comment-7')
     })
     expect(mocks.addToast).toHaveBeenCalledWith('common.messages.urlCopied', 'success')
   })
@@ -115,7 +117,7 @@ describe('usePostDetailShare', () => {
     share.handleShare()
 
     await vi.waitFor(() => {
-      expect(shareApi).toHaveBeenCalled()
+      expect(shareApi).toHaveBeenCalledWith({ title: post.title, url: 'https://noviis.example/board/free/post/1/#comment-7' })
     })
     expect(mocks.addToast).not.toHaveBeenCalledWith('common.messages.processFailed', 'error')
   })

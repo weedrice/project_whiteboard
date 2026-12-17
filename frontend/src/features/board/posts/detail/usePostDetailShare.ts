@@ -3,6 +3,7 @@ import type { RouteLocationNormalizedLoaded } from 'vue-router'
 import { useToastStore } from '@/stores/toast'
 import type { Post } from '@/types'
 import { getWindowOrigin, isNarrowViewport } from '@/utils/browserEnv'
+import { normalizePostDetailPath } from '@/utils/urlPath'
 import logger from '@/utils/logger'
 
 interface UsePostDetailShareOptions {
@@ -29,7 +30,7 @@ export function usePostDetailShare({
 
   const currentUrl = computed(() => {
     const origin = getWindowOrigin('')
-    return origin ? `${origin}${route.fullPath}` : ''
+    return origin ? `${origin}${normalizePostDetailPath(route.path)}${route.hash}` : ''
   })
 
   const compactUrl = computed(() => {

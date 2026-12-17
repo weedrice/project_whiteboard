@@ -244,7 +244,7 @@ describe('SubscribedBoards', () => {
 
     const link = wrapper.getComponent(RouterLinkStub)
 
-    expect(link.props('to')).toBe('/board/free')
+    expect(link.props('to')).toBe('/board/free/')
     expect(link.attributes('aria-label')).toBe('Free')
   })
 

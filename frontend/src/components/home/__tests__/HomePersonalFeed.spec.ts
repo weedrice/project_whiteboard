@@ -98,7 +98,7 @@ describe('HomePersonalFeed', () => {
     const wrapper = mountFeed()
 
     expect(wrapper.find('[data-testid="empty-state"]').exists()).toBe(true)
-    expect(wrapper.find('[data-to="/boards"]').exists()).toBe(true)
+    expect(wrapper.find('[data-to="/boards/"]').exists()).toBe(true)
     expect(wrapper.find('[data-to="/mypage/subscriptions"]').exists()).toBe(true)
   })
 

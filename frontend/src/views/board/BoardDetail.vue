@@ -20,7 +20,7 @@ import { useBoardRecentVisit } from '@/features/board/detail/useBoardRecentVisit
 import { useBoardSubscriptionAction } from '@/features/board/detail/useBoardSubscriptionAction'
 import { useAuthStore } from '@/stores/auth'
 import { canWriteBoardPost } from '@/utils/board'
-import { isInquiryPostItem, resolvePostDetailRoute } from '@/utils/postNavigation'
+import { isInquiryPostItem } from '@/utils/postNavigation'
 
 const { t } = useI18n()
 const route = useRoute()
@@ -105,9 +105,8 @@ const { handleSubscribe } = useBoardSubscriptionAction({
 
 const {
   buildBoardListRoute,
-  getNoticeRoute,
+  getPostRoute,
   highlightedPostId,
-  listQuery,
   onPageChange,
   searchInputElementId
 } = useBoardDetailNavigation({
@@ -159,7 +158,7 @@ useHead({
       />
 
       <div v-if="currentPostId" class="mb-3 sm:mb-6">
-        <router-view />
+        <router-view v-model:list-page="page" />
       </div>
 
       <section id="board-post-list" class="nv-board-panel nv-elevated-surface nv-board-list-panel overflow-hidden">
@@ -169,7 +168,7 @@ useHead({
           :has-notice-overflow="hasNoticeOverflow"
           :is-expanded="isNoticesExpanded"
           :highlighted-post-id="highlightedPostId"
-          :get-notice-route="getNoticeRoute"
+          :get-notice-route="getPostRoute"
           @update:is-expanded="isNoticesExpanded = $event"
         />
 
@@ -207,8 +206,7 @@ useHead({
           :boardUrl="board.boardUrl"
           :current-sort="sort"
           :currentPostId="highlightedPostId"
-          :linkQuery="listQuery"
-          :resolve-post-route="resolvePostDetailRoute"
+          :resolve-post-route="getPostRoute"
           :show-inquiry-status="isInquiryPostItem"
           :can-write="canWrite && !isSearching"
           :empty-description="isSearching ? t('board.detail.emptySearchDescription') : t('board.detail.emptyDescription')"
@@ -242,7 +240,7 @@ useHead({
           <Pagination
             :currentPage="page"
             :totalPages="totalPages"
-            :linkBuilder="buildPaginationRoute"
+            :linkBuilder="currentPostId ? null : buildPaginationRoute"
             @page-change="onPageChange"
           />
         </div>

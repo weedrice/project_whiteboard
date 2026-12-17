@@ -99,7 +99,7 @@ export function useBoardEditPage() {
         ) return true
         toastStore.addToast(t('board.form.successUpdate'), 'success')
         submissionContext?.markSaved?.()
-        await router.push(`/board/${encodePathSegment(board.boardUrl)}`)
+        await router.push(`/board/${encodePathSegment(board.boardUrl)}/`)
         return true
       } catch (err: unknown) {
         if (
@@ -164,7 +164,7 @@ export function useBoardEditPage() {
     if (!assertBoardManageable(board)) {
       canManageBoard.value = false
       toastStore.addToast(t('common.messages.forbidden'), 'error')
-      router.push(`/board/${encodePathSegment(currentBoardUrl)}`)
+      router.push(`/board/${encodePathSegment(currentBoardUrl)}/`)
       return
     }
 
@@ -178,7 +178,7 @@ export function useBoardEditPage() {
     if (!err || !currentBoardUrl) return
 
     handleError(err, t('board.loadFailed'))
-    router.push(`/board/${encodePathSegment(currentBoardUrl)}`)
+    router.push(`/board/${encodePathSegment(currentBoardUrl)}/`)
   })
 
   return {

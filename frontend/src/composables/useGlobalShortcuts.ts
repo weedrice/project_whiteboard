@@ -116,7 +116,7 @@ export function useGlobalShortcuts() {
       handleNavigationKey('/')
     } else if (event.key === 'b' && !event.ctrlKey && !event.metaKey && !event.altKey) {
       event.preventDefault()
-      handleNavigationKey('/boards')
+      handleNavigationKey('/boards/')
     } else if (event.key === 'm' && !event.ctrlKey && !event.metaKey && !event.altKey) {
       event.preventDefault()
       handleNavigationKey('/mypage')

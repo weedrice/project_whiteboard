@@ -67,7 +67,7 @@ export function useKeyboardShortcuts(handlers: KeyboardShortcutHandlers = {}) {
         if (shiftKey) {
             if (key === 'B') {
                 event.preventDefault()
-                router.push('/boards')
+                router.push('/boards/')
                 return
             }
 

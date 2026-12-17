@@ -93,7 +93,7 @@ describe('useSearchNavigation', () => {
     expect(showDropdown.value).toBe(false)
     expect(searchQuery.value).toBe('')
     expect(collapse).toHaveBeenCalled()
-    expect(routerPush).toHaveBeenCalledWith('/board/vue-board')
+    expect(routerPush).toHaveBeenCalledWith('/board/vue-board/')
   })
 
   it('invalidates integrated search when the same search query is submitted on the search route', () => {

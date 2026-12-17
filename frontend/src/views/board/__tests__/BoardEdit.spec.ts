@@ -371,7 +371,7 @@ describe('BoardEdit', () => {
 
     const wrapper = await mountBoardEdit()
 
-    expect(routerPush).toHaveBeenCalledWith('/board/free')
+    expect(routerPush).toHaveBeenCalledWith('/board/free/')
     expect(wrapper.find('[data-testid="board-form"]').exists()).toBe(false)
   })
 

@@ -1,5 +1,5 @@
 import { computed, ref, watch } from 'vue'
-import type { LocationQuery, LocationQueryRaw } from 'vue-router'
+import type { LocationQuery, LocationQueryRaw, RouterOptions } from 'vue-router'
 import {
   areQueriesEqual,
   parsePageFromQuery
@@ -8,6 +8,7 @@ import {
   buildBoardListQueryFromSource,
   clampBoardListPage,
   createBoardListQueryParams,
+  readBoardListPage,
   resolveBoardListRouteState,
   type BoardListFilterState,
   type BoardListQueryParams,
@@ -16,12 +17,14 @@ import {
 
 type BoardListRoute = {
   path: string
-  params?: { boardUrl?: string | string[] }
+  hash?: string
+  params?: { boardUrl?: string | string[]; postId?: string | string[] }
   query: LocationQuery
 }
 
 type BoardListRouter = {
-  replace: (to: { path: string; query: LocationQueryRaw }) => unknown
+  options?: RouterOptions
+  replace: (to: { path: string; hash?: string; query: LocationQueryRaw; state?: { boardListPage: number } }) => unknown
 }
 
 export function useBoardListState(route: BoardListRoute, router: BoardListRouter) {
@@ -84,9 +87,19 @@ export function useBoardListState(route: BoardListRoute, router: BoardListRouter
     nextCategoryId?: number | null,
     nextConceptOnly?: boolean
   ) => {
+    const embedded = !!route.params?.postId
+    const query = buildListQuery(embedded ? 0 : targetPage, nextSearchState, nextCategoryId, nextConceptOnly)
+    // Router navigation to the same URL is ignored. Update just this history entry.
+    const history = router.options?.history
+    if (embedded && history && areQueriesEqual(route.query, query)) {
+      history.replace(history.location, { boardListPage: targetPage })
+      return
+    }
     router.replace({
       path: route.path,
-      query: buildListQuery(targetPage, nextSearchState, nextCategoryId, nextConceptOnly)
+      query,
+      ...(route.hash && { hash: route.hash }),
+      ...(embedded ? { state: { boardListPage: targetPage } } : {})
     })
   }
 
@@ -161,17 +174,23 @@ export function useBoardListState(route: BoardListRoute, router: BoardListRouter
     syncListQuery(0, null, nextCategoryId, false)
   }
 
+  function changeListPage(nextPage: number) {
+    if (nextPage === page.value) return
+    setPage(nextPage)
+    if (route.params?.postId) syncListQuery(nextPage)
+  }
+
   function handleSortChange(newSort: string) {
     if (sort.value === newSort) {
       return
     }
 
     sort.value = newSort
-    setPage(0)
+    changeListPage(0)
   }
 
   function handlePageChange(newPage: number, totalPages: number) {
-    setPage(clampBoardListPage(newPage, totalPages))
+    changeListPage(clampBoardListPage(newPage, totalPages))
   }
 
   function resetListState() {
@@ -183,16 +202,22 @@ export function useBoardListState(route: BoardListRoute, router: BoardListRouter
     setPage(0, { skipRouteSync: true })
   }
 
-  watch([() => route.params?.boardUrl, () => route.query], ([boardUrl, newQuery], [previousBoardUrl]) => {
+  watch([
+    () => route.params?.boardUrl,
+    () => route.query,
+    () => route.params?.postId,
+  ], ([boardUrl, newQuery, postId], [previousBoardUrl, previousQuery, previousPostId]) => {
+    // Moving to a comment anchor must not reset the list below the article.
+    if (postId && postId === previousPostId && boardUrl === previousBoardUrl
+      && previousQuery && areQueriesEqual(newQuery, previousQuery)) return
     if (boardUrl !== previousBoardUrl) {
       // Reset board-local state before restoring the destination URL in this same watcher.
       sort.value = 'createdAt,desc'
       skipNextPageSync = false
     }
     const routeState = resolveBoardListRouteState(newQuery)
-    if (page.value !== routeState.page) {
-      page.value = routeState.page
-    }
+    const entryPage = postId && newQuery.page === undefined ? readBoardListPage(router.options) : undefined
+    page.value = entryPage ?? routeState.page
 
     const normalizedQuery = buildListQueryFromSource(
       newQuery,
@@ -205,6 +230,7 @@ export function useBoardListState(route: BoardListRoute, router: BoardListRouter
     if (!areQueriesEqual(newQuery, normalizedQuery)) {
       router.replace({
         path: route.path,
+        ...(route.hash && { hash: route.hash }),
         query: normalizedQuery
       })
     }
@@ -229,7 +255,8 @@ export function useBoardListState(route: BoardListRoute, router: BoardListRouter
       skipNextPageSync = false
       return
     }
-    if (newPage === parsePageFromQuery(route.query.page)) {
+    // Embedded pagination must never manufacture ?page=N variants of a post.
+    if (route.params?.postId || newPage === parsePageFromQuery(route.query.page)) {
       return
     }
     syncListQuery(newPage)

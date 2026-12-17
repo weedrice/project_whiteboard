@@ -51,9 +51,9 @@ production frontend release는 `SEO_STRICT=true`로 sitemap과 prerender를 생�
 
 사이트맵의 각 API 요청은 HTTP 408·425·429·500·502·503·504, 네트워크 오류, 타임아웃만 재시도한다. `SITEMAP_FETCH_RETRIES`는 최초 요청 이후 재시도 횟수(기본 3, 0이면 재시도 없음), `SITEMAP_FETCH_RETRY_DELAY_MS`는 재시도 번호에 곱하는 대기 시간(기본 1,000ms)이다. CI에서는 각각 5와 2,000ms를 사용하며, 각 시도에는 `SITEMAP_REQUEST_TIMEOUT_MS`(기본 15,000ms)를 새로 적용한다. 401·404 등 영구 HTTP 오류, JSON 파싱 오류, API `success=false`는 즉시 실패한다. 재시도를 소진해도 strict 실패를 그대로 유지하며 이전 사이트맵을 성공 산출물로 대체 사용하지 않는다.
 
-정적 HTML과 OG PNG에는 변경 가능한 게시글·게시판 원문을 저장하지 않는다. canonical과 목록 URL은 유지하고 공통 안내·사이트 브랜드만 렌더링한다. 실제 내용은 기존 API 권한 검사 후 Vue 화면에 표시된다. 이는 빌드 이후 삭제·비공개 전환된 콘텐츠가 정적 파일에 남는 것을 막기 위한 정책이며, JavaScript를 실행하지 않는 검색·공유 봇에는 게시글별 미리보기 대신 공통 안내가 보인다. 적용과 rollback 주의는 [SEO 정적 콘텐츠 정책](../../docs/ops/seo-static-content-policy.md)을 따른다.
+정적 HTML과 OG PNG에는 변경 가능한 게시글·게시판 원문을 저장하지 않는다. canonical과 목록 URL을 유지하고 공개 경로의 스페이스 식별자와 글 번호로 정적 제목과 링크를 구분한다. OG 이미지에는 사이트 브랜드만 표시한다. 실제 내용은 기존 API 권한 검사 후 Vue 화면에 표시된다. 이는 빌드 이후 삭제·비공개 전환된 콘텐츠가 정적 파일에 남는 것을 막기 위한 정책이며, JavaScript를 실행하지 않는 검색·공유 봇에는 공개 URL의 식별자와 안내 문구가 보인다. 적용과 rollback 주의는 [SEO 정적 콘텐츠 정책](../../docs/ops/seo-static-content-policy.md)을 따른다.
 
-배포 후 SEO 검증과 정기 monitor는 Node 내장 모듈과 저장소의 SEO helper만 사용하므로 frontend npm 의존성을 설치하거나 캐시하지 않는다. 이미지 요청은 같은 실행 안에서 동일한 이미지 URL·User-Agent 조합의 HTTP 성공 및 `image/*` MIME 검증 결과만 재사용하며, 실패 결과나 이전 실행의 결과는 재사용하지 않는다.
+배포 후 SEO 검증과 정기 monitor는 Node 내장 모듈과 저장소의 SEO helper만 사용하므로 frontend npm 의존성을 설치하거나 캐시하지 않는다. 사이트맵의 게시글 주소는 쿼리 없이 슬래시 하나로 끝나야 한다. 표본 글은 리디렉션을 따라가지 않고 첫 응답 200과 초기 HTML의 단일 canonical이 요청 주소와 일치하는지 검사한다. 이미지 요청은 같은 실행 안에서 동일한 이미지 URL·User-Agent 조합의 HTTP 성공 및 `image/*` MIME 검증 결과만 재사용하며, 실패 결과나 이전 실행의 결과는 재사용하지 않는다.
 
 production 배포와 정기 monitor는 공개 SEO endpoint 검증만 수행한다. 검색 엔진 제출 API와 제출 자격 증명은 운영하지 않는다.
 
