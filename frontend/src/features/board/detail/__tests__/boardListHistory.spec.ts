@@ -39,7 +39,10 @@ async function mountBoardRoute(initialPath: string) {
   })
   const router = createRouter({
     history: createMemoryHistory(),
-    routes: [{ path: '/board/:boardUrl/', component: Board }],
+    routes: [
+      { path: '/board/:boardUrl/', component: Board },
+      { path: '/board/:boardUrl/post/:postId/', component: Board },
+    ],
   })
   await router.push(initialPath)
   await router.isReady()
@@ -57,6 +60,29 @@ async function traverseHistory(router: Router, direction: 'back' | 'forward') {
 }
 
 describe('board list router history', () => {
+  it('keeps the comment target and remembers embedded pagination, sort and search resets', async () => {
+    const { router, state } = await mountBoardRoute('/board/alpha/post/1/?page=2&q=needle#comment-42')
+    const path = '/board/alpha/post/1/?q=needle&type=TITLE_CONTENT#comment-42'
+    expect(router.currentRoute.value.hash).toBe('#comment-42')
+    expect(state.page.value).toBe(1)
+    state.handlePageChange(2, 10)
+    await flushPromises()
+    expect(router.currentRoute.value.fullPath).toBe(path)
+    expect(state.page.value).toBe(2)
+    await router.push('/board/alpha/post/2/')
+    await traverseHistory(router, 'back')
+    expect(state.page.value).toBe(2)
+    state.handleSortChange('likeCount,desc')
+    await flushPromises()
+    expect(router.options.history.state.boardListPage).toBe(0)
+    state.handlePageChange(3, 10)
+    expect(router.options.history.state.boardListPage).toBe(3)
+    state.handleSearch()
+    await flushPromises()
+    expect(router.options.history.state.boardListPage).toBe(0)
+    expect(router.currentRoute.value.fullPath).toBe(path)
+  })
+
   it.each([
     { query: 'page=3&q=needle&type=TITLE', filters: { q: 'needle', searchType: 'TITLE' } },
     { query: 'page=3&categoryId=7', filters: { categoryId: 7 } },

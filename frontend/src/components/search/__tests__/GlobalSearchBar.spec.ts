@@ -283,7 +283,7 @@ describe('GlobalSearchBar', () => {
         await input.trigger('keydown', { key })
         await input.trigger('keydown', { key: 'Enter' })
 
-        expect(routerPush).toHaveBeenCalledWith('/board/vue')
+        expect(routerPush).toHaveBeenCalledWith('/board/vue/')
         wrapper.unmount()
     })
 

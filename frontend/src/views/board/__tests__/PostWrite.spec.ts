@@ -172,7 +172,7 @@ describe('PostWrite', () => {
     })
     await flushPromises()
 
-    expect(router.currentRoute.value.path).toBe('/board/test')
+    expect(router.currentRoute.value.path).toBe('/board/test/')
   })
 
   it('handles PostForm cancel from the view', async () => {

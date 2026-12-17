@@ -69,3 +69,68 @@ for (const filter of [
     expect(requests.at(-1)?.searchParams.get(filter.apiKey)).toBe(filter.apiValue)
   })
 }
+
+test('keeps post permalinks stable and restores the correct board page', async ({ page }) => {
+  await installMockApi(page, { boardListPage: 3 })
+  await page.route('**/api/v1/boards/general/posts?**', async (route) => {
+    const index = Number(new URL(route.request().url()).searchParams.get('page') ?? 0)
+    await route.fulfill({ json: { success: true, data: {
+      content: [{
+        postId: 1, title: `Entry on page ${index + 1}`, boardUrl: 'general', boardName: 'General',
+        likeCount: 0, viewCount: 1, commentCount: 0, createdAt: '2026-10-01T09:00:00',
+        author: { userId: 7, displayName: 'Tester' },
+      }],
+      number: index, size: 20, totalElements: 100, totalPages: 5, first: index === 0, last: index === 4,
+    } } })
+  })
+
+  const path = '/board/general/post/1/'
+  const list = page.locator('#board-post-list')
+  const back = page.locator('.nv-post-back-btn')
+  await page.goto(path)
+  await expect(back).toBeVisible()
+  await expect(list.locator('table')).toContainText('Entry on page 4')
+  await expect(page).toHaveURL(path)
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', 'https://noviis.kr' + path)
+  await expect(list.locator('a[href*="/post/"][href*="page="]')).toHaveCount(0)
+  await back.click()
+  await expect(page).toHaveURL('/board/general/?page=4')
+
+  await list.locator('a[href*="page=2"]').first().click()
+  const link = list.locator('table').getByRole('link', { name: /Entry on page 2/ }).first()
+  await expect(link).toHaveAttribute('href', path)
+  await link.click()
+  await expect(back).toBeVisible()
+  await expect(page).toHaveURL(path)
+  await expect(list.locator('table')).toContainText('Entry on page 2')
+  await page.goBack()
+  await expect(page).toHaveURL('/board/general/?page=2')
+  await page.goForward()
+  await expect(back).toBeVisible()
+  await expect(list.locator('table')).toContainText('Entry on page 2')
+  await list.getByRole('button', { name: '3', exact: true }).click()
+  await expect(list.locator('table')).toContainText('Entry on page 3')
+  await expect(page).toHaveURL(path)
+  await back.click()
+  await expect(page).toHaveURL('/board/general/?page=3')
+  await page.goBack()
+  await expect(back).toBeVisible()
+  await expect(page).toHaveURL(path)
+  await expect(list.locator('table')).toContainText('Entry on page 3')
+
+  // Old links with a list context still work, including when the API suggests another page.
+  await page.goto(path + '?page=2&categoryId=7#comments')
+  await expect(back).toBeVisible()
+  await expect(list.locator('table')).toContainText('Entry on page 2')
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', 'https://noviis.kr' + path)
+  await back.click()
+  await expect(page).toHaveURL('/board/general/?page=2&categoryId=7')
+  await page.goBack()
+  await expect(back).toBeVisible()
+  await list.getByRole('button', { name: '3', exact: true }).click()
+  await expect(page).toHaveURL(path + '?categoryId=7#comments')
+  await page.reload()
+  await expect(list.locator('table')).toContainText('Entry on page 3')
+  await back.click()
+  await expect(page).toHaveURL('/board/general/?categoryId=7&page=3')
+})

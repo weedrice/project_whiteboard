@@ -87,12 +87,12 @@ const toggleDropdown = () => {
 
 const handleMoreClick = () => {
   emit('toggle') // Close dropdown
-  router.push('/boards')
+  router.push('/boards/')
 }
 
 const navigateToBoard = (boardUrl: string) => {
   emit('toggle')
-  router.push(`/board/${encodePathSegment(boardUrl)}`)
+  router.push(`/board/${encodePathSegment(boardUrl)}/`)
 }
 
 const { handleMenuKeyDown } = useNumberedDropdownKeyboard({

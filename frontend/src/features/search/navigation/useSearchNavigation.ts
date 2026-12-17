@@ -41,7 +41,7 @@ export function useSearchNavigation({
     showDropdown.value = false
     searchQuery.value = ''
     if (isMobile.value) collapse()
-    router.push(`/board/${encodePathSegment(boardUrl)}`)
+    router.push(`/board/${encodePathSegment(boardUrl)}/`)
   }
 
   const {

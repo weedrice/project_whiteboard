@@ -35,7 +35,7 @@ function iconInitial(board: BoardListItem) {
     <div class="flex items-center justify-between gap-3">
       <h2 class="nv-home-heading">{{ t('home.landing.topBoards') }}</h2>
       <RouterLink
-        to="/boards"
+        to="/boards/"
         class="nv-hover-link nv-focus-ring nv-press-surface inline-flex min-h-11 shrink-0 cursor-pointer items-center gap-1 rounded-md text-sm font-medium text-[var(--nv-accent)]"
       >
         {{ t('common.viewAll') }}

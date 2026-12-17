@@ -2,11 +2,13 @@ import type { ComputedRef, Ref } from 'vue'
 import type { RouteLocationNormalizedLoaded, RouteLocationRaw, Router } from 'vue-router'
 import type { Post } from '@/types'
 import type { PostDetailViewModel } from '@/features/board/posts/detail/usePostDetailViewModel'
+import { boardReturnQuery, readBoardListPage } from '@/features/board/detail/boardListStateModel'
 import { encodePathSegment } from '@/utils/urlPath'
 
 interface UsePostDetailNavigationOptions {
   route: RouteLocationNormalizedLoaded
   router: Router
+  listPage: Ref<number | undefined>
   post: Ref<Post | undefined>
   postView: ComputedRef<PostDetailViewModel | null>
 }
@@ -14,14 +16,14 @@ interface UsePostDetailNavigationOptions {
 export function usePostDetailNavigation({
   route,
   router,
+  listPage,
   post,
   postView,
 }: UsePostDetailNavigationOptions) {
   function buildBoardListRoute(boardUrl: string): RouteLocationRaw {
-    const { fromCreate: _fromCreate, ...query } = route.query
     return {
-      path: `/board/${encodePathSegment(boardUrl)}`,
-      query
+      path: `/board/${encodePathSegment(boardUrl)}/`,
+      query: boardReturnQuery(route.query, listPage.value)
     }
   }
 
@@ -32,11 +34,14 @@ export function usePostDetailNavigation({
   }
 
   function syncBoardListPageForDirectEntry() {
-    const listPage = post.value?.boardListPage
+    const suggestedPage = post.value?.boardListPage
     if (
       route.name !== 'post-detail'
-      || typeof listPage !== 'number'
-      || listPage <= 0
+      || String(post.value?.postId) !== String(route.params.postId)
+      || typeof suggestedPage !== 'number'
+      || !Number.isSafeInteger(suggestedPage)
+      || suggestedPage <= 0
+      || readBoardListPage(router.options) !== undefined
       || route.query.page
       || route.query.q
       || route.query.type
@@ -46,14 +51,7 @@ export function usePostDetailNavigation({
       return
     }
 
-    router.replace({
-      path: route.path,
-      hash: route.hash,
-      query: {
-        ...route.query,
-        page: String(listPage + 1)
-      }
-    })
+    listPage.value = suggestedPage
   }
 
   function buildEditRoute() {

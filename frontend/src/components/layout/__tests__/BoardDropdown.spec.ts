@@ -97,6 +97,24 @@ describe('BoardDropdown', () => {
     expect(keyboardStore.dropdownItems.map((item) => item.label)).toEqual(['Free', 'Notice'])
   })
 
+  it('uses the public trailing-slash paths for board and directory navigation', async () => {
+    mocks.allBoards!.value = [{ boardUrl: 'vue tips', boardName: 'Vue' }]
+    const wrapper = mount(BoardDropdown, {
+      props: { type: 'all', isOpen: true },
+      global: {
+        mocks: { $t: (key: string) => key },
+        stubs: { BaseButton: BaseButtonStub },
+      },
+    })
+
+    const items = wrapper.findAll('[role="menuitem"]')
+    expect(items).toHaveLength(2)
+    await items[0]!.trigger('click')
+    expect(mocks.routerPush).toHaveBeenCalledWith('/board/vue%20tips/')
+    await items[1]!.trigger('click')
+    expect(mocks.routerPush).toHaveBeenLastCalledWith('/boards/')
+  })
+
   it('closes matching keyboard dropdown state when the menu closes', async () => {
     const wrapper = mount(BoardDropdown, {
       props: {

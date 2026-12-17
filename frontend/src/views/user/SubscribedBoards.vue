@@ -72,7 +72,7 @@
                         </div>
                         <router-link
                             v-if="isAccessibleSubscription(board)"
-                            :to="`/board/${encodePathSegment(board.boardUrl)}`"
+                            :to="`/board/${encodePathSegment(board.boardUrl)}/`"
                             class="flex items-center flex-1 min-w-0"
                             :aria-label="board.boardName || $t('user.subscriptions.unavailableBoard')">
                             <div class="flex-1 min-w-0 py-1 sm:py-0">

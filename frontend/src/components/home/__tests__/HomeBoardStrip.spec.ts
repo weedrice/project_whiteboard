@@ -28,7 +28,7 @@ describe('HomeBoardStrip', () => {
   it('keeps a single directory link and shows the space name and post count next to a decorative icon', () => {
     const wrapper = mountStrip([board])
     expect(wrapper.findAllComponents(RouterLinkStub).map(link => link.props('to')))
-      .toEqual(['/boards', '/board/language_study/'])
+      .toEqual(['/boards/', '/board/language_study/'])
     const item = wrapper.get('li')
     expect(item.get('img').attributes('src')).toBe(board.iconUrl)
     expect(item.get('img').attributes('alt')).toBe('')

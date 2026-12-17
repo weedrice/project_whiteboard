@@ -352,7 +352,7 @@ describe('PostDetail', () => {
     expect(urlChip.text()).toContain('/board/free/post/15')
     await urlChip.trigger('click')
 
-    expect(navigator.clipboard.writeText).toHaveBeenCalledWith(expect.stringContaining('/board/free/post/15?page=2'))
+    expect(navigator.clipboard.writeText).toHaveBeenCalledWith(expect.stringMatching(/\/board\/free\/post\/15\/$/))
     expect(wrapper.text()).not.toContain('board.postDetail.reactions')
     expect(quickActions.text()).toContain('board.postDetail.comments')
     expect(quickActions.text()).toContain('board.postDetail.toList')
@@ -448,7 +448,7 @@ describe('PostDetail', () => {
     await listButton?.trigger('click')
 
     expect(router.push).toHaveBeenCalledWith({
-      path: '/board/free',
+      path: '/board/free/',
       query: {
         page: '2'
       }
@@ -540,7 +540,7 @@ describe('PostDetail', () => {
     await flushPromises()
 
     expect(router.push).toHaveBeenCalledWith({
-      path: '/board/free',
+      path: '/board/free/',
       query: {
         page: '2'
       }
@@ -664,12 +664,12 @@ describe('PostDetail', () => {
     expect(wrapper.find('.nv-post-mobile-bar').exists()).toBe(false)
   })
 
-  it('syncs the board list page when opened from a direct post URL', async () => {
+  it('keeps a direct post URL stable and applies the API page only on return to the board', async () => {
     route.query = {}
     route.fullPath = '/board/free/post/15'
     postValue.boardListPage = 3
 
-    mount(PostDetail, {
+    const wrapper = mount(PostDetail, {
       global: {
         mocks: {
           $t: (key: string) => key
@@ -685,13 +685,11 @@ describe('PostDetail', () => {
       }
     })
 
-    await vi.waitFor(() => {
-    expect(router.replace).toHaveBeenCalledWith({
-      path: '/board/free/post/15',
-      hash: '',
-      query: { page: '4' }
-      })
-    })
+    await flushPromises()
+    expect(router.replace).not.toHaveBeenCalled()
+    await wrapper.get('button[aria-label="board.postDetail.toList"]').trigger('click')
+    expect(router.push).toHaveBeenCalledWith({ path: '/board/free/', query: { page: '4' } })
+    wrapper.unmount()
   })
 
   it('ignores malformed hash values while mounting the post detail', async () => {

@@ -77,7 +77,7 @@ defineExpose({ refresh: refetch })
     >
       <template #action>
         <div class="flex flex-wrap justify-center gap-2">
-          <BaseButton to="/boards">{{ $t('home.personal.browseSpaces') }}</BaseButton>
+          <BaseButton to="/boards/">{{ $t('home.personal.browseSpaces') }}</BaseButton>
           <BaseButton to="/mypage/subscriptions" variant="secondary">
             {{ $t('home.personal.manageSubscriptions') }}
           </BaseButton>

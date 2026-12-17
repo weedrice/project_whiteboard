@@ -97,7 +97,7 @@ describe('modal global shortcut isolation', () => {
     state.wrapper.unmount()
   })
 
-  it.each([['b', '/boards'], ['m', '/mypage']])('preserves g then %s navigation after the shell handler', async (keyName, destination) => {
+  it.each([['b', '/boards/'], ['m', '/mypage']])('preserves g then %s navigation after the shell handler', async (keyName, destination) => {
     const state = mountPage()
     state.wrapper.get('button').element.focus()
     key('g')

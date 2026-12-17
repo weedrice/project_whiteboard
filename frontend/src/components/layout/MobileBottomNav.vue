@@ -72,7 +72,7 @@ const handleProtectedNavigation = (event: MouseEvent, path: string) => {
         <Home class="h-5 w-5" aria-hidden="true" />
         <span class="nv-mobile-nav-label">{{ $t('layout.mobileNav.home') }}</span>
       </RouterLink>
-      <RouterLink to="/boards" class="nv-mobile-nav-item" :class="{ 'is-active': isBoards }" :aria-current="isBoards ? 'page' : undefined">
+      <RouterLink to="/boards/" class="nv-mobile-nav-item" :class="{ 'is-active': isBoards }" :aria-current="isBoards ? 'page' : undefined">
         <Layers3 class="h-5 w-5" aria-hidden="true" />
         <span class="nv-mobile-nav-label">{{ $t('layout.mobileNav.boards') }}</span>
       </RouterLink>
@@ -162,10 +162,10 @@ const handleProtectedNavigation = (event: MouseEvent, path: string) => {
               v-if="!isBoardsError && !isSubscribedBoardsError"
               type="button"
               class="nv-mobile-sheet-item"
-              @click="navigateOrLogin('/boards')"
+              @click="navigateOrLogin('/boards/')"
             >
               <span>{{ $t('layout.mobileNav.browseAllBoards') }}</span>
-              <span class="text-xs text-[var(--nv-muted)]">/boards</span>
+              <span class="text-xs text-[var(--nv-muted)]">/boards/</span>
             </button>
           </div>
         </div>

@@ -122,6 +122,15 @@ describe('MobileBottomNav', () => {
     expect(wrapper.get('.nv-mobile-nav-fab').element.tagName).toBe('BUTTON')
   })
 
+  it('links directly to the board directory from the navigation and write sheet', async () => {
+    mocks.showWriteSheet.value = true
+    const wrapper = mountNav('home')
+
+    expect(wrapper.findAllComponents(RouterLinkStub)[1]?.props('to')).toBe('/boards/')
+    await wrapper.get('#mobile-write-sheet .nv-mobile-sheet-item').trigger('click')
+    expect(mocks.routerPush).toHaveBeenCalledWith('/boards/')
+  })
+
   it('links the personal feed and marks it as the current destination', () => {
     const wrapper = mountNav('home', { view: 'feed' })
     const navItems = wrapper.findAllComponents(RouterLinkStub)

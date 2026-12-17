@@ -84,7 +84,7 @@ async function handleCreate(
         || route.fullPath !== routeIntent
       ) return true
       submissionContext?.markSaved?.()
-      await router.push(`/board/${encodePathSegment(board.boardUrl)}`)
+      await router.push(`/board/${encodePathSegment(board.boardUrl)}/`)
       return true
     } catch (err: unknown) {
       if (signal.aborted || !isAuthSessionIntentCurrent(authStore, intent) || isCancellationError(err)) return false

@@ -694,8 +694,10 @@ describe('BoardDetail', () => {
     ;(route.params as Record<string, string>).postId = '123'
     route.query = {
       fromCreate: '1',
-      page: '2'
+      page: '2',
+      categoryId: '7'
     }
+    postsPayload.totalPages = 4
     postsPayload.content = [
       {
         postId: 123,
@@ -719,16 +721,16 @@ describe('BoardDetail', () => {
           type: String,
           default: undefined
         },
-        linkQuery: {
-          type: Object,
-          default: undefined
+        resolvePostRoute: {
+          type: Function,
+          required: true
         }
       },
       setup(props) {
         return () => h('div', {
           'data-testid': 'post-list-proxy',
           'data-current-post-id': props.currentPostId ?? '',
-          'data-link-query': JSON.stringify(props.linkQuery ?? {})
+          'data-link': JSON.stringify(props.resolvePostRoute(postsPayload.content[0]))
         })
       }
     })
@@ -751,7 +753,11 @@ describe('BoardDetail', () => {
 
     const postList = wrapper.get('[data-testid="post-list-proxy"]')
     expect(postList.attributes('data-current-post-id')).toBe('')
-    expect(postList.attributes('data-link-query')).toBe('{"page":"2"}')
+    expect(JSON.parse(postList.attributes('data-link') ?? 'null')).toEqual({
+      path: '/board/free/post/123/',
+      query: { categoryId: '7' },
+      state: { boardListPage: 1 },
+    })
   })
 
   it('shows the latest three notices first and expands to all notices', async () => {

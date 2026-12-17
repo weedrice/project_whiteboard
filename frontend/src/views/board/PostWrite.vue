@@ -23,7 +23,7 @@ function handleSubmitted(result: {
   }
   if (!result.newPostId) return
   if (result.isSecret && !result.isBoardAdmin) {
-    router.push(`/board/${encodePathSegment(result.boardUrl)}`)
+    router.push(`/board/${encodePathSegment(result.boardUrl)}/`)
     return
   }
   router.push({

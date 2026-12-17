@@ -1,9 +1,22 @@
-import type { LocationQuery, LocationQueryRaw } from 'vue-router'
+import type { LocationQuery, LocationQueryRaw, RouterOptions } from 'vue-router'
 import {
   parseCategoryIdFromQuery,
   parseConceptFromQuery,
   parsePageFromQuery
 } from '@/utils/routeQueryValue'
+
+// A page number belongs to the enclosing list, not the permalink of the post.
+export function readBoardListPage(options?: RouterOptions): number | undefined {
+  const page = options?.history.state?.boardListPage
+  return typeof page === 'number' && Number.isSafeInteger(page) && page >= 0 ? page : undefined
+}
+
+export function boardReturnQuery(source: LocationQuery, page: number | undefined): LocationQuery {
+  const { fromCreate: _fromCreate, ...query } = source
+  if (page === 0) delete query.page
+  else if (page !== undefined) query.page = String(page + 1)
+  return query
+}
 
 export interface BoardListSearchState {
   q: string
