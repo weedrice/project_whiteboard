@@ -33,8 +33,11 @@ export function selectHomeHeroPost(
   featured: FeedPost | null | undefined,
   editorPicks: FeedPost[],
   trending: FeedPost[],
+  latest: FeedPost[],
 ): FeedPost | null {
-  return featured ?? editorPicks[0] ?? trending[0] ?? null
+  return featured ?? editorPicks[0] ?? trending[0]
+    ?? latest.find(post => !post.isNsfw && !post.isBlinded && !post.isSecret)
+    ?? null
 }
 
 export function filterHomePostsExcludingHero(posts: FeedPost[], heroPostId: number | null): FeedPost[] {
@@ -46,10 +49,6 @@ export function getHomeBoardStrip(
   limit = HOME_BOARD_STRIP_LIMIT,
 ): BoardListItem[] {
   return boards.slice(0, limit)
-}
-
-export function getHomeRemainingBoardSlots(boardStripLength: number, limit = HOME_BOARD_STRIP_LIMIT): number {
-  return Math.max(0, limit - boardStripLength)
 }
 
 export function formatHomeSignedNumber(value: number, formatNumber: (value: number) => string): string {

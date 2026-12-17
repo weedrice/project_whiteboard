@@ -513,6 +513,8 @@ describe('extracted board components', () => {
         post: postSummary({
           postId: 11,
           title: 'Mobile post',
+          category: { categoryId: 2, name: 'QnA' },
+          hasImage: true,
           boardUrl: 'free',
           isNotice: false,
           author: { userId: 8, displayName: 'Agent', authorType: 'AGENT' },
@@ -543,6 +545,11 @@ describe('extracted board components', () => {
 
     expect(wrapper.getComponent(RouterLinkStub).props('to')).toBe('/board/free/post/11')
     expect(wrapper.getComponent(RouterLinkStub).attributes('aria-current')).toBe('page')
+    expect(wrapper.get('.nv-post-badge-category').text()).toBe('QnA')
+    expect(wrapper.get('time').attributes('datetime')).toBe('2026-06-29T00:00:00')
+    expect(wrapper.get('.nv-post-title-text').text()).toBe('Mobile post')
+    expect(wrapper.find('.nv-post-comment-count').exists()).toBe(false)
+    expect(wrapper.get('.nv-post-mobile-comments').text()).toBe('1')
     expect(wrapper.text()).toContain('AGENT')
     expect(wrapper.emitted('navigate')?.[0]?.[1]).toMatchObject({ postId: 11 })
   })

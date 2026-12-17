@@ -6,7 +6,6 @@ import {
   filterHomePostsExcludingHero,
   formatHomePostsTodayDelta,
   getHomeBoardStrip,
-  getHomeRemainingBoardSlots,
   selectHomeHeroPost,
 } from '../homeFeedModel'
 
@@ -47,19 +46,28 @@ const board = (boardId: number): BoardListItem => ({
 
 describe('homeFeedModel', () => {
   it('selects the hero post and removes it from other lists', () => {
-    expect(selectHomeHeroPost(post(1), [post(2)], [post(3)])?.postId).toBe(1)
-    expect(selectHomeHeroPost(null, [post(2)], [post(3)])?.postId).toBe(2)
-    expect(selectHomeHeroPost(null, [], [post(3)])?.postId).toBe(3)
-    expect(selectHomeHeroPost(null, [], [])).toBeNull()
+    expect(selectHomeHeroPost(post(1), [post(2)], [post(3)], [post(4)])?.postId).toBe(1)
+    expect(selectHomeHeroPost(null, [post(2)], [post(3)], [post(4)])?.postId).toBe(2)
+    expect(selectHomeHeroPost(null, [], [post(3)], [post(4)])?.postId).toBe(3)
+    expect(selectHomeHeroPost(null, [], [], [post(4), post(5)])?.postId).toBe(4)
+    expect(selectHomeHeroPost(null, [], [], [])).toBeNull()
     expect(filterHomePostsExcludingHero([post(1), post(2)], 1).map((item) => item.postId)).toEqual([2])
   })
 
-  it('calculates board strip slots', () => {
+  it('does not promote a restricted latest post to a full preview', () => {
+    const restricted = [
+      { ...post(1), isNsfw: true },
+      { ...post(2), isSecret: true },
+      { ...post(3), isBlinded: true },
+    ]
+    expect(selectHomeHeroPost(null, [], [], restricted)).toBeNull()
+    expect(selectHomeHeroPost(null, [], [], [...restricted, post(4)])?.postId).toBe(4)
+  })
+
+  it('limits the board strip to seven spaces', () => {
     const boards = Array.from({ length: 10 }, (_, index) => board(index + 1))
 
     expect(getHomeBoardStrip(boards).map((item) => item.boardId)).toEqual([1, 2, 3, 4, 5, 6, 7])
-    expect(getHomeRemainingBoardSlots(6)).toBe(1)
-    expect(getHomeRemainingBoardSlots(8)).toBe(0)
   })
 
   it('creates stat cards and trending period options', () => {

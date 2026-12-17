@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
-import { CircleDot, FileText, TrendingUp as TrendingUpIcon } from 'lucide-vue-next'
+import { Compass, FileText, TrendingUp } from 'lucide-vue-next'
 import { useHead } from '@unhead/vue'
 import { useI18n } from 'vue-i18n'
 import { getIntlLocale } from '@/utils/locale'
@@ -23,7 +23,6 @@ import {
   createHomeTrendingPeriods,
   filterHomePostsExcludingHero,
   getHomeBoardStrip,
-  getHomeRemainingBoardSlots,
   selectHomeHeroPost,
 } from '@/views/home/homeFeedModel'
 
@@ -94,12 +93,13 @@ async function refreshActiveHomeView() {
   await Promise.all([refetch(), attendancePanelRef.value?.refresh()])
 }
 
-const heroPost = computed(() => selectHomeHeroPost(featured.value, editorPicks.value, trending.value))
+const heroPost = computed(() => selectHomeHeroPost(featured.value, editorPicks.value, trending.value, liveActivity.value))
 const heroPostId = computed(() => heroPost.value?.postId ?? null)
 const visibleTrending = computed(() => filterHomePostsExcludingHero(trending.value, heroPostId.value))
 const visibleLiveActivity = computed(() => filterHomePostsExcludingHero(liveActivity.value, heroPostId.value))
+const hasSidebar = computed(() => visibleLiveActivity.value.length > 0 || authStore.isAuthenticated)
 const boardStrip = computed(() => getHomeBoardStrip(spotlightBoards.value))
-const remainingBoardSlots = computed(() => getHomeRemainingBoardSlots(boardStrip.value.length))
+const isLatestFallback = computed(() => !!heroPost.value && !featured.value && !editorPicks.value.length && !trending.value.length)
 const numberFormatter = computed(() => new Intl.NumberFormat(getIntlLocale(locale.value)))
 const formatNumber = (value: number) => numberFormatter.value.format(value)
 
@@ -142,34 +142,31 @@ useHead({
     },
   ],
 })
-
 </script>
 
 <template>
   <PullToRefresh :refresh="refreshActiveHomeView">
-  <div class="space-y-8 pb-8">
-    <h1 class="sr-only">{{ $t('home.landing.curatedToday') }}</h1>
+    <div class="space-y-6 pb-8">
+      <h1 class="sr-only">{{ $t('home.landing.curatedToday') }}</h1>
 
-    <BaseSegmentedControl
-      v-if="authStore.isAuthenticated"
-      :model-value="activeHomeView"
-      :options="homeViewOptions"
-      :label="$t('home.views.label')"
-      variant="underline"
-      selection-mode="tab"
-      @update:model-value="setHomeView($event as HomeView)"
-    />
+      <BaseSegmentedControl
+        v-if="authStore.isAuthenticated"
+        :model-value="activeHomeView"
+        :options="homeViewOptions"
+        :label="$t('home.views.label')"
+        variant="underline"
+        selection-mode="tab"
+        @update:model-value="setHomeView($event as HomeView)"
+      />
 
-    <template v-if="activeHomeView === 'recommended'">
       <div
+        v-if="activeHomeView === 'recommended'"
         id="home-recommended-panel"
-        role="tabpanel"
-        aria-labelledby="home-recommended-tab"
-        class="space-y-8"
+        :role="authStore.isAuthenticated ? 'tabpanel' : undefined"
+        :aria-labelledby="authStore.isAuthenticated ? 'home-recommended-tab' : undefined"
+        class="space-y-8 sm:space-y-10"
       >
-
         <HomeLandingSkeleton v-if="isLoading" />
-
         <ErrorState
           v-else-if="isError"
           title-tag="h2"
@@ -179,136 +176,108 @@ useHead({
         />
 
         <template v-else>
-      <section class="nv-home-hero nv-elevated-surface">
-        <div class="flex items-center justify-between gap-4">
-          <div class="nv-home-live-rollup">
-            <CircleDot class="nv-home-live-dot h-3.5 w-3.5 flex-shrink-0 text-[var(--nv-accent)]" />
-            <span class="nv-home-section-kicker">{{ $t('home.landing.curatedToday') }}</span>
-            <span class="text-[var(--nv-muted)]">-</span>
-            <strong class="text-[var(--nv-ink)] tabular-nums">{{ formatNumber(stats.onlineCount) }}</strong>
-            <span>{{ $t('home.landing.online') }}</span>
-          </div>
-          <p class="hidden text-right text-xs font-medium uppercase tracking-[0.18em] text-[var(--nv-ink-soft)] sm:block">
-            {{ formatNumber(stats.postCount) }} {{ $t('home.landing.totalPosts') }}
-          </p>
-        </div>
-
-        <div class="mt-5 grid gap-5 lg:grid-cols-[1.45fr_0.95fr]">
-          <HomePostCard v-if="heroPost" :post="heroPost" variant="featured" />
           <div
-            v-else
-            class="flex min-h-[15rem] flex-col justify-center rounded-[28px] border border-dashed border-[var(--nv-line)] px-6 py-8 text-sm text-[var(--nv-muted)]"
+            class="nv-home-hero"
+            :class="{ 'nv-home-hero-split': heroPost && hasSidebar }"
           >
-            <FileText class="mb-4 h-8 w-8 text-[var(--nv-ink-soft)]" />
-            <p class="text-base font-semibold text-[var(--nv-ink)]">
-              {{ isFetching ? $t('home.landing.featuredLoading') : $t('home.landing.emptyTitle') }}
-            </p>
-            <p v-if="!isFetching" class="mt-2 max-w-md text-sm leading-6 text-[var(--nv-muted)]">
-              {{ $t('home.landing.emptyDescription') }}
-            </p>
-            <div v-if="!isFetching" class="mt-5 flex flex-wrap gap-2">
-              <BaseButton
-                to="/board/create"
-              >
-                {{ $t('home.landing.emptyPrimaryAction') }}
-              </BaseButton>
-              <BaseButton
-                to="/boards"
-                variant="secondary"
-              >
-                {{ $t('home.landing.emptySecondaryAction') }}
-              </BaseButton>
-            </div>
-          </div>
-
-          <div class="space-y-3">
-            <HomeAttendancePanel ref="attendancePanelRef" />
-            <div class="flex items-center gap-2">
-              <TrendingUpIcon class="h-4 w-4 text-[var(--nv-accent)]" />
-              <p id="home-site-stats-label" class="nv-home-section-kicker">{{ $t('home.landing.siteStats') }}</p>
-            </div>
-            <div class="overflow-hidden rounded-[var(--nv-radius-lg)] border border-[var(--nv-line)] bg-[var(--nv-line)] shadow-[var(--nv-shadow-soft)]">
-              <div role="group" aria-labelledby="home-site-stats-label" class="grid grid-cols-2 gap-px">
-              <article
-                v-for="card in siteStatsCards"
-                :key="card.label"
-                class="bg-[var(--nv-surface)] px-4 py-4"
-              >
-                <p class="text-xs font-medium uppercase tracking-[0.18em] text-[var(--nv-muted)]">
-                  {{ card.label }}
-                </p>
-                <p class="mt-3 text-2xl font-semibold tracking-[-0.04em] text-[var(--nv-ink)]">
-                  {{ card.value }}
-                </p>
-                <p class="mt-2 text-xs text-[var(--nv-ink-soft)]">
-                  {{ card.meta }}
-                </p>
-              </article>
+            <section class="min-w-0 space-y-4">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="nv-home-heading flex items-center gap-2" aria-hidden="true">
+                  <Compass class="h-5 w-5 text-[var(--nv-accent)] max-[359px]:hidden" aria-hidden="true" />
+                  {{ $t('home.landing.curatedToday') }}
+                </div>
+                <BaseSegmentedControl
+                  class="max-[359px]:[&>button]:px-1.5 max-[359px]:[&>button]:tracking-normal"
+                  :model-value="selectedPeriod"
+                  :options="trendingPeriods"
+                  :label="$t('home.landing.trendingNow')"
+                  variant="pill"
+                  :disabled="isFetching"
+                  @update:model-value="setPeriod($event as HomeLandingPeriod)"
+                />
               </div>
+
+              <HomePostCard
+                v-if="heroPost"
+                :post="heroPost"
+                :is-latest="isLatestFallback"
+                variant="featured"
+              />
+              <div v-else-if="!visibleLiveActivity.length" class="nv-home-empty">
+                <FileText class="mb-3 h-7 w-7 text-[var(--nv-accent)]" aria-hidden="true" />
+                <p class="text-lg font-semibold text-[var(--nv-ink)]">
+                  {{ isFetching ? $t('home.landing.featuredLoading') : $t('home.landing.emptyTitle') }}
+                </p>
+                <template v-if="!isFetching">
+                  <p class="mt-2 text-sm leading-6 text-[var(--nv-muted)]">
+                    {{ $t('home.landing.emptyDescription') }}
+                  </p>
+                  <div class="mt-5 flex flex-wrap gap-2">
+                    <BaseButton to="/boards">{{ $t('home.landing.emptySecondaryAction') }}</BaseButton>
+                    <BaseButton to="/board/create" variant="secondary">
+                      {{ $t('home.landing.emptyPrimaryAction') }}
+                    </BaseButton>
+                  </div>
+                </template>
+              </div>
+            </section>
+
+            <div v-show="hasSidebar" class="min-w-0 space-y-5">
+              <HomeAttendancePanel ref="attendancePanelRef" />
+              <section v-if="visibleLiveActivity.length">
+                <h2 class="nv-home-heading flex min-h-9 items-center">{{ $t('home.landing.liveActivityTitle') }}</h2>
+                <HomeActivityList :posts="visibleLiveActivity" />
+              </section>
             </div>
           </div>
-        </div>
-      </section>
 
-      <HomeBoardStrip
-        :boards="boardStrip"
-        :remaining-slots="remainingBoardSlots"
-        :is-loading="isBoardsLoading"
-        :is-error="isBoardsError"
-        :aria-busy="isFetching ? 'true' : 'false'"
-      />
-
-      <section class="space-y-4">
-        <div class="flex items-center justify-between gap-3">
-          <div>
-            <h2 class="text-xl font-semibold tracking-[-0.04em] text-[var(--nv-ink)]">{{ $t('home.landing.trendingNow') }}</h2>
-          </div>
-          <BaseSegmentedControl
-            :model-value="selectedPeriod"
-            :options="trendingPeriods"
-            :label="$t('home.landing.trendingNow')"
-            variant="pill"
-            :disabled="isFetching"
-            @update:model-value="setPeriod($event as HomeLandingPeriod)"
+          <HomeBoardStrip
+            :boards="boardStrip"
+            :is-loading="isBoardsLoading"
+            :is-error="isBoardsError"
+            :aria-busy="isFetching ? 'true' : 'false'"
           />
-        </div>
 
-        <div v-if="visibleTrending.length" class="grid gap-4 lg:grid-cols-2">
-          <HomePostCard
-            v-for="post in visibleTrending"
-            :key="post.postId"
-            :post="post"
-            variant="trending"
-          />
-        </div>
-        <div
-          v-else
-          class="rounded-[var(--nv-radius-xl)] border border-dashed border-[var(--nv-line)] px-5 py-6 text-sm text-[var(--nv-muted)]"
-        >
-          {{ $t('home.landing.trendingEmpty') }}
-        </div>
-      </section>
+          <section v-if="visibleTrending.length" class="space-y-4">
+            <h2 class="nv-home-heading flex items-center gap-2">
+              <TrendingUp class="h-5 w-5 text-[var(--nv-accent)]" aria-hidden="true" />
+              {{ $t('home.landing.trendingNow') }}
+            </h2>
+            <div class="grid gap-x-8 gap-y-4 lg:grid-cols-2">
+              <HomePostCard
+                v-for="post in visibleTrending"
+                :key="post.postId"
+                :post="post"
+                variant="trending"
+              />
+            </div>
+          </section>
 
-      <section class="space-y-4">
-        <div class="flex items-center justify-between gap-3">
-          <div>
-            <h2 class="text-xl font-semibold tracking-[-0.04em] text-[var(--nv-ink)]">{{ $t('home.landing.liveActivityTitle') }}</h2>
-          </div>
-        </div>
-        <HomeActivityList v-if="visibleLiveActivity.length" :posts="visibleLiveActivity" />
-        <div
-          v-else
-          class="rounded-[var(--nv-radius-xl)] border border-dashed border-[var(--nv-line)] px-5 py-6 text-sm text-[var(--nv-muted)]"
-        >
-          {{ $t('home.landing.liveActivityEmpty') }}
-        </div>
-      </section>
+          <section class="border-t border-[var(--nv-line)] pt-5">
+            <div class="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-[var(--nv-muted)]">
+              <h2 id="home-site-stats-label" class="text-sm font-semibold text-[var(--nv-ink-soft)]">
+                {{ $t('home.landing.siteStats') }}
+              </h2>
+              <span class="flex items-center gap-1.5">
+                <span class="h-1.5 w-1.5 rounded-full bg-[var(--nv-accent)]" aria-hidden="true" />
+                {{ $t('home.landing.online') }} {{ formatNumber(stats.onlineCount) }}
+              </span>
+              <span>{{ $t('home.landing.totalPosts') }} {{ formatNumber(stats.postCount) }}</span>
+            </div>
+            <div role="group" aria-labelledby="home-site-stats-label" class="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
+              <article v-for="card in siteStatsCards" :key="card.label" class="text-xs text-[var(--nv-muted)]">
+                <p class="flex flex-wrap items-baseline gap-x-2">
+                  {{ card.label }}
+                  <strong class="text-sm tabular-nums text-[var(--nv-ink-soft)]">{{ card.value }}</strong>
+                </p>
+                <p class="mt-0.5">{{ card.meta }}</p>
+              </article>
+            </div>
+          </section>
         </template>
       </div>
-    </template>
 
-    <HomePersonalFeed v-else ref="personalFeedRef" />
-  </div>
+      <HomePersonalFeed v-else ref="personalFeedRef" />
+    </div>
   </PullToRefresh>
 </template>
-

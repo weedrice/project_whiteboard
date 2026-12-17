@@ -2,7 +2,8 @@ import type { HomeMessages } from './types'
 export const homeEn: HomeMessages = {
   landing: {
     seoDescription: '{appName} - a curated landing page for trending posts and live space activity',
-    curatedToday: 'Curated today',
+    curatedToday: 'Discover',
+    latestFallback: 'Latest post',
     liveNow: 'Live',
     online: 'ONLINE',
     live: 'Live',
@@ -32,7 +33,7 @@ export const homeEn: HomeMessages = {
       last30Days: '30D',
     },
     liveActivity: 'Live activity',
-    liveActivityTitle: 'Latest space activity',
+    liveActivityTitle: 'Recent posts',
     liveActivityEmpty: 'No recent activity yet. New posts will appear here as the community grows.',
     siteStats: 'Site stats',
     statsCards: {

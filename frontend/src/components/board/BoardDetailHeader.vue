@@ -90,7 +90,7 @@ const { t } = useI18n()
         </div>
       </div>
 
-      <div class="flex w-full flex-col gap-2 lg:w-auto lg:min-w-[7rem] lg:items-end lg:self-stretch">
+      <div v-if="board.isAdmin || canWrite" class="flex w-full flex-col gap-2 lg:w-auto lg:min-w-[7rem] lg:items-end lg:self-stretch">
         <div class="flex gap-2 lg:justify-end">
           <router-link
             v-if="board.isAdmin"

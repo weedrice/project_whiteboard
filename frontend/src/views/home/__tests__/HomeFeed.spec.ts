@@ -308,8 +308,8 @@ describe('HomeFeed', () => {
         expect(wrapper.text()).toContain('2,345')
     })
 
-    it('does not use latest activity as the curated hero post', () => {
-        state.liveActivity.value = [makePost(404, 'Latest activity')]
+    it('promotes the latest post once when the period has no curated posts', () => {
+        state.liveActivity.value = [makePost(404, 'Latest activity'), makePost(403, 'Earlier activity')]
 
         const wrapper = mount(HomeFeed, {
             global: {
@@ -329,13 +329,33 @@ describe('HomeFeed', () => {
         })
 
         expect(wrapper.find('[data-testid="empty-state"]').exists()).toBe(false)
-        expect(wrapper.find('[data-testid="activity-list"]').text()).toContain('404')
-        expect(wrapper.findAll('[data-testid="post-card"]')).toHaveLength(0)
+        expect(wrapper.get('[data-variant="featured"]').attributes('data-post-id')).toBe('404')
+        expect(wrapper.get('[data-testid="activity-list"]').text()).toContain('403')
+        expect(wrapper.get('[data-testid="activity-list"]').text()).not.toContain('404')
+        expect(wrapper.text()).not.toContain('home.landing.emptyTitle')
+        expect(wrapper.text()).not.toContain('home.landing.trendingEmpty')
         expect(wrapper.text()).not.toContain('home.landing.featuredLoading')
         expect(wrapper.text()).toContain('home.landing.siteStats')
     })
 
-    it('links the remaining board strip area to the all boards page', () => {
+    it('keeps the recent list full width if no post is suitable for a preview', () => {
+        state.liveActivity.value = [{ ...makePost(405), isNsfw: true }]
+        const wrapper = mount(HomeFeed, {
+            global: {
+                stubs: {
+                    HomePostCard: HomePostCardStub,
+                    HomeActivityList: HomeActivityListStub,
+                    HomeAttendancePanel: true,
+                    HomeBoardStrip: true,
+                },
+            },
+        })
+        expect(wrapper.find('.nv-home-hero-split').exists()).toBe(false)
+        expect(wrapper.find('[data-testid="post-card"]').exists()).toBe(false)
+        expect(wrapper.get('[data-testid="activity-list"]').text()).toContain('405')
+    })
+
+    it('keeps one view-all link next to the board strip heading', () => {
         state.editorPicks.value = [makePost(101, 'Hero')]
         state.spotlightBoards.value = Array.from({ length: 6 }, (_, index) => makeBoard(index + 1))
         state.boards.value = state.spotlightBoards.value
@@ -359,12 +379,12 @@ describe('HomeFeed', () => {
 
         const boardLinks = wrapper.findAllComponents(RouterLinkStub)
             .filter((link) => String(link.props('to')).startsWith('/board/'))
-        const viewAllSlot = wrapper.findAllComponents(RouterLinkStub)
-            .find((link) => link.text().includes('common.viewAll') && link.text().includes('home.landing.topBoards'))
+        const viewAll = wrapper.findAllComponents(RouterLinkStub)
+            .filter((link) => link.props('to') === '/boards')
 
         expect(boardLinks).toHaveLength(6)
-        expect(viewAllSlot?.props('to')).toBe('/boards')
-        expect(viewAllSlot?.attributes('style')).toContain('--remaining-board-slots: 1')
+        expect(viewAll).toHaveLength(1)
+        expect(viewAll[0].text()).toContain('common.viewAll')
     })
 
     it('keeps the home shell visible with actions when every landing source is empty', () => {
@@ -392,8 +412,8 @@ describe('HomeFeed', () => {
         expect(wrapper.text()).toContain('home.landing.emptySecondaryAction')
         expect(wrapper.text()).toContain('home.landing.siteStats')
         expect(wrapper.text()).toContain('home.landing.emptyBoards')
-        expect(wrapper.text()).toContain('home.landing.trendingEmpty')
-        expect(wrapper.text()).toContain('home.landing.liveActivityEmpty')
+        expect(wrapper.text()).not.toContain('home.landing.trendingEmpty')
+        expect(wrapper.text()).not.toContain('home.landing.liveActivityEmpty')
 
         const links = wrapper.findAllComponents(RouterLinkStub)
         expect(links.some((link) => link.props('to') === '/board/create')).toBe(true)
@@ -520,7 +540,8 @@ describe('HomeFeed', () => {
         })
 
         expect(wrapper.find('[role="tablist"]').exists()).toBe(false)
-        expect(wrapper.find('[aria-labelledby="home-recommended-tab"]').exists()).toBe(true)
+        expect(wrapper.find('#home-recommended-panel').exists()).toBe(true)
+        expect(wrapper.find('[aria-labelledby="home-recommended-tab"]').exists()).toBe(false)
         expect(navigation.replace).toHaveBeenCalledWith({ name: 'home', query: {} })
     })
 

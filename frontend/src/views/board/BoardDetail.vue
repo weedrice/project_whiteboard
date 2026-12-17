@@ -9,6 +9,7 @@ import BoardNoticeList from '@/components/board/BoardNoticeList.vue'
 import BoardPostFilters from '@/components/board/BoardPostFilters.vue'
 import BoardPostSearch from '@/components/board/BoardPostSearch.vue'
 import PostList from '@/components/board/PostList.vue'
+import PostListMobileSort from '@/components/board/PostListMobileSort.vue'
 import { usePostListDensity } from '@/components/board/postListDensity'
 import Pagination from '@/components/common/ui/Pagination.vue'
 import PullToRefresh from '@/components/common/ui/PullToRefresh.vue'
@@ -150,7 +151,7 @@ useHead({
       <BoardDetailHeader
         :board="board"
         :heading-tag="currentPostId ? 'h2' : 'h1'"
-        :can-write="canWrite"
+        :can-write="canWrite && (!mobilePostListEnabled || !!currentPostId)"
         :is-authenticated="authStore.isAuthenticated"
         :is-subscribe-pending="isSubscribePending"
         :build-board-list-route="buildBoardListRoute"
@@ -194,10 +195,13 @@ useHead({
           :transient-list-error="transientListError"
           @search="handleSearch"
           @clear="clearSearch"
-        />
+        >
+          <template #sort>
+            <PostListMobileSort :current-sort="sort" @update:sort="handleSortChange" />
+          </template>
+        </BoardPostSearch>
 
         <PostList
-          show-mobile-sort
           :posts="posts"
           :loading="showPostListLoading"
           :boardUrl="board.boardUrl"

@@ -15,11 +15,13 @@ import { buildPostDetailPath, encodePathSegment } from '@/utils/urlPath'
 const props = withDefaults(defineProps<{
   post: FeedPost
   variant?: 'featured' | 'compact' | 'grid' | 'trending' | 'personal'
+  isLatest?: boolean
   showMediaPreview?: boolean
   showBody?: boolean
   showAuthor?: boolean
 }>(), {
   variant: 'grid',
+  isLatest: false,
   showMediaPreview: true,
   showBody: true,
   showAuthor: true,
@@ -78,9 +80,9 @@ const cardClass = computed(() => {
 
   return [
     'nv-home-card',
-    'nv-elevated-surface',
     variantClass,
     {
+      'nv-elevated-surface': !isTrending.value,
       'nv-home-card-has-media': hasMedia.value,
       'nv-home-card-clickable': hasWholeCardLink.value,
     },
@@ -186,6 +188,7 @@ watch(() => props.post.postId, () => {
           <p class="truncate text-sm font-semibold text-[var(--nv-ink)]">{{ post.boardName }}</p>
           <div class="nv-home-card-meta">
             <template v-if="isFeatured">
+              <span v-if="isLatest" class="whitespace-nowrap font-medium text-[var(--nv-accent)]">{{ t('home.landing.latestFallback') }}</span>
               <span v-if="showAuthor" class="truncate">{{ post.authorName }}</span>
               <span v-if="showAuthor" aria-hidden="true">&middot;</span>
               <span class="whitespace-nowrap">{{ timeAgo }}</span>
@@ -213,18 +216,12 @@ watch(() => props.post.postId, () => {
     <div
       v-if="hasMedia"
       class="nv-home-media"
-      :class="[
-        isFeatured ? 'justify-start bg-transparent' : '',
-        { 'select-none opacity-40 blur-[10px]': isSpoiler },
-      ]"
+      :class="{ 'select-none opacity-40 blur-[10px]': isSpoiler }"
     >
       <div
         v-if="showFirstVideo"
-        class="nv-home-card-interactive relative overflow-hidden rounded-[inherit] bg-[var(--nv-surface-2)]"
-        :class="[
-          isFeatured ? 'w-fit max-w-full' : 'w-full',
-          { 'pointer-events-none': isSpoiler },
-        ]"
+        class="nv-home-card-interactive relative w-full overflow-hidden rounded-[inherit] bg-[var(--nv-surface-2)]"
+        :class="{ 'pointer-events-none': isSpoiler }"
       >
         <div class="absolute left-3 top-3 z-10 inline-flex items-center gap-1 rounded-full bg-[color-mix(in_srgb,var(--nv-scrim)_60%,transparent)] px-2 py-1 text-xs font-medium text-[var(--nv-on-media)]">
           <Video class="h-3 w-3" />
@@ -240,15 +237,13 @@ watch(() => props.post.postId, () => {
           sandbox="allow-scripts allow-same-origin allow-presentation"
           referrerpolicy="strict-origin-when-cross-origin"
           allow="encrypted-media; picture-in-picture"
-          class="aspect-video rounded-[inherit]"
-          :class="isFeatured ? 'max-w-[32rem] w-full' : 'w-full'"
+          class="aspect-video w-full rounded-[inherit]"
           @click.stop
         />
         <button
           v-else
           type="button"
-          class="flex aspect-video items-center justify-center rounded-[inherit] text-[var(--nv-on-media)]"
-          :class="isFeatured ? 'max-w-[32rem] w-full' : 'w-full'"
+          class="flex aspect-video w-full items-center justify-center rounded-[inherit] text-[var(--nv-on-media)]"
           :aria-label="t('home.card.videoPreview')"
           @click.stop="loadVideoPreview"
         >
@@ -261,8 +256,7 @@ watch(() => props.post.postId, () => {
         v-else-if="showFirstImageUrl"
         :is="hasWholeCardLink ? 'div' : 'a'"
         :href="hasWholeCardLink ? undefined : postDetailPath"
-        class="nv-home-card-image-link rounded-[inherit]"
-        :class="isFeatured ? 'w-fit max-w-full' : 'w-full'"
+        class="nv-home-card-image-link w-full rounded-[inherit]"
         :aria-label="hasWholeCardLink ? undefined : post.title"
         @click.stop="navigateLinkedContentToPost"
       >
@@ -270,9 +264,9 @@ watch(() => props.post.postId, () => {
           :src="getOptimizedPostImageUrl(showFirstImageUrl)"
           alt=""
           class="rounded-[inherit]"
-          :class="isFeatured
-            ? 'h-auto w-auto max-h-[18rem] max-w-full object-contain'
-            : isTrending || isPersonal
+          :class="isFeatured || isTrending
+            ? 'h-full w-full object-contain'
+            : isPersonal
               ? 'h-full w-full object-cover'
               : 'aspect-[16/9] w-full object-cover'"
           loading="lazy"
@@ -284,7 +278,7 @@ watch(() => props.post.postId, () => {
 
     <div
       class="nv-home-card-content"
-      :class="isPersonal ? '' : 'space-y-3'"
+      :class="isPersonal ? '' : 'space-y-2'"
     >
       <h2 class="nv-home-card-title">
         <component
@@ -310,7 +304,7 @@ watch(() => props.post.postId, () => {
         />
       </component>
       <component
-        v-else-if="showBody && post.summary"
+        v-else-if="showBody && !isBlinded && post.summary"
         :is="hasWholeCardLink ? 'div' : 'a'"
         :class="bodyClass"
         :href="hasWholeCardLink ? undefined : postDetailPath"

@@ -51,7 +51,7 @@ const handleSearchKeyup = (event: KeyboardEvent) => {
 </script>
 
 <template>
-  <div class="border-t border-[var(--nv-line)] px-4 py-4 sm:px-5">
+  <div class="border-b border-[var(--nv-line)] px-3 pb-2 sm:border-b-0 sm:border-t sm:px-5 sm:py-4">
     <div class="nv-board-search-row">
       <div class="nv-board-search-group">
         <BaseSelect
@@ -78,14 +78,13 @@ const handleSearchKeyup = (event: KeyboardEvent) => {
             @keyup.enter="handleSearchKeyup"
           >
             <template #prefix>
-              <Search class="h-4 w-4 text-[var(--nv-muted)]" />
+              <Search class="hidden h-4 w-4 text-[var(--nv-muted)] sm:block" />
             </template>
-            <template #suffix>
+            <template v-if="showClearButton" #suffix>
               <button
-                v-if="showClearButton"
                 type="button"
                 :aria-label="t('board.detail.clearSearch')"
-                class="flex cursor-pointer items-center text-[var(--nv-muted)] hover:text-[var(--nv-ink)]"
+                class="nv-board-search-clear flex cursor-pointer items-center justify-center rounded-full text-[var(--nv-muted)] hover:bg-[var(--nv-surface-hover)] active:bg-[var(--nv-surface-active)] focus-visible:outline-2 focus-visible:outline-[var(--nv-focus)]"
                 @click="emit('clear')"
               >
                 <X class="h-4 w-4" />
@@ -95,9 +94,12 @@ const handleSearchKeyup = (event: KeyboardEvent) => {
         </div>
 
         <BaseButton @click="emit('search')" variant="secondary" type="button" class="nv-board-search-btn">
-          {{ t('search.doSearch') }}
+          <Search aria-hidden="true" class="h-[1.125rem] w-[1.125rem] sm:hidden" />
+          <span class="sr-only sm:not-sr-only">{{ t('search.doSearch') }}</span>
         </BaseButton>
       </div>
+
+      <slot name="sort" />
 
       <router-link
         v-if="canWrite"
@@ -252,6 +254,45 @@ const handleSearchKeyup = (event: KeyboardEvent) => {
 }
 
 @media (max-width: 639px) {
+  .nv-board-search-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0.375rem 0.5rem;
+  }
+
+  .nv-board-search-group {
+    grid-column: 1 / -1;
+    grid-template-columns: fit-content(38%) minmax(0, 1fr) 2.75rem;
+    gap: 0.375rem;
+    width: 100%;
+  }
+
+  .nv-board-search-group > * {
+    min-width: 0;
+  }
+
+  .nv-board-search-write-btn {
+    grid-column: 2;
+    width: auto;
+  }
+
+  .nv-board-search-btn {
+    padding: 0;
+    background: var(--nv-accent-bg);
+    border-color: transparent;
+    color: var(--nv-accent);
+  }
+
+  :deep(.nv-board-search-input) {
+    padding-left: 0.625rem;
+    text-overflow: ellipsis;
+  }
+
+  .nv-board-search-clear {
+    height: 2.25rem;
+    margin-right: -0.5rem;
+    width: 2.25rem;
+  }
+
   :deep(.nv-board-search-select),
   :deep(.nv-board-search-input),
   .nv-board-search-btn,

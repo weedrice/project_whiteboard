@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test'
 import { installMockApi } from './fixtures/mockApi'
 
-for (const width of [390, 639, 640, 1280]) {
+for (const width of [320, 390, 639, 640, 1280]) {
   test(`board search and writing use responsive placement at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 844 })
     await installMockApi(page, { authenticated: true })
@@ -14,7 +14,8 @@ for (const width of [390, 639, 640, 1280]) {
       const filtered = url.searchParams.get('q') === 'needle'
       const content = Array.from({ length: filtered ? 1 : 20 }, (_, index) => ({
         postId: pageIndex * 20 + index + 1, title: filtered ? 'Needle result' : `Board post ${pageIndex * 20 + index + 1}`,
-        boardUrl: 'general', boardName: 'General', likeCount: 0, viewCount: 0, commentCount: 0,
+        boardUrl: 'general', boardName: 'General', likeCount: 0, viewCount: 0, commentCount: 3,
+        category: { categoryId: 2, name: '일본어' }, hasImage: true,
         author: { userId: 7, displayName: 'Tester' }, createdAt: '2026-10-01T09:00:00',
       }))
       await route.fulfill({ json: { success: true, data: {
@@ -36,8 +37,26 @@ for (const width of [390, 639, 640, 1280]) {
     await expect(write).toHaveAttribute('href', '/board/general/write')
     const writeBox = await write.boundingBox()
     if (width < 640) {
+      await expect(page.locator('.nv-board-header-panel .nv-board-write-btn')).toHaveCount(0)
       expect(searchBox!.y + searchBox!.height).toBeLessThan(postBox!.y)
       expect(writeBox!.y + writeBox!.height).toBeLessThan(postBox!.y)
+      const submitBox = await page.locator('.nv-board-search-btn').boundingBox()
+      const scopeBox = await page.locator('#board-search-type').boundingBox()
+      const sortBox = await page.getByRole('combobox', { name: '정렬', exact: true }).boundingBox()
+      expect(scopeBox!.y).toBeCloseTo(searchBox!.y, 0)
+      expect(submitBox!.y).toBeCloseTo(searchBox!.y, 0)
+      expect(submitBox!.x + submitBox!.width).toBeLessThanOrEqual(width)
+      expect(sortBox!.y).toBeCloseTo(writeBox!.y, 0)
+      const title = firstPost.locator('.nv-post-title-text')
+      const titleBox = await title.boundingBox()
+      const badgeBox = await firstPost.locator('.nv-post-badge-category').boundingBox()
+      const time = firstPost.locator('time')
+      const timeBox = await time.boundingBox()
+      const postLink = firstPost.getByRole('link', { name: '일본어 Board post 1', exact: true })
+      await expect(postLink).toHaveAccessibleDescription(await time.innerText())
+      expect(titleBox!.y).toBeGreaterThan(Math.max(badgeBox!.y, timeBox!.y))
+      expect(titleBox!.width).toBeGreaterThanOrEqual(postBox!.width - 33)
+      await expect(title).toBeInViewport()
     } else {
       const lastPostBox = await page.locator('tbody tr').last().boundingBox()
       expect(searchBox!.y).toBeGreaterThan(lastPostBox!.y + lastPostBox!.height)

@@ -84,6 +84,17 @@ describe('HomePostCard', () => {
     expect(body.find('li').text()).toBe('목록')
   })
 
+  it('keeps a blinded summary and thumbnail out of the preview', () => {
+    const wrapper = mount(HomePostCard, {
+      props: {
+        post: makePost({ isBlinded: true, thumbnailUrl: '/api/v1/files/1' }),
+        variant: 'featured',
+      },
+    })
+    expect(wrapper.find('.nv-home-media').exists()).toBe(false)
+    expect(wrapper.find('.nv-home-card-body').exists()).toBe(false)
+  })
+
   it('uses the tighter featured line limit when media is present', () => {
     const wrapper = mount(HomePostCard, {
       props: {
@@ -182,7 +193,7 @@ describe('HomePostCard', () => {
     expect(hitArea.attributes('href')).toBe('/board/free/post/101/')
     expect(boardLink.attributes('href')).toBe('/board/free/')
     expect(wrapper.get('.nv-home-card-image-link').element.tagName).toBe('DIV')
-    expect(wrapper.get('.nv-home-media img').classes()).toEqual(expect.arrayContaining(['h-full', 'w-full', 'object-cover']))
+    expect(wrapper.get('.nv-home-media img').classes()).toEqual(expect.arrayContaining(['h-full', 'w-full', 'object-contain']))
     expect(wrapper.get('.nv-home-card-content').text()).toContain('오늘의 큐레이션')
     expect(wrapper.get('.nv-home-card-content').text()).toContain('강조 문단')
     expect(metaValues).toEqual(['2', '10'])

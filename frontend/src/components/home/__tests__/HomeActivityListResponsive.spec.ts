@@ -1,16 +1,31 @@
-import { readFileSync } from 'node:fs'
-import { resolve } from 'node:path'
+import { mount, RouterLinkStub } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
+import type { FeedPost } from '@/types'
+import HomeActivityList from '../HomeActivityList.vue'
 
-describe('HomeActivityList responsive layout', () => {
-  it('stacks activity metadata on narrow screens and restores the row layout at sm', () => {
-    const component = readFileSync(resolve(process.cwd(), 'src/components/home/HomeActivityList.vue'), 'utf8')
-    const styles = readFileSync(resolve(process.cwd(), 'src/styles/home-feed.css'), 'utf8')
+describe('HomeActivityList', () => {
+  it('links the five newest titles in order and keeps their metadata together', () => {
+    const posts = Array.from({ length: 6 }, (_, index) => ({
+      postId: 6 - index,
+      boardUrl: 'free',
+      boardName: 'Free',
+      title: `A longer title ${index}`,
+      authorName: 'Author',
+      createdAt: '2026-01-01T10:00:00',
+      commentCount: index,
+    } as FeedPost))
+    const wrapper = mount(HomeActivityList, {
+      props: { posts },
+      global: { stubs: { RouterLink: RouterLinkStub } },
+    })
 
-    expect(component).toContain('sm:w-[5.75rem]')
-    expect(component).toContain('sm:ml-4 sm:mt-0')
-    expect(component).toMatch(/MessageSquare[^>]+aria-hidden="true"/)
-    expect(component).toMatch(/ChevronRight[^>]+aria-hidden="true"/)
-    expect(styles).toMatch(/\.nv-home-activity-row\s*{[\s\S]*?flex-col[\s\S]*?sm:flex-row/)
+    const links = wrapper.findAllComponents(RouterLinkStub)
+    expect(links).toHaveLength(5)
+    expect(links[0].props('to')).toBe('/board/free/post/6/')
+    expect(links[0].text()).toContain('A longer title 0')
+    expect(links[0].get('time').attributes('datetime')).toBe(posts[0].createdAt)
+    expect(links[0].find('svg').exists()).toBe(false)
+    expect(links[1].get('svg').attributes('aria-hidden')).toBe('true')
+    expect(links[4].props('to')).toBe('/board/free/post/2/')
   })
 })

@@ -3,7 +3,8 @@ import type { HomeMessages } from './types'
 export const home: HomeMessages = {
   landing: {
     seoDescription: '{appName} - 지금 주목할 게시글과 방금 올라온 보드 이야기를 모아보는 큐레이션 홈',
-    curatedToday: '오늘의 큐레이션',
+    curatedToday: '오늘의 발견',
+    latestFallback: '최신 글',
     liveNow: '실시간',
     online: '온라인',
     live: '실시간',
@@ -33,7 +34,7 @@ export const home: HomeMessages = {
       last30Days: '30일',
     },
     liveActivity: '실시간 활동',
-    liveActivityTitle: '방금 올라온 이야기',
+    liveActivityTitle: '새로 올라온 글',
     liveActivityEmpty: '아직 새 활동이 없습니다. 첫 게시글이 올라오면 여기에 표시됩니다.',
     siteStats: '사이트 통계',
     statsCards: {
