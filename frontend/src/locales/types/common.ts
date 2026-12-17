@@ -293,6 +293,7 @@ export interface SearchMessages {
   noResults: string
   noResultsFor: string
   noResultsSuggestion: string
+  globalPlaceholder: string
   placeholder: string
   popularKeywords: string
   recentKeywords: string

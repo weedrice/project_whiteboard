@@ -103,6 +103,18 @@
     -webkit-line-clamp: 2;
   }
 
+  @media (max-width: 359px) {
+    .nv-mobile-nav {
+      gap: 0.125rem;
+      padding-inline: 0.5rem;
+    }
+
+    .nv-mobile-nav-item {
+      padding-inline: 0.125rem;
+      letter-spacing: normal;
+    }
+  }
+
   .nv-mobile-nav-item.is-active {
     color: var(--nv-accent);
     background: var(--nv-accent-bg);
