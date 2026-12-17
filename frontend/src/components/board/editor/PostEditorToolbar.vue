@@ -1,11 +1,16 @@
 <script setup lang="ts">
 import type { Editor } from '@tiptap/core'
 import { isPostEditorFormattingDisabled } from '@/features/board/posts/editor/postEditorFormatting'
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
+import { useMobileViewport } from '@/composables/useMediaQuery'
 import PostEditorTextTools from './PostEditorTextTools.vue'
 import { codeLanguageLabel } from './postEditorOptions'
 import {
   Code2,
+  Ellipsis,
+  Maximize2,
+  Minimize2,
+  ChevronUp,
   Image as ImageIcon,
   Link2,
   List as ListIcon,
@@ -25,6 +30,7 @@ import PostEditorTableTools from '@/components/board/editor/PostEditorTableTools
 
 const props = withDefaults(defineProps<{
   editor: Editor
+  focused?: boolean
   isUploadingImage: boolean
   isReplacingImage?: boolean
   replacingImageName?: string
@@ -54,6 +60,7 @@ const props = withDefaults(defineProps<{
 })
 
 const emit = defineEmits<{
+  (e: 'update:focused', focused: boolean): void
   (e: 'toggle-bold'): void
   (e: 'toggle-italic'): void
   (e: 'toggle-underline'): void
@@ -84,6 +91,10 @@ const emit = defineEmits<{
 }>()
 
 const { t } = useI18n()
+const mobile = useMobileViewport()
+const expanded = ref(false)
+const showTools = computed(() => !mobile.value || expanded.value)
+const focusLabel = computed(() => props.focused ? t('board.writePost.advanced.exitFocus') : t('board.writePost.advanced.focus'))
 const formattingDisabled = computed(() => isPostEditorFormattingDisabled(props.editor, props.isRawHtmlBlockSelected))
 // Inline images can carry links even though text formatting is unavailable for their node selection.
 const linkDisabled = computed(() => !props.editor.isEditable || props.isRawHtmlBlockSelected
@@ -98,10 +109,39 @@ const languageOptions = computed(() => [...new Set([
     <p v-if="isRawHtmlBlockSelected" class="tiptap-toolbar-context" role="status">
       {{ t('board.writePost.rawHtmlBlock.selectionHint') }}
     </p>
-    <div class="tiptap-toolbar-row tiptap-toolbar-row--scrollable">
+    <div v-if="mobile" class="tiptap-quick-tools" role="group" :aria-label="t('board.writePost.toolbar.formattingTools')">
+      <button type="button" class="tiptap-btn" :class="{ active: editor.isActive('bold') }" :title="t('board.writePost.toolbar.bold')" :aria-label="t('board.writePost.toolbar.bold')" :aria-pressed="editor.isActive('bold')" :disabled="formattingDisabled || !editor.can().toggleBold()" @mousedown.prevent @click="emit('toggle-bold')">
+        <span class="font-bold">B</span>
+      </button>
+      <button type="button" class="tiptap-btn" :class="{ active: editor.isActive('link') }" :title="t('board.writePost.toolbar.link')" :aria-label="t('board.writePost.toolbar.link')" :aria-pressed="editor.isActive('link')" :disabled="linkDisabled" @mousedown.prevent @click="emit('open-link', $event.currentTarget as HTMLElement)">
+        <Link2 class="h-4 w-4" aria-hidden="true" />
+      </button>
+      <button type="button" class="tiptap-btn" :title="t('board.writePost.toolbar.image')" :aria-label="t('board.writePost.toolbar.image')" :disabled="isUploadingImage" @mousedown.prevent @click="emit('upload-image')">
+        <ImageIcon class="h-4 w-4" aria-hidden="true" />
+      </button>
+      <button type="button" class="tiptap-btn" :aria-label="focusLabel" :title="focusLabel" :aria-pressed="focused" @click="emit('update:focused', !focused)">
+        <Minimize2 v-if="focused" :size="18" aria-hidden="true" />
+        <Maximize2 v-else :size="18" aria-hidden="true" />
+      </button>
+      <button
+        type="button"
+        class="tiptap-btn tiptap-more"
+        :class="{ active: expanded }"
+        :aria-label="t('board.writePost.toolbar.more')"
+        :aria-expanded="expanded"
+        @mousedown.prevent
+        @click="expanded = !expanded"
+      >
+        <ChevronUp v-if="expanded" :size="18" aria-hidden="true" />
+        <Ellipsis v-else :size="18" aria-hidden="true" />
+        <span>{{ t('board.writePost.toolbar.more') }}</span>
+      </button>
+    </div>
+    <slot v-if="showTools" />
+    <div v-if="showTools" class="tiptap-toolbar-row tiptap-toolbar-row--scrollable">
       <div class="tiptap-toolbar-group tiptap-toolbar-group--format">
         <PostEditorTextTools :editor="editor" :is-raw-html-block-selected="isRawHtmlBlockSelected" />
-        <button type="button" class="tiptap-btn" :class="{ active: editor.isActive('bold') }" :title="t('board.writePost.toolbar.bold')" :aria-label="t('board.writePost.toolbar.bold')" :aria-pressed="editor.isActive('bold')" :disabled="formattingDisabled || !editor.can().toggleBold()" @mousedown.prevent @click="emit('toggle-bold')">
+        <button v-if="!mobile" type="button" class="tiptap-btn" :class="{ active: editor.isActive('bold') }" :title="t('board.writePost.toolbar.bold')" :aria-label="t('board.writePost.toolbar.bold')" :aria-pressed="editor.isActive('bold')" :disabled="formattingDisabled || !editor.can().toggleBold()" @mousedown.prevent @click="emit('toggle-bold')">
           <span class="font-bold">B</span>
         </button>
         <button type="button" class="tiptap-btn" :class="{ active: editor.isActive('italic') }" :title="t('board.writePost.toolbar.italic')" :aria-label="t('board.writePost.toolbar.italic')" :aria-pressed="editor.isActive('italic')" :disabled="formattingDisabled || !editor.can().toggleItalic()" @mousedown.prevent @click="emit('toggle-italic')">
@@ -148,12 +188,12 @@ const languageOptions = computed(() => [...new Set([
       </div>
     </div>
 
-    <div class="tiptap-toolbar-row tiptap-toolbar-row--secondary tiptap-toolbar-row--scrollable">
+    <div v-if="showTools" class="tiptap-toolbar-row tiptap-toolbar-row--secondary tiptap-toolbar-row--scrollable">
       <div class="tiptap-toolbar-group">
-        <button type="button" class="tiptap-btn" :class="{ active: editor.isActive('link') }" :title="t('board.writePost.toolbar.link')" :aria-label="t('board.writePost.toolbar.link')" :aria-pressed="editor.isActive('link')" :disabled="linkDisabled" @mousedown.prevent @click="emit('open-link', $event.currentTarget as HTMLElement)">
+        <button v-if="!mobile" type="button" class="tiptap-btn" :class="{ active: editor.isActive('link') }" :title="t('board.writePost.toolbar.link')" :aria-label="t('board.writePost.toolbar.link')" :aria-pressed="editor.isActive('link')" :disabled="linkDisabled" @mousedown.prevent @click="emit('open-link', $event.currentTarget as HTMLElement)">
           <Link2 class="h-4 w-4" aria-hidden="true" />
         </button>
-        <button type="button" class="tiptap-btn" :title="t('board.writePost.toolbar.image')" :aria-label="t('board.writePost.toolbar.image')" :disabled="isUploadingImage" @mousedown.prevent @click="emit('upload-image')">
+        <button v-if="!mobile" type="button" class="tiptap-btn" :title="t('board.writePost.toolbar.image')" :aria-label="t('board.writePost.toolbar.image')" :disabled="isUploadingImage" @mousedown.prevent @click="emit('upload-image')">
           <ImageIcon class="h-4 w-4" aria-hidden="true" />
         </button>
         <button type="button" class="tiptap-btn" :title="t('board.writePost.toolbar.video')" :aria-label="t('board.writePost.toolbar.video')" @mousedown.prevent @click="emit('open-video')">

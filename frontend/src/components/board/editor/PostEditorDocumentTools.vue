@@ -76,7 +76,7 @@ function jump(position: number) {
       <button v-if="editor.isActive('callout') || editor.isActive('details') || editor.isActive('taskList')" type="button" class="tiptap-btn tiptap-btn-pill" :disabled="!editor.isEditable" @mousedown.prevent @click="exitPostEditorContentBlock(editor)">{{ t('board.writePost.advanced.exitBlock') }}</button>
       <button type="button" class="tiptap-btn tiptap-btn-pill" :aria-expanded="panel === 'outline'" @click="panel = panel === 'outline' ? null : 'outline'">{{ t('board.writePost.advanced.outline') }}</button>
       <button type="button" class="tiptap-btn tiptap-btn-pill" :aria-expanded="panel === 'find'" @click="panel = panel === 'find' ? null : 'find'">{{ t('board.writePost.advanced.findReplace') }}</button>
-      <button type="button" class="tiptap-btn tiptap-btn-pill" :aria-pressed="focused" @click="emit('update:focused', !focused)">{{ focused ? t('board.writePost.advanced.exitFocus') : t('board.writePost.advanced.focus') }}</button>
+      <button type="button" class="tiptap-btn tiptap-btn-pill tiptap-document-focus" :aria-pressed="focused" @click="emit('update:focused', !focused)">{{ focused ? t('board.writePost.advanced.exitFocus') : t('board.writePost.advanced.focus') }}</button>
     </div>
     <div v-if="panel" class="post-editor-document-panel" @keydown.esc.stop="closePanel">
       <nav v-if="panel === 'outline'" :aria-label="t('board.writePost.advanced.outline')">

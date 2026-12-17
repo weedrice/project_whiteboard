@@ -51,19 +51,24 @@ describe('PostForm metadata layout', () => {
     ]))
   })
 
-  it.each(['create', 'edit'] as const)('keeps notice and spoiler options on one line without descriptions in the %s form', (mode) => {
+  it.each(['create', 'edit'] as const)('shares a single collapsible settings panel in the %s form', async (mode) => {
     boardRef.value = { ...(boardRef.value ?? {}), isAdmin: true }
     postRef.value = { postId: 1, title: 'Original', contents: '', tags: [], isNotice: false, isSpoiler: false }
     const wrapper = mountPostForm(mode)
 
+    const toggle = wrapper.get('.nv-compose-settings-toggle')
+    expect(toggle.attributes('aria-expanded')).toBe('false')
+    const panel = wrapper.get<HTMLElement>(`[id="${toggle.attributes('aria-controls')}"]`)
+    expect(panel.element.hidden).toBe(true)
+    expect(panel.find('#series').exists()).toBe(true)
+    await toggle.trigger('click')
+    expect(toggle.attributes('aria-expanded')).toBe('true')
+    expect(wrapper.findAll('input[type="checkbox"]')).toHaveLength(3)
     expect(wrapper.get('#isNotice').attributes('description')).toBeUndefined()
     expect(wrapper.get('#spoiler').attributes('description')).toBeUndefined()
-    expect(wrapper.get('#isNotice-m').attributes('description')).toBeUndefined()
-    expect(wrapper.get('#spoiler-m').attributes('description')).toBeUndefined()
-    expect(wrapper.find('#isNotice-description').exists()).toBe(false)
-    expect(wrapper.find('#spoiler-description').exists()).toBe(false)
-    expect(wrapper.find('#isNotice-m-description').exists()).toBe(false)
-    expect(wrapper.find('#spoiler-m-description').exists()).toBe(false)
+    expect(wrapper.get('#secret').attributes('description')).toBe('board.writePost.secretDesc')
+    expect(wrapper.find('#nsfw').exists()).toBe(false)
+    expect(panel.element.hidden).toBe(false)
   })
 
   it('renders overridden create title when provided', () => {
@@ -84,29 +89,26 @@ describe('PostForm metadata layout', () => {
     expect(wrapper.text()).not.toContain('board.writePost.actions.preview')
   })
 
-  it('connects mobile and desktop tag labels to unique inputs', () => {
+  it('connects the shared tag input below the editor to its label', () => {
     const wrapper = mountPostForm('create')
-    const mobileTagInput = wrapper.get('#post-tags-input-mobile')
-    const desktopTagInput = wrapper.get('#post-tags-input-desktop')
-
-    expect(wrapper.findAll('#post-tags-input-mobile')).toHaveLength(1)
-    expect(wrapper.findAll('#post-tags-input-desktop')).toHaveLength(1)
-    expect(wrapper.get('label[for="post-tags-input-mobile"]').attributes('for')).toBe('post-tags-input-mobile')
-    expect(wrapper.get('label[for="post-tags-input-desktop"]').attributes('for')).toBe('post-tags-input-desktop')
-    expect(mobileTagInput.attributes('id')).toBe('post-tags-input-mobile')
-    expect(desktopTagInput.attributes('id')).toBe('post-tags-input-desktop')
+    expect(wrapper.findAll('[id^=post-tags-input]')).toHaveLength(1)
+    expect(wrapper.get('aside label[for="post-tags-input"]').text()).toBe('common.tags')
+    expect(wrapper.get('aside #post-tags-input').element.tagName).toBe('INPUT')
   })
 
-  it('connects mobile and desktop category labels to unique selects', () => {
+  it('keeps one accessible category select ahead of the title at all widths', () => {
     const wrapper = mountPostForm('create')
-    const mobileCategorySelect = wrapper.get('#category-mobile')
-    const desktopCategorySelect = wrapper.get('#category')
-
-    expect(wrapper.findAll('#category-mobile')).toHaveLength(1)
-    expect(wrapper.findAll('#category')).toHaveLength(1)
-    expect(wrapper.get('label[for="category-mobile"]').text()).toBe('common.category')
+    expect(wrapper.findAll('select[id^=category]')).toHaveLength(1)
     expect(wrapper.get('label[for="category"]').text()).toBe('common.category')
-    expect(mobileCategorySelect.element.tagName).toBe('SELECT')
-    expect(desktopCategorySelect.element.tagName).toBe('SELECT')
+    expect(wrapper.get('#category').element.compareDocumentPosition(wrapper.get('#title').element) &
+      Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
+  it('does not reveal suppressed options when expanded', async () => {
+    const wrapper = mountPostForm('create', {}, {}, {
+      hideCategory: true, hideTags: true, hideNotice: true, hideSpoiler: true, hideSecret: true,
+    })
+    await wrapper.get('.nv-compose-settings-toggle').trigger('click')
+    expect(wrapper.find('#category, #post-tags-input, #isNotice, #spoiler, #secret, #nsfw').exists()).toBe(false)
   })
 })

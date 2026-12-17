@@ -323,7 +323,6 @@ type FillPostFormOptions = {
     categoryId?: string
     contents?: string
     setTags?: boolean
-    nsfw?: boolean
     spoiler?: boolean
 }
 
@@ -430,7 +429,6 @@ const fillPostForm = async (
         categoryId = '1',
         contents = 'Created body',
         setTags = false,
-        nsfw = false,
         spoiler = false,
     }: FillPostFormOptions = {},
 ) => {
@@ -442,10 +440,8 @@ const fillPostForm = async (
     if (setTags) {
         await wrapper.get('[data-testid="set-tags"]').trigger('click')
     }
-    if (nsfw) {
-        await wrapper.get('#nsfw').setValue(true)
-    }
     if (spoiler) {
+        await wrapper.get('.nv-compose-settings-toggle').trigger('click')
         await wrapper.get('#spoiler').setValue(true)
     }
 }

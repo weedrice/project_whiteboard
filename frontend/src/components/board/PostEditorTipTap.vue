@@ -385,11 +385,10 @@ onBeforeUnmount(() => {
   <div ref="editorWrap" class="tiptap-editor-wrap flex min-h-0 flex-1 flex-col" :class="{ 'post-editor-focus': focused }" :role="focused ? 'dialog' : undefined" :aria-modal="isFocusDialogTop ? 'true' : undefined" :aria-label="focused ? t('board.writePost.advanced.focus') : undefined" @keydown.esc="exitFocusMode">
     <input ref="imageInput" type="file" data-ui-native="file" :accept="IMAGE_UPLOAD_ACCEPT" multiple class="hidden" @change="onImageChange">
     <input ref="replacementInput" type="file" data-ui-native="file" :accept="IMAGE_UPLOAD_ACCEPT" class="hidden" data-image-replacement @change="onReplacementChange" @cancel="cancelReplacement">
-    <PostEditorDocumentTools v-if="editor" v-model:paste-mode="pasteMode" v-model:focused="focused" :editor="editor" />
-    <PostEditorSelectionTools v-if="editor" :editor="editor" :focused="focused" @link="openLinkPopover" @color="toggleColorPanel" />
 
     <PostEditorToolbar
       v-if="editor"
+      v-model:focused="focused"
       :editor="editor"
       :is-uploading-image="isUploadingImage"
       :is-replacing-image="replacingImage"
@@ -440,7 +439,10 @@ onBeforeUnmount(() => {
       @cancel-image-replacement="cancelReplacement"
       @dismiss-image-upload-error="dismissImageUploadError"
       @dismiss-failed-image-upload="dismissFailedImageUpload"
-    />
+    >
+      <PostEditorDocumentTools v-model:paste-mode="pasteMode" v-model:focused="focused" :editor="editor" />
+    </PostEditorToolbar>
+    <PostEditorSelectionTools v-if="editor" :editor="editor" :focused="focused" @link="openLinkPopover" @color="toggleColorPanel" />
 
     <PostEditorFloatingPanels
       v-if="editor"

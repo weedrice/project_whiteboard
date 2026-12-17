@@ -48,6 +48,22 @@ describe('PostForm draft behavior', () => {
     expect(mockAddToast).toHaveBeenCalledWith('board.writePost.draftStatus.saved', 'success')
   })
 
+  it('preserves an existing sensitive content mark when saving an edit draft without showing the option', async () => {
+    mockPostFormAuthStore({ isAuthenticated: true })
+    postRef.value = { postId: 1, title: 'Initial title', contents: '<p>Body</p>', isNsfw: true }
+    const wrapper = mountPostForm('edit')
+    await flushPromises()
+
+    await wrapper.get('#title').setValue('Edited title')
+    await wrapper.get('.nv-compose-settings-toggle').trigger('click')
+    expect(wrapper.find('#nsfw').exists()).toBe(false)
+    await findButtonByText(wrapper, 'board.writePost.actions.saveDraft').trigger('click')
+    await flushPromises()
+    expect(mockSaveDraftMutateAsync).toHaveBeenCalledWith(expect.objectContaining({
+      originalPostId: 1, title: 'Edited title', isNsfw: true,
+    }))
+  })
+
   it.each([false, true])('preserves original attachments through edit submission (reset=%s)', async (resetReferences) => {
     mockPostFormAuthStore({
       isAuthenticated: true,

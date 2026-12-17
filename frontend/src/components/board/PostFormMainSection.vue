@@ -1,15 +1,9 @@
 <script setup lang="ts">
 import type { ComponentPublicInstance } from 'vue'
 import BaseInput from '@/components/common/ui/BaseInput.vue'
-import PostTags from '@/components/tag/PostTags.vue'
 import PostFormEditorSection from '@/components/board/PostFormEditorSection.vue'
-import PostFormMetadataPanel from '@/components/board/PostFormMetadataPanel.vue'
 import PostPollEditor from '@/components/board/PostPollEditor.vue'
 import type { SegmentedControlOption } from '@/components/common/ui/BaseSegmentedControl.vue'
-import type {
-  PostFormMetadataPanelHandlers,
-  PostFormMetadataPanelProps,
-} from '@/features/board/posts/form/usePostFormMetadataBindings'
 import type { EmoticonImage } from '@/types/emoticon'
 import type { PostFormPoll } from '@/utils/postForm'
 
@@ -19,12 +13,8 @@ const props = defineProps<{
   content: string
   titleError?: string
   contentError?: string
-  tags: string[]
   poll: PostFormPoll | null
   pollReadOnly?: boolean
-  hideTags?: boolean
-  metadataPanelProps: PostFormMetadataPanelProps
-  metadataPanelHandlers: PostFormMetadataPanelHandlers
   editorViewMode: string
   editorViewOptions: SegmentedControlOption[]
   uploadOwnerIdentity: string
@@ -41,7 +31,6 @@ const props = defineProps<{
 const emit = defineEmits<{
   (event: 'update:title', value: string): void
   (event: 'update:content', value: string): void
-  (event: 'update:tags', value: string[]): void
   (event: 'update:poll', value: PostFormPoll | null): void
   (event: 'openPoll'): void
   (event: 'update:editorViewMode', value: string): void
@@ -63,13 +52,7 @@ function handleOpenPoll() {
 
 <template>
   <section class="nv-compose-main">
-    <div class="nv-compose-main-card rounded-2xl border border-[var(--nv-line)] bg-[var(--nv-surface)] p-4 shadow-[var(--nv-shadow-soft)] sm:p-5">
-      <PostFormMetadataPanel
-        layout="mobile"
-        v-bind="metadataPanelProps"
-        v-on="metadataPanelHandlers"
-      />
-
+    <div class="nv-compose-main-card">
       <BaseInput
         id="title"
         :model-value="title"
@@ -81,7 +64,7 @@ function handleOpenPoll() {
         :label="$t('common.title')"
         hide-label
         :error="titleError"
-        inputClass="!rounded-xl !border-[var(--nv-line)] !bg-[var(--nv-elevated)] !px-4 !py-3 !text-base"
+        input-class="min-h-11 rounded-xl border border-[var(--nv-line)] bg-[var(--nv-surface)] px-3 py-2 text-lg font-semibold tracking-tight placeholder:font-normal sm:text-xl"
         @update:model-value="emit('update:title', String($event))"
         @blur="emit('blurTitle')"
       />
@@ -128,17 +111,6 @@ function handleOpenPoll() {
         :read-only="pollReadOnly"
         @update:model-value="emit('update:poll', $event)"
       />
-
-      <div v-if="!hideTags" class="mt-5 lg:hidden">
-        <label for="post-tags-input-mobile" class="mb-2 block text-xs font-medium uppercase tracking-[0.18em] text-[var(--nv-muted)]">
-          {{ $t('common.tags') }}
-        </label>
-        <PostTags
-          :model-value="tags"
-          input-id="post-tags-input-mobile"
-          @update:model-value="emit('update:tags', $event)"
-        />
-      </div>
     </div>
   </section>
 </template>

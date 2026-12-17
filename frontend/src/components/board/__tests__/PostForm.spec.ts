@@ -280,7 +280,6 @@ describe('PostForm', () => {
             categoryId: '12',
             contents: 'Created body <img src="/api/v1/files/7"><img src="/files/8?download=true">',
             setTags: true,
-            nsfw: true,
             spoiler: true,
         })
         await submitPostForm(wrapper)
@@ -295,7 +294,7 @@ describe('PostForm', () => {
                 categoryId: 12,
                 tags: ['alpha', 'beta'],
                 contents: 'Created body <img src="/api/v1/files/7"><img src="/api/v1/files/8?download=true">',
-                isNsfw: true,
+                isNsfw: false,
                 isSpoiler: true,
                 isSecret: false,
                 isNotice: false,
@@ -524,15 +523,17 @@ describe('PostForm', () => {
         expect(wrapper.emitted('cancel')).toBeUndefined()
     })
 
-    it('lets the author explicitly remove an existing NSFW mark on a board that disables new marks', async () => {
+    it.each([true, false])('preserves a hidden NSFW mark on edit when the board allows NSFW is %s', async (allowNsfw) => {
+        boardRef.value = { ...boardRef.value, allowNsfw }
         postRef.value = { postId: 1, title: 'Existing post', contents: '<p>Body</p>', isNsfw: true }
         const wrapper = mountPostForm('edit')
         await nextTick()
-        const mark = wrapper.get<HTMLInputElement>('#nsfw')
-        expect(mark.element.checked).toBe(true)
-        await mark.setValue(false)
+        await wrapper.get('.nv-compose-settings-toggle').trigger('click')
+        expect(wrapper.find('#nsfw').exists()).toBe(false)
+        expect(wrapper.text()).not.toContain('board.writePost.clearSensitiveMark')
+        await wrapper.get('#title').setValue('Updated title')
         await submitPostForm(wrapper)
-        expect(getLastUpdatePostVariables().data).toMatchObject({ isNsfw: false })
+        expect(getLastUpdatePostVariables().data).toMatchObject({ title: 'Updated title', isNsfw: true })
     })
 
     it('delegates update navigation to onSubmitted when provided', async () => {
@@ -856,7 +857,7 @@ describe('PostForm', () => {
         expect(mockAddToast).toHaveBeenLastCalledWith('board.writePost.invalidVideoUrl', 'error')
     })
 
-    it('updates mobile/desktop checkboxes and uses fallback strings when translation is empty', async () => {
+    it('summarizes enabled options when collapsed and uses fallback strings when translation is empty', async () => {
         boardRef.value = {
             allowNsfw: true,
             isAdmin: true,
@@ -864,12 +865,20 @@ describe('PostForm', () => {
         }
         const wrapper = mountPostForm('create', {}, { $t: () => '' })
 
-        await wrapper.get('#isNotice-m').setValue(true)
-        await wrapper.get('#nsfw-m').setValue(true)
-        await wrapper.get('#spoiler-m').setValue(true)
-        await wrapper.get('#secret-m').setValue(true)
+        const toggle = wrapper.get('.nv-compose-settings-toggle')
+        await toggle.trigger('click')
+        expect(wrapper.find('#nsfw').exists()).toBe(false)
+        await wrapper.get('#isNotice').setValue(true)
+        await wrapper.get('#spoiler').setValue(true)
+        await wrapper.get('#secret').setValue(true)
+        await toggle.trigger('click')
+        expect(wrapper.get('.nv-compose-settings-summary').findAll('li').map(item => item.text()))
+            .toEqual(['board.writePost.secret', 'board.writePost.spoiler', 'common.notice'])
+        await toggle.trigger('click')
         await wrapper.get('#isNotice').setValue(false)
         await wrapper.get('#secret').setValue(false)
+        await toggle.trigger('click')
+        expect(wrapper.get('.nv-compose-settings-summary').text()).toBe('board.writePost.spoiler')
 
         await wrapper.get('[data-testid=\"open-video\"]').trigger('click')
         await wrapper.get('.video-url-popover-actions button:last-child').trigger('click')
@@ -924,10 +933,8 @@ describe('PostForm', () => {
         await submitPostForm(wrapper)
         expect(mockUpdateScheduledMutate).not.toHaveBeenCalled()
         expect(wrapper.text()).toContain('board.writePost.scheduleNsfwBlocked')
-        const mark = wrapper.get<HTMLInputElement>('#nsfw')
-        expect(mark.element.checked).toBe(true)
-
-        await mark.setValue(false)
+        expect(wrapper.find('#nsfw').exists()).toBe(false)
+        await wrapper.get('[role="alert"] button').trigger('click')
         expect(wrapper.text()).not.toContain('board.writePost.scheduleNsfwBlocked')
         await submitPostForm(wrapper)
         expect(mockUpdateScheduledMutate).toHaveBeenCalledWith({
