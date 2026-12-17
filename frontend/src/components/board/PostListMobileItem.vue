@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, useId } from 'vue'
 import { Eye, MessageSquare, ThumbsUp, User } from 'lucide-vue-next'
 import type { RouteLocationRaw } from 'vue-router'
 import type { PostSummary } from '@/types'
@@ -32,6 +32,7 @@ const emit = defineEmits<{
   (event: 'navigate', clickEvent: Event, post: PostSummary): void
 }>()
 
+const dateId = useId()
 const isAgentAuthor = computed(() => props.post.author?.authorType === 'AGENT')
 const authorName = computed(() => formatUserDisplayName(props.post.author?.withdrawn ? props.deletedUserLabel : props.post.author?.displayName, undefined, props.deletedUserLabel))
 const visibleAuthorName = computed(() => (
@@ -74,6 +75,7 @@ const rootClasses = computed(() => [
       :is="interactiveTag"
       v-bind="titleActionProps"
       :aria-current="isCurrent ? 'page' : undefined"
+      :aria-describedby="interactiveTag === 'div' ? undefined : dateId"
       :aria-disabled="interactiveTag === 'div' ? 'true' : undefined"
       class="nv-post-mobile-link flex w-full flex-wrap items-center gap-x-1.5 text-left font-semibold text-[var(--nv-ink)]"
       :class="density === 'compact' ? 'gap-y-1 text-sm' : 'gap-y-1.5 text-base'"
@@ -88,7 +90,12 @@ const rootClasses = computed(() => [
         :show-secret-indicator="showSecretIndicator"
       >
         <template #before-title>
-          <time :datetime="post.createdAt" class="ml-auto text-xs font-normal text-[var(--nv-muted)] first:ml-0">
+          <time
+            :id="dateId"
+            :datetime="post.createdAt"
+            :aria-hidden="interactiveTag === 'div' ? undefined : 'true'"
+            class="ml-auto text-xs font-normal text-[var(--nv-muted)] first:ml-0"
+          >
             {{ formatRelativeDate(post.createdAt) }}
           </time>
         </template>
