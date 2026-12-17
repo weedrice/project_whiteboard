@@ -53,6 +53,11 @@ function fixture(t, runAttempt = 1) {
 // operations are functions, so no sudo, systemd, deployment host or network is used.
 const mocks = `
 export PATH=/usr/bin:/bin:$PATH
+${process.platform === 'win32' ? `
+# Git Bash cannot apply POSIX modes to NTFS directories. CI exercises real install.
+install() { if [ "$1" = -d ]; then mkdir -p "$4"; else command install "$@"; fi; }
+python3() { python "$@"; }
+` : ''}
 sudo() {
   if [ "$1" = systemctl ]; then
     case "$2" in
@@ -133,7 +138,7 @@ sudo() {
       if [ "$2" = -L ] && [ "$3" = "$FIXTURE/opt-app" ] && [ "\${MOCK_PARENT_SYMLINK:-false}" = true ]; then return 0; fi
       if [ "$2" = -L ] && [ "$3" = "$FIXTURE/app" ] && [ "\${MOCK_BACKEND_SYMLINK:-false}" = true ]; then return 0; fi
       "$@" ;;
-    sha256sum|rm|cat|tr) "$@" ;;
+    sha256sum|rm|cat|tr|cp) "$@" ;;
     *) return 64 ;;
   esac
 }
@@ -452,6 +457,96 @@ test('contract startup identity failure keeps the new JAR stopped without rollba
   fails(runStep(f, backend, 'activate', { contract: true, env: { MOCK_START_SHA: unrelated } }))
   assert.equal(f.read('app/app.jar'), 'new jar')
   assert.equal(f.read('process-state'), 'inactive')
+})
+
+function activateFrontend(f, runAttempt, assets = {}) {
+  const staging = `tmp/noviis-frontend-${expected}-7-${runAttempt}`
+  const archive = `${staging}/frontend-release.tar.gz`
+  const source = `source-${runAttempt}`
+  f.write(`${staging}/RELEASE_METADATA`, `commit_sha=${expected}\n`)
+  f.write(`${source}/.noviis-release`, expected)
+  f.write(`${source}/index.html`, `site ${runAttempt}`)
+  for (const [name, data] of Object.entries(assets)) f.write(`${source}/${name}`, data)
+  succeeds(spawnSync('tar', ['-czf', archive, '-C', source, '.'], { cwd: f.directory, encoding: 'utf8' }))
+  const digest = createHash('sha256').update(fs.readFileSync(path.join(f.directory, archive))).digest('hex')
+  f.write(`${staging}/SHA256SUMS`, `${digest}  frontend-release.tar.gz\n`)
+  return runStep(f, frontend, 'activate', { runAttempt })
+}
+
+const retentionState = '.noviis-retired-assets.json'
+test('inline activation retains only retired hashed assets for 48 hours without renewing them', (t) => {
+  const f = fixture(t)
+  const statePath = `www/app/${retentionState}`
+  const state = () => JSON.parse(f.read(statePath))
+  const first = 'js/index-AbC0_-12.js'
+  const next = 'js/index-Be2j3zA1.js'
+  const shared = 'assets/components-12345x7Y.css'
+  const font = 'fonts/title-qwerty12.woff2'
+  const removed = ['js/unhashed.js', 'js/index-12345678.js.map', 'assets/page-12345678.html',
+    'service-worker.js', 'board/index.html', 'assets/sub/nested-12345678.css']
+  f.write(`www/app/${first}`, 'previous JS')
+  fs.utimesSync(path.join(f.directory, 'www/app', first), 0, 0)
+  f.write(`www/app/${shared}`, 'previous CSS')
+  f.write(`www/app/${font}`, 'font')
+  for (const name of removed) f.write(`www/app/${name}`, 'never retain')
+
+  const before = Math.floor(Date.now() / 1000)
+  succeeds(activateFrontend(f, 1, { [next]: 'new JS', [shared]: 'new CSS' }))
+  assert.equal(f.read('www/app/index.html'), 'site 1')
+  assert.equal(f.read(`www/app/${first}`), 'previous JS')
+  assert.equal(f.read(`www/app/${next}`), 'new JS')
+  assert.equal(f.read(`www/app/${shared}`), 'new CSS')
+  assert.equal(f.read(`www/app/${font}`), 'font')
+  for (const name of removed) assert.equal(fs.existsSync(path.join(f.directory, 'www/app', name)), false)
+  assert.ok(state()[first] >= before)
+  assert.deepEqual(state(), { [first]: state()[first], [font]: state()[first] })
+  if (process.platform !== 'win32') {
+    assert.equal(fs.statSync(path.join(f.directory, statePath)).mode & 0o777, 0o600)
+  }
+
+  // Simulate two rollouts with different retirement times. The font returns
+  // in the second release, so its next retirement must get a fresh deadline.
+  const yesterday = before - 24 * 3600
+  f.write(statePath, JSON.stringify({ [first]: yesterday, [font]: yesterday }))
+  succeeds(activateFrontend(f, 2, { [font]: 'current font' }))
+  assert.equal(state()[first], yesterday)
+  assert.equal(state()[font], undefined)
+  assert.equal(f.read(`www/app/${font}`), 'current font')
+  assert.equal(f.read(`www/app/${shared}`), 'new CSS')
+  assert.ok(state()[shared] >= before)
+  f.write(statePath, JSON.stringify({ ...state(), [first]: before - 48 * 3600 }))
+  succeeds(activateFrontend(f, 3))
+  assert.equal(state()[first], undefined)
+  assert.equal(fs.existsSync(path.join(f.directory, 'www/app', first)), false)
+  assert.equal(f.read(`www/app/${next}`), 'new JS')
+  assert.ok(state()[font] >= before)
+  assert.equal(f.read(`www/app.rollback-7-3/${first}`), 'previous JS')
+})
+
+test('frontend activation refuses a payload-supplied retention manifest before touching the active site', (t) => {
+  const f = fixture(t)
+  const result = activateFrontend(f, 1, { [retentionState]: '{}' })
+  fails(result)
+  assert.match(result.stderr, /FileExistsError/)
+  assert.equal(f.read('www/app/index.html'), 'new frontend')
+})
+
+test('frontend retention does not follow links out of the active site', (t) => {
+  const f = fixture(t)
+  f.write('outside/app-12345678.js', 'outside')
+  const outside = path.join(f.directory, 'outside')
+  const js = path.join(f.directory, 'www/app/js')
+  if (process.platform === 'win32') {
+    fs.mkdirSync(js)
+    fs.linkSync(path.join(outside, 'app-12345678.js'), path.join(js, 'app-12345678.js'))
+  } else {
+    fs.symlinkSync(outside, js)
+  }
+  const result = activateFrontend(f, 1)
+  fails(result)
+  assert.match(result.stderr, /Invalid static asset (directory|file)/)
+  assert.equal(f.read('www/app/index.html'), 'new frontend')
+  assert.equal(f.read('outside/app-12345678.js'), 'outside')
 })
 
 test('frontend public readback failure can roll back before activation-result succeeds', (t) => {

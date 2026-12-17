@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   PWA_UPDATE_CHECK_INTERVAL_MS,
   pwaUpdateStatus,
+  recoverChunkLoad,
   registerPwaAutoUpdate,
   retryPwaUpdate,
 } from '@/pwa'
@@ -48,8 +49,98 @@ describe('registerPwaAutoUpdate', () => {
   })
 
   afterEach(() => {
+    vi.unstubAllGlobals()
     vi.useRealTimers()
     vi.restoreAllMocks()
+  })
+
+  function withWorker() {
+    const controller = Object.assign(new EventTarget(), { state: 'activated' })
+    const registration = {
+      update: vi.fn().mockResolvedValue(undefined),
+      installing: null as EventTarget | null,
+      waiting: null as EventTarget | null,
+    }
+    const workers = Object.assign(new EventTarget(), {
+      controller,
+      getRegistration: vi.fn().mockResolvedValue(registration),
+    })
+    vi.stubGlobal('navigator', { onLine: true, serviceWorker: workers })
+    const stop = registerPwaAutoUpdate({} as Pinia, t)
+    getRegisterOptions().onRegisteredSW?.('/service-worker.js', registration as unknown as ServiceWorkerRegistration)
+    return { workers, registration, stop }
+  }
+
+  it('joins navigation recovery to activation in another tab and reloads only after activation', async () => {
+    const { workers, registration, stop } = withWorker()
+    try {
+      registration.installing = new EventTarget()
+      recoverChunkLoad()
+      recoverChunkLoad()
+      await vi.advanceTimersByTimeAsync(50)
+      expect(registration.update).not.toHaveBeenCalled()
+      expect(mocks.reloadPage).not.toHaveBeenCalled()
+
+      workers.controller = Object.assign(new EventTarget(), { state: 'activating' })
+      workers.dispatchEvent(new Event('controllerchange'))
+      getRegisterOptions().onNeedReload?.()
+      expect(mocks.reloadPage).not.toHaveBeenCalled()
+      workers.controller.state = 'activated'
+      workers.controller.dispatchEvent(new Event('statechange'))
+      await vi.advanceTimersByTimeAsync(10000)
+      expect(mocks.reloadPage).toHaveBeenCalledTimes(1)
+    } finally {
+      stop()
+    }
+  })
+
+  it('respects unsaved input on chunk failure and rechecks it before reloading', () => {
+    const { registration, stop } = withWorker()
+    const blocked = ref(true)
+    const scope = effectScope()
+    scope.run(() => usePwaReloadBlocker(blocked))
+    try {
+      registration.waiting = new EventTarget()
+      recoverChunkLoad()
+      expect(mocks.updateServiceWorker).not.toHaveBeenCalled()
+      blocked.value = false
+      expect(mocks.updateServiceWorker).toHaveBeenCalledTimes(1)
+      blocked.value = true
+      getRegisterOptions().onNeedReload?.()
+      expect(mocks.reloadPage).not.toHaveBeenCalled()
+      blocked.value = false
+      expect(mocks.reloadPage).toHaveBeenCalledTimes(1)
+    } finally {
+      scope.stop()
+      stop()
+    }
+  })
+
+  it('coalesces concurrent navigation failures and bounds an unresponsive update check', async () => {
+    const { registration, stop } = withWorker()
+    try {
+      registration.update.mockReturnValue(new Promise(() => {}))
+      recoverChunkLoad()
+      recoverChunkLoad()
+      expect(registration.update).toHaveBeenCalledTimes(1)
+      expect(mocks.reloadPage).not.toHaveBeenCalled()
+      await vi.advanceTimersByTimeAsync(10000)
+      expect(mocks.reloadPage).toHaveBeenCalledTimes(1)
+    } finally {
+      stop()
+    }
+  })
+
+  it('retries once when no new worker can be installed', async () => {
+    const { registration, stop } = withWorker()
+    try {
+      registration.update.mockRejectedValueOnce(new Error('network'))
+      recoverChunkLoad()
+      await vi.advanceTimersByTimeAsync(10000)
+      expect(mocks.reloadPage).toHaveBeenCalledTimes(1)
+    } finally {
+      stop()
+    }
   })
 
   it('applies a waiting service worker immediately when reload is safe', () => {

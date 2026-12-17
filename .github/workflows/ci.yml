@@ -63,6 +63,7 @@ jobs:
               # 손으로 고친 스냅샷을 OpenApiSpecSnapshotTest가 잡도록 백엔드도 함께 돈다.
               - 'docs/api/openapi-frontend.json'
               - 'deploy/nginx/**'
+              - 'frontend/nginx.conf'
               - 'deploy/scripts/activate-backend-release.sh'
               - 'docker-compose.yml'
               - '.github/workflows/ci.yml'
@@ -100,6 +101,7 @@ jobs:
               - 'docker-compose*.yml'
               - 'backend/Dockerfile'
               - 'frontend/Dockerfile'
+              - 'frontend/nginx.conf'
               - 'backend/gradle/wrapper/**'
               - '.github/workflows/**'
               - '.github/dependabot.yml'
@@ -763,7 +765,7 @@ jobs:
           BASE_REF: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || (github.event_name == 'push' && github.event.before || 'HEAD^') }}
         run: bash backend/scripts/check-migration-compatibility.sh "$BASE_REF" HEAD
 
-      - name: Validate production Nginx configuration
+      - name: Validate production and Docker Nginx configurations
         run: bash deploy/scripts/test-nginx-config.sh
 
       - name: Validate systemd units and drop-ins

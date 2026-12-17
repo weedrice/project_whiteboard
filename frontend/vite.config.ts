@@ -91,6 +91,7 @@ export default defineConfig(({ mode }) => {
                     globPatterns: [
                         'index.html',
                         'offline.html',
+                        'app-recovery.js',
                         'assets/{index,components,HomeFeed,EmptyState,PullToRefresh}-*.css',
                         'js/{index,HomeFeed,auth,authenticatedFile,authSessionIntent,BaseButton,BaseSegmentedControl,BaseSkeleton,BaseSpinner,comment,date,EmptyState,emoticon,fileUrl,imageFallback,imageState,imageStatePresentation,keyboard,locale,logger,message,notification,postHtmlSandbox,PullToRefresh,postViewModel,rolldown-runtime,sanitize,SanitizedHtmlView,theme,useAttendance,useEventListener,useFocusTrap,useNotification,vendor-vue,vendor-query,vendor-i18n,vendor-http,vendor-icons,vendor-core}-*.js',
                     ],
