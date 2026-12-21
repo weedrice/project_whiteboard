@@ -79,7 +79,7 @@
     "pinia": "^4.1.0",
     "vue": "^3.5.47",
     "vue-i18n": "11.4.28",
-    "vue-router": "^5.5.1",
+    "vue-router": "^5.7.5",
     "vuedraggable": "^4.1.0",
     "web-vitals": "^6.2.3"
   },
