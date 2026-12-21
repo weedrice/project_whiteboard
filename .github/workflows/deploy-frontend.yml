@@ -157,6 +157,82 @@ jobs:
             test "$(tr -d '\r\n' < "$STAGING_DIR/site/.noviis-release")" = "$EXPECTED_SHA"
             test -f "$STAGING_DIR/site/index.html"
 
+            # Run as the deployment user, before changing the live tree. Only
+            # retired Vite assets may supplement the verified release.
+            python3 -I - /var/www/app "$STAGING_DIR/site" <<'PY'
+            import json
+            import os
+            from pathlib import Path
+            import re
+            import shutil
+            import sys
+            import time
+
+            active, site = map(Path, sys.argv[1:])
+            state = '.noviis-retired-assets.json'
+            now = int(time.time())
+            cutoff = now - 48 * 60 * 60
+            extensions = {
+                'js': {'js'},
+                'assets': {'css', 'webp', 'avif', 'wasm'},
+                'img': {'png', 'jpg', 'jpeg', 'svg', 'gif', 'tif', 'tiff', 'bmp', 'ico'},
+                'fonts': {'woff', 'woff2', 'ttf', 'otf', 'eot'},
+            }
+            hashed = re.compile(r'[A-Za-z0-9_][A-Za-z0-9._-]*-[A-Za-z0-9_-]{8,}\.[A-Za-z0-9]+')
+
+            def check_directory(path):
+                if path.is_symlink() or (path.exists() and not path.is_dir()):
+                    raise SystemExit('Invalid static asset directory')
+
+            def check_file(path):
+                if path.is_symlink() or not path.is_file() or path.stat().st_nlink != 1:
+                    raise SystemExit('Invalid static asset file')
+
+            check_directory(active)
+            check_directory(site)
+            previous = {}
+            if (active / state).exists() or (active / state).is_symlink():
+                check_file(active / state)
+                previous = json.loads((active / state).read_text(encoding='utf-8'))
+                if not isinstance(previous, dict) or not all(
+                    type(value) is int and 0 <= value <= now for value in previous.values()
+                ):
+                    raise SystemExit('Invalid asset retirement times')
+
+            # Derive every path from directory entries, never from state keys.
+            # Reactivated hashes leave the ledger until they retire again.
+            retained = {}
+            for area, allowed in extensions.items():
+                source, target = active / area, site / area
+                check_directory(source)
+                check_directory(target)
+                if not source.exists():
+                    continue
+                for asset in source.iterdir():
+                    if not hashed.fullmatch(asset.name) or asset.suffix[1:].lower() not in allowed:
+                        continue
+                    check_file(asset)
+                    destination = target / asset.name
+                    if destination.exists() or destination.is_symlink():
+                        check_file(destination)
+                        continue
+                    key = f'{area}/{asset.name}'
+                    retired = previous.get(key, now)
+                    if retired <= cutoff:
+                        continue
+                    if not target.exists():
+                        target.mkdir()
+                        target.chmod(0o755)
+                    with asset.open('rb') as src, destination.open('xb') as dst:
+                        shutil.copyfileobj(src, dst)
+                    destination.chmod(0o644)
+                    retained[key] = retired
+
+            # The archive must not supply this private, deployment-owned file.
+            with os.fdopen(os.open(site / state, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), 'w') as out:
+                json.dump(retained, out, sort_keys=True)
+            PY
+
             sudo rm -rf -- "$NEXT_DIR" "$BACKUP_DIR"
             sudo install -d -m 0755 "$NEXT_DIR"
             sudo cp -a "$STAGING_DIR/site/." "$NEXT_DIR/"

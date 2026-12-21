@@ -27,6 +27,7 @@ import ErrorState from '@/components/common/ui/ErrorState.vue'
 import BaseInput from '@/components/common/ui/BaseInput.vue'
 import BaseButton from '@/components/common/ui/BaseButton.vue'
 import { useAuthStore } from '@/stores/auth'
+import { reloadPage } from '@/utils/pageReload'
 
 const route = useRoute()
 const router = useRouter()
@@ -59,7 +60,7 @@ async function retry() {
         if (restored) void router.replace(retryTarget.value)
         return
     }
-    window.location.reload()
+    reloadPage(window.history.state?.chunkRetry)
 }
 
 function goToLogin() {

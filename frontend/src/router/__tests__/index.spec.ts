@@ -306,7 +306,10 @@ describe('Router Navigation Guards', () => {
         expect(router.currentRoute.value.query.redirect).toBe('/mypage')
     })
 
-    it('does not redirect onboarding route to itself', async () => {
+    it.each([
+        ['/onboarding', 'onboarding'],
+        ['/error?status=500', 'error'],
+    ])('keeps %s accessible when onboarding is incomplete', async (path, name) => {
         mockAuthStore.isAuthenticated = true
         mockAuthStore.user = { role: 'USER' }
         vi.mocked(userApi.getUserSettings).mockResolvedValueOnce(apiDataResponse<typeof userApi.getUserSettings>({
@@ -318,9 +321,9 @@ describe('Router Navigation Guards', () => {
             onboardingCompletedAt: null,
         }))
 
-        await router.push('/onboarding')
+        await router.push(path)
 
-        expect(router.currentRoute.value.name).toBe('onboarding')
+        expect(router.currentRoute.value.name).toBe(name)
     })
 
     it('redirects to home if guestOnly and authenticated', async () => {
@@ -817,9 +820,10 @@ describe('Router Navigation Guards', () => {
 
         await router.push('/chunk-fail-retry').catch(() => undefined)
 
-        expect(sessionStorage.getItem('chunk-reload-attempted')).toBeNull()
+        await vi.waitFor(() => expect(sessionStorage.getItem('chunk-reload-attempted')).toBeNull())
         expect(pushSpy).toHaveBeenCalledWith({
             name: 'error',
+            state: { chunkRetry: '/chunk-fail-retry' },
             query: {
                 status: '500',
             },
@@ -829,11 +833,15 @@ describe('Router Navigation Guards', () => {
         pushSpy.mockRestore()
     })
 
-    it('sets chunk reload marker on first chunk load failure', async () => {
+    it.each([
+        'Failed to fetch dynamically imported module',
+        'Unable to preload CSS for /assets/Board-12345678.css',
+        'error loading dynamically imported module: /js/Board-12345678.js',
+    ])('sets a retry marker on the first asset failure: %s', async (message) => {
         const removeRoute = router.addRoute(failingRoute(
             '/chunk-fail-first',
             'chunk-fail-first',
-            'Failed to fetch dynamically imported module',
+            message,
         ))
         sessionStorage.removeItem('chunk-reload-attempted')
 

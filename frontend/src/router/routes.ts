@@ -1,4 +1,5 @@
 import type { RouteRecordRaw } from 'vue-router'
+import ErrorPage from '@/views/common/ErrorPage.vue'
 
 export const routes: RouteRecordRaw[] = [
     {
@@ -198,7 +199,9 @@ export const routes: RouteRecordRaw[] = [
     {
         path: '/error',
         name: 'error',
-        component: () => import('@/views/common/ErrorPage.vue'),
+        // Recovery must not depend on another lazy chunk from a retired release.
+        component: ErrorPage,
+        meta: { skipOnboarding: true },
     },
     {
         path: '/search',

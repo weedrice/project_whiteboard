@@ -4,6 +4,43 @@ import { installMockApi } from './fixtures/mockApi'
 
 test.use({ serviceWorkers: 'allow' })
 
+test('online navigation gets the current HTML and rejects a polluted precached module', async ({ page }) => {
+  await installMockApi(page)
+  await page.goto('/robots.txt')
+  await page.evaluate(async () => {
+    await navigator.serviceWorker.register('/service-worker.js')
+    await navigator.serviceWorker.ready
+  })
+  await page.waitForFunction(() => navigator.serviceWorker.controller != null)
+
+  // Simulate an older worker with a valid but stale app shell and an HTML
+  // fallback saved under the revisioned URL of the entry module.
+  const entryPath = await page.evaluate(async () => {
+    const name = (await caches.keys()).find((key) => key.includes('precache'))
+    if (!name) throw new Error('Expected a Workbox precache')
+    const cache = await caches.open(name)
+    const keys = await cache.keys()
+    const shell = keys.find((key) => new URL(key.url).pathname === '/index.html')
+    const entry = keys.find((key) => /^\/js\/index-[\w-]+\.js$/.test(new URL(key.url).pathname))
+    if (!shell || !entry) throw new Error('Expected app shell and entry module in precache')
+    for (const key of [shell, entry]) {
+      await cache.put(key, new Response('<html>stale app shell</html>', {
+        headers: { 'Content-Type': 'text/html' },
+      }))
+    }
+    return new URL(entry.url).pathname
+  })
+  const moduleType = await page.evaluate(async (path) => (await fetch(path)).headers.get('Content-Type'), entryPath)
+  expect(moduleType).toMatch(/javascript/)
+
+  for (const path of ['/', '/index.html']) {
+    const response = await page.goto(path)
+    expect(response?.fromServiceWorker()).toBe(true)
+    expect(await response?.text()).toContain(entryPath)
+    await expect(page.locator('#app[data-v-app]')).toBeAttached()
+  }
+})
+
 test('PWA provides a cold offline app shell and an offline page for uncached direct paths', async ({ page, context }) => {
   await installMockApi(page)
   await page.goto('/')
@@ -26,6 +63,9 @@ test('PWA provides a cold offline app shell and an offline page for uncached dir
   await offlinePage.goto('/')
   await expect(offlinePage.locator('#app')).toBeAttached()
   await expect(offlinePage.locator('#app > *').first()).toBeAttached()
+
+  const recoveryType = await offlinePage.evaluate(async () => (await fetch('/app-recovery.js')).headers.get('Content-Type'))
+  expect(recoveryType).toMatch(/javascript/)
 
   await offlinePage.goto('/never-visited-offline')
   await expect(offlinePage).toHaveTitle(/Offline/)
