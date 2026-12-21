@@ -320,6 +320,8 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
+@reference "../../style.css";
+
 .nv-post-table-emphasis {
   color: var(--nv-danger-text);
   font-weight: 700;
@@ -479,7 +481,7 @@ onBeforeUnmount(() => {
   }
 
   .nv-single-board-table :deep(.nv-base-table-cell) {
-    font-size: var(--text-compact);
+    @apply text-compact;
   }
 
   .nv-single-board-table .nv-post-author-cell {

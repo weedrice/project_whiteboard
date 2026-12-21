@@ -72,6 +72,7 @@ for (const width of [320, 390, 639, 640, 768, 819, 820, 1280]) {
       const region = page.locator('#board-post-list .nv-base-table [role="region"]')
       expect(await region.evaluate(element => element.scrollWidth - element.clientWidth)).toBe(0)
       const date = firstPost.locator('td').last()
+      if (width < 1024) await expect(date).toHaveCSS('font-size', '13px')
       expect(await date.evaluate(element => element.scrollWidth - element.clientWidth)).toBe(0)
       const tableBox = await table.boundingBox()
       const titleBox = await firstPost.locator('td:has(.nv-post-title-cell)').boundingBox()
