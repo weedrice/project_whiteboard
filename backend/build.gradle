@@ -66,7 +66,7 @@ dependencies {
 	annotationProcessor "jakarta.persistence:jakarta.persistence-api"
 
 	// SpringDoc OpenAPI (Swagger)
-	implementation 'org.springdoc:springdoc-openapi-starter-webmvc-ui:3.2.1'
+	implementation 'org.springdoc:springdoc-openapi-starter-webmvc-ui:3.3.0'
 	
 	// Bucket4j for Rate Limiting
 	implementation 'com.bucket4j:bucket4j-core:8.10.1'
