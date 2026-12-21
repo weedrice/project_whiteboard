@@ -22,6 +22,7 @@ for (const width of [390, 1280]) {
     await installMockApi(page, { postContents: '<h2>First heading</h2><p>Alpha Alpha</p><p>Paste here</p>' })
     await login(page)
     await page.goto('/board/general/post/1/edit')
+    if (width < 640) await page.getByRole('button', { name: '더보기', exact: true }).click()
     const editor = page.locator('.ProseMirror')
     await editor.getByText('Paste here', { exact: true }).click()
     await page.keyboard.press('End')
@@ -131,6 +132,7 @@ for (const width of [390, 1280]) {
     await page.route('**/api/v1/files/upload', route => route.fulfill({ status: fail ? 500 : 200, contentType: 'application/json', body: JSON.stringify(fail ? { success: false, message: 'Failed' } : { success: true, data: { fileId: 99, fileUrl: '/api/v1/files/99' } }) }))
     await login(page)
     await page.goto('/board/general/post/1/edit')
+    if (width < 640) await page.getByRole('button', { name: '더보기', exact: true }).click()
     const editor = page.locator('.ProseMirror')
     const image = editor.locator('.post-editor-image-node > img')
     await image.click()
@@ -191,6 +193,7 @@ for (const width of [390, 1280]) {
       try {
         await login(page)
         await page.goto('/board/general/post/1/edit')
+        if (width < 640) await page.getByRole('button', { name: '더보기', exact: true }).click()
         const editor = page.locator('.ProseMirror')
         const image = editor.locator('.post-editor-image-node > img')
         await expect(image).toHaveAttribute('data-image-state', 'error')

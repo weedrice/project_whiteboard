@@ -38,6 +38,11 @@ function handleDragEnter(event: DragEvent) {
     @dragover.prevent
   >
     <EditorContent :editor="editor" />
+    <span
+      v-if="!isDraggingImage && editor?.state.doc.childCount === 1 && editor.state.doc.firstChild?.type.name === 'paragraph' && editor.isEmpty"
+      aria-hidden="true"
+      class="pointer-events-none absolute inset-x-4 top-4 select-none text-base text-[var(--nv-muted)]"
+    >{{ $t('board.writePost.placeholder.content') }}</span>
     <div v-if="isDraggingImage" class="image-drop-overlay" aria-live="polite">
       {{ dropImageHint }}
     </div>

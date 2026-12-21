@@ -64,8 +64,9 @@ test('post detail has no serious or critical axe violations', async ({ page }) =
   await installMockApi(page)
   await page.goto('/board/general/post/1')
   await expect(page.getByRole('heading', { name: 'Accessible post' })).toBeVisible()
-  const copyButton = page.locator('.nv-post-url-chip')
-  await expect(copyButton).toHaveAccessibleName(`${(await copyButton.innerText()).trim()} 복사하기`)
+  const copyButton = page.locator('.nv-post-header').getByRole('button', { name: 'URL 복사' })
+  await expect(copyButton).toBeVisible()
+  await expect(copyButton).toHaveText('')
   const likeButton = page.locator('.nv-post-action-btn[aria-pressed]').first()
   await expect(likeButton).toHaveAccessibleName(`추천 ${(await likeButton.innerText()).trim()}`)
   await expectNoSeriousAccessibilityViolations(page)
@@ -123,6 +124,7 @@ for (const viewport of dialogViewports) {
     await login(page)
     await page.goto('/board/general/write')
 
+    if (viewport.name === 'mobile') await page.getByRole('button', { name: '더보기', exact: true }).click()
     const trigger = page.locator('button[aria-controls="editor-table-dialog"]')
     await trigger.click()
 
@@ -214,6 +216,7 @@ for (const viewport of dialogViewports) {
     await login(page)
     await page.goto('/board/general/write')
 
+    if (viewport.name === 'mobile') await page.getByRole('button', { name: '더보기', exact: true }).click()
     const videoTrigger = page.getByRole('button', { name: '동영상' })
     await videoTrigger.click()
     const videoDialog = page.getByRole('dialog', { name: '동영상 URL' })

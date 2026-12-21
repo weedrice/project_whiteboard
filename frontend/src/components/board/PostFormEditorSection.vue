@@ -42,9 +42,9 @@ const emit = defineEmits<{
 </script>
 
 <template>
-  <div class="nv-compose-editor-section mt-4">
-    <div class="flex items-center justify-between rounded-t-xl border border-[var(--nv-line)] border-b-0 bg-[var(--nv-elevated)] px-3 py-2">
-      <div class="flex items-center gap-2 text-xs font-medium uppercase tracking-[0.18em] text-[var(--nv-muted)]">
+  <div class="nv-compose-editor-section mt-3 sm:mt-4">
+    <div class="flex items-center justify-between gap-1 rounded-t-xl border border-[var(--nv-line)] border-b-0 bg-[var(--nv-elevated)] px-2 py-1.5 sm:px-3 sm:py-2">
+      <div class="min-w-0 truncate text-xs font-medium uppercase tracking-[0.12em] text-[var(--nv-muted)]">
         <span>{{ $t('board.writePost.sections.editor') }}</span>
       </div>
       <BaseSegmentedControl

@@ -46,7 +46,7 @@ for (const authenticated of [false, true]) {
   for (const width of [320, 390, 639, 640, 700, 767, 768, 1280]) {
     test(`space navigation remains available at ${width}px (${authenticated ? 'member' : 'guest'})`, async ({ page }) => {
       await page.setViewportSize({ width, height: 900 })
-      await installMockApi(page, { authenticated })
+      await installMockApi(page, { authenticated, postContents: '<p>Post body</p>'.repeat(40) })
       if (authenticated) {
         await page.route('**/api/v1/users/me', (route) => route.fulfill({ json: {
           success: true, data: { ...mockUser, displayName: '스페이스를둘러보는긴이름사용자' },
@@ -54,6 +54,15 @@ for (const authenticated of [false, true]) {
       }
       await page.goto('/board/general/post/1')
       await expect(page.getByRole('heading', { name: 'Accessible post' })).toBeVisible()
+      await expect(page.locator('.nv-board-header-panel')).toHaveCount(0)
+      await expect(page.locator('.nv-post-back-btn')).toHaveText('General')
+      const shortcuts = page.getByRole('navigation', { name: '빠른 작업' })
+      await expect(shortcuts).toBeHidden()
+      const firstParagraph = page.locator('.nv-post-article p').first()
+      await expect(firstParagraph).toBeInViewport({ ratio: 1 })
+      if (width === 1280) {
+        expect((await firstParagraph.boundingBox())!.width).toBeLessThanOrEqual(768)
+      }
 
       const homeLogo = page.getByRole('link', { name: '노비스 홈', exact: true }).locator('img:visible')
       await expect(homeLogo).toHaveCount(1)
@@ -62,10 +71,13 @@ for (const authenticated of [false, true]) {
 
       const bottomNav = page.locator('.nv-mobile-nav')
       const desktopSpaces = page.locator('#all-board-dropdown-trigger')
+      await page.evaluate(() => window.scrollTo(0, 640))
+      await expect(shortcuts).toBeVisible()
+      await expect(page.locator('.nv-post-header')).not.toBeInViewport()
       if (width < 768) {
         await expect(bottomNav.getByRole('link', { name: '스페이스', exact: true })).toBeVisible()
         await expect(desktopSpaces).toBeHidden()
-        const quickActions = await page.locator('.nv-post-mobile-actions').boundingBox()
+        const quickActions = await shortcuts.boundingBox()
         const bottomBox = await bottomNav.boundingBox()
         expect(quickActions).not.toBeNull()
         expect(bottomBox).not.toBeNull()
@@ -74,6 +86,8 @@ for (const authenticated of [false, true]) {
         await expect(page).toHaveURL(/\/boards\/?$/)
       } else {
         await expect(bottomNav).toBeHidden()
+        await shortcuts.getByRole('button', { name: '상단으로' }).click()
+        await expect(shortcuts).toBeHidden()
         await expect(desktopSpaces).toBeVisible()
         await desktopSpaces.click()
         await expect(page.getByRole('menuitem', { name: /General/ })).toBeVisible()

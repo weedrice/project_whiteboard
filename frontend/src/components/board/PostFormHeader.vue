@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { Eye, X } from 'lucide-vue-next'
 import BaseButton from '@/components/common/ui/BaseButton.vue'
 
 defineProps<{
@@ -21,26 +22,28 @@ defineEmits<{
 <template>
   <div class="nv-compose-header">
     <div class="min-w-0">
-      <h1 class="truncate text-2xl font-semibold tracking-[-0.04em] text-[var(--nv-ink)] sm:text-3xl">
+      <h1 class="w-fit max-w-full truncate text-base font-semibold tracking-[-0.04em] text-[var(--nv-ink)] focus-visible:outline-none focus-visible:shadow-[inset_0_-2px_var(--nv-focus)] sm:text-2xl">
         {{ pageTitle }}
       </h1>
       <p
         v-if="!hideBoardLabel"
-        class="nv-compose-board-context mt-2 flex items-center gap-1 text-sm text-[var(--nv-ink-soft)]"
+        class="nv-compose-board-context flex items-center gap-1 text-xs text-[var(--nv-muted)] sm:mt-1 sm:text-sm"
       >
         <span class="truncate">{{ boardLabel }}</span>
-        <span class="shrink-0 text-[var(--nv-muted)]">
+        <span class="hidden shrink-0 sm:inline">
           {{ $t('common.board') }}
         </span>
       </p>
     </div>
 
-    <div class="flex flex-wrap items-center justify-end gap-2">
-      <BaseButton type="button" variant="secondary" size="sm" :disabled="isSubmitting" @click="$emit('cancel')">
-        {{ $t('common.cancel') }}
+    <div class="flex shrink-0 items-center gap-1 sm:gap-2">
+      <BaseButton type="button" variant="ghost" size="sm" class="min-w-11" :title="$t('common.cancel')" :disabled="isSubmitting" @click="$emit('cancel')">
+        <X aria-hidden="true" class="size-5 sm:hidden" />
+        <span class="sr-only sm:not-sr-only">{{ $t('common.cancel') }}</span>
       </BaseButton>
-      <BaseButton v-if="!hidePreview" type="button" variant="secondary" size="sm" :disabled="isSubmitting" @click="$emit('preview')">
-        {{ $t('board.writePost.actions.preview') }}
+      <BaseButton v-if="!hidePreview" type="button" variant="secondary" size="sm" class="min-w-11" :title="$t('board.writePost.actions.preview')" :disabled="isSubmitting" @click="$emit('preview')">
+        <Eye aria-hidden="true" class="size-5 sm:hidden" />
+        <span class="sr-only sm:not-sr-only">{{ $t('board.writePost.actions.preview') }}</span>
       </BaseButton>
       <BaseButton type="button" variant="primary" size="sm" :loading="isSubmitting" :disabled="isSubmitting || submitDisabled" @click="$emit('submit')">
         {{ submitLabel }}
@@ -52,8 +55,7 @@ defineEmits<{
 <style scoped>
 .nv-compose-header {
   display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
+  align-items: center;
   justify-content: space-between;
   gap: 1rem;
 }
@@ -63,11 +65,10 @@ defineEmits<{
     position: sticky;
     top: 4rem;
     z-index: calc(var(--nv-z-sticky) - 1);
-    padding: 0.75rem;
-    border: 1px solid var(--nv-line);
-    border-radius: var(--nv-radius-lg);
-    background: color-mix(in srgb, var(--nv-surface) 90%, transparent);
-    box-shadow: var(--nv-shadow-card);
+    gap: 0.5rem;
+    padding-block: 0.375rem;
+    border-bottom: 1px solid var(--nv-line);
+    background: color-mix(in srgb, var(--nv-surface) 94%, transparent);
     backdrop-filter: blur(var(--nv-chrome-blur));
   }
 }

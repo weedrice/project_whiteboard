@@ -1,34 +1,34 @@
 <script setup lang="ts">
 import BaseInput from '@/components/common/ui/BaseInput.vue'
 import PostDraftStatusPanel from '@/components/board/PostDraftStatusPanel.vue'
-import PostFormMetadataPanel from '@/components/board/PostFormMetadataPanel.vue'
-import type {
-  PostFormMetadataPanelHandlers,
-  PostFormMetadataPanelProps,
-} from '@/features/board/posts/form/usePostFormMetadataBindings'
+import PostTags from '@/components/tag/PostTags.vue'
 import type { DraftActionId, DraftPresentation } from '@/features/board/posts/draft/postDraftContracts'
 
 defineProps<{
-  metadataPanelProps: PostFormMetadataPanelProps
-  metadataPanelHandlers: PostFormMetadataPanelHandlers
+  tags: string[]
+  hideTags?: boolean
   draftPresentation: DraftPresentation
   scheduledAt: string
   showScheduler: boolean
 }>()
 
 defineEmits<{
+  'update:tags': [tags: string[]]
   draftAction: [action: DraftActionId]
   'update:scheduledAt': [value: string]
 }>()
 </script>
 
 <template>
-  <aside class="space-y-4 lg:sticky lg:top-24 lg:self-start">
-    <section class="nv-compose-side-card nv-elevated-surface rounded-2xl border border-[var(--nv-line)] bg-[var(--nv-surface)] p-4 shadow-[var(--nv-shadow-soft)]">
-      <PostFormMetadataPanel
-        layout="desktop"
-        v-bind="metadataPanelProps"
-        v-on="metadataPanelHandlers"
+  <aside class="min-w-0 space-y-4 lg:sticky lg:top-24 lg:self-start">
+    <section v-if="!hideTags" class="nv-compose-side-card rounded-2xl border border-[var(--nv-line)] p-4">
+      <label for="post-tags-input" class="mb-2 block text-sm font-medium text-[var(--nv-ink)]">
+        {{ $t('common.tags') }}
+      </label>
+      <PostTags
+        :model-value="tags"
+        input-id="post-tags-input"
+        @update:model-value="$emit('update:tags', $event)"
       />
     </section>
 
@@ -39,7 +39,7 @@ defineEmits<{
 
     <section
       v-if="showScheduler"
-      class="nv-compose-side-card nv-elevated-surface rounded-2xl border border-[var(--nv-line)] bg-[var(--nv-surface)] p-4 shadow-[var(--nv-shadow-soft)]"
+      class="nv-compose-side-card rounded-2xl border border-[var(--nv-line)] p-4"
     >
       <BaseInput
         id="scheduled-at"

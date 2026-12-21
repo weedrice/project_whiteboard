@@ -40,7 +40,7 @@ const { t } = useI18n()
         >
           {{ boardLabel }}
         </p>
-        <h3 class="mt-2 text-2xl font-semibold text-[var(--nv-ink)]">
+        <h3 class="mt-2 text-balance wrap-anywhere text-2xl font-semibold text-[var(--nv-ink)] [&:lang(ko)]:break-keep">
           {{ postTitle || t('board.writePost.preview.untitledPost') }}
         </h3>
       </div>

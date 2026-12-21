@@ -6,16 +6,17 @@ import { usePostComposerSubmit, type PostFormSubmitResult } from '@/features/boa
 import { usePostEditorViewMode } from '@/features/board/posts/form/usePostEditorViewMode'
 import { usePostFormEditHydration } from '@/features/board/posts/form/usePostFormEditHydration'
 import { usePostFormCategoryOptions } from '@/features/board/posts/form/usePostFormCategoryOptions'
-import { usePostFormMetadataBindings } from '@/features/board/posts/form/usePostFormMetadataBindings'
 import { usePostFormResource } from '@/features/board/posts/form/usePostFormResource'
 import { usePostSeriesOptions } from '@/features/board/posts/form/usePostSeriesOptions'
 import { useI18n } from 'vue-i18n'
 import { useAuthStore } from '@/stores/auth'
 import type { SegmentedControlOption } from '@/components/common/ui/BaseSegmentedControl.vue'
+import BaseButton from '@/components/common/ui/BaseButton.vue'
 import BaseSpinner from '@/components/common/ui/BaseSpinner.vue'
 import { useToastStore } from '@/stores/toast'
 import PostFormHeader from '@/components/board/PostFormHeader.vue'
 import PostFormMainSection from '@/components/board/PostFormMainSection.vue'
+import PostFormMetadataPanel from '@/components/board/PostFormMetadataPanel.vue'
 import PostFormSidePanel from '@/components/board/PostFormSidePanel.vue'
 import PostPreviewModal from '@/components/board/PostPreviewModal.vue'
 import { getMotionAwareScrollBehavior } from '@/utils/motion'
@@ -321,20 +322,6 @@ const editorViewOptions = computed<SegmentedControlOption[]>(() => [
   { value: 'visual', label: t('board.writePost.visualMode') },
   { value: 'html', label: t('board.writePost.viewHtmlSource') },
 ])
-const { metadataPanelProps, metadataPanelHandlers } = usePostFormMetadataBindings({
-  form,
-  categories: filteredCategories,
-  seriesOptions,
-  newSeriesTitle,
-  isCreatingSeries,
-  showNotice,
-  canShowNsfw,
-  hideCategory: () => props.hideCategory,
-  hideTags: () => props.hideTags,
-  hideSpoiler: () => props.hideSpoiler,
-  hideSecret: () => props.hideSecret,
-  createSeries: handleCreateSeries,
-})
 
 function getLeaveState() {
   return {
@@ -646,17 +633,26 @@ defineExpose({
         @retry="loadPostSeries"
       />
 
-      <p
+      <div
         v-if="isResourceReady && !isLoading && scheduledNsfwBlocked"
         role="alert"
-        class="rounded-lg border px-3 py-2 text-sm nv-status-warning"
+        class="nv-status-warning flex flex-wrap items-center justify-between gap-2 rounded-lg border px-3 py-2 text-sm"
       >
-        {{ t('board.writePost.scheduleNsfwBlocked') }}
-      </p>
+        <span class="min-w-0 flex-auto">{{ t('board.writePost.scheduleNsfwBlocked') }}</span>
+        <BaseButton
+          type="button"
+          size="sm"
+          variant="secondary"
+          :disabled="isSubmitting || isSubmissionLocked"
+          @click="form.isNsfw = false"
+        >
+          {{ t('board.writePost.clearSensitiveMark') }}
+        </BaseButton>
+      </div>
 
       <form
         v-if="!isLoading && isResourceReady"
-        class="grid gap-5 lg:grid-cols-[minmax(0,1fr)_18.5rem]"
+        class="grid grid-cols-1 gap-3 lg:grid-cols-[minmax(0,1fr)_18.5rem] lg:grid-rows-[auto_1fr] lg:gap-4"
         @submit.prevent="handleSubmit"
       >
         <fieldset
@@ -665,18 +661,34 @@ defineExpose({
           :inert="isSubmitting || isSubmissionLocked"
           :aria-busy="isSubmitting || isSubmissionLocked"
         >
+          <PostFormMetadataPanel
+            :key="formIdentity"
+            v-model:category-id="form.categoryId"
+            v-model:series-id="form.seriesId"
+            v-model:new-series-title="newSeriesTitle"
+            v-model:is-notice="form.isNotice"
+            v-model:is-spoiler="form.isSpoiler"
+            v-model:is-secret="form.isSecret"
+            class="lg:col-start-2 lg:row-start-1"
+            :categories="filteredCategories"
+            :series-options="seriesOptions"
+            :is-creating-series="isCreatingSeries"
+            :show-notice="showNotice"
+            :hide-category="props.hideCategory"
+            :hide-spoiler="props.hideSpoiler"
+            :hide-secret="props.hideSecret"
+            @create-series="handleCreateSeries"
+          />
+
           <PostFormMainSection
+            class="lg:col-start-1 lg:row-span-2 lg:row-start-1"
             :title="form.title"
             :title-max-length="POST_TITLE_MAX_LENGTH"
             :content="form.content"
             :title-error="postValidation.visibleError('title')"
             :content-error="submittedContentMessage"
-            :tags="form.tags"
             :poll="form.poll"
             :poll-read-only="props.mode === 'edit' && !scheduledPostId"
-            :hide-tags="props.hideTags"
-            :metadata-panel-props="metadataPanelProps"
-            :metadata-panel-handlers="metadataPanelHandlers"
             :editor-view-mode="editorViewMode"
             :editor-view-options="editorViewOptions"
             :upload-owner-identity="formIdentity"
@@ -691,7 +703,6 @@ defineExpose({
             @update:title="form.title = $event"
             @update:content="form.content = $event"
             @blur-title="postValidation.touchField('title', postRequiredValues)"
-            @update:tags="form.tags = $event"
             @update:poll="form.poll = $event"
             @update:editor-view-mode="handleEditorViewModeChange"
             @update:show-emoticon-picker="showEmoticonPicker = $event"
@@ -706,8 +717,9 @@ defineExpose({
           />
 
           <PostFormSidePanel
-            :metadata-panel-props="metadataPanelProps"
-            :metadata-panel-handlers="metadataPanelHandlers"
+            v-model:tags="form.tags"
+            class="lg:col-start-2 lg:row-start-2"
+            :hide-tags="props.hideTags"
             :draft-presentation="effectiveDraftPresentation"
             :scheduled-at="scheduledAt"
             :show-scheduler="props.mode === 'create' || Boolean(scheduledPostId)"
@@ -736,12 +748,7 @@ defineExpose({
 .nv-compose-page {
   display: flex;
   flex-direction: column;
-  gap: 1.25rem;
-}
-
-.nv-compose-side-section + .nv-compose-side-section {
-  border-top: 1px solid var(--nv-line);
-  padding-top: 1rem;
+  gap: 0.75rem;
 }
 
 .nv-compose-page .text-xs.text-\[var\(--nv-muted\)\] > span.mx-2 {

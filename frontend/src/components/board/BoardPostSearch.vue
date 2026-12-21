@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { Search, X } from 'lucide-vue-next'
+import { Search, SquarePen, X } from 'lucide-vue-next'
 import { useI18n } from 'vue-i18n'
 import BaseButton from '@/components/common/ui/BaseButton.vue'
 import BaseInput from '@/components/common/ui/BaseInput.vue'
@@ -106,7 +106,8 @@ const handleSearchKeyup = (event: KeyboardEvent) => {
         :to="`/board/${encodePathSegment(boardUrl)}/write`"
         class="nv-board-write-btn nv-board-search-write-btn"
       >
-        {{ t('common.write') }}
+        <SquarePen aria-hidden="true" class="h-[1.125rem] w-[1.125rem] min-[380px]:hidden" />
+        <span class="sr-only min-[380px]:not-sr-only">{{ t('common.write') }}</span>
       </router-link>
     </div>
 
@@ -255,12 +256,14 @@ const handleSearchKeyup = (event: KeyboardEvent) => {
 
 @media (max-width: 639px) {
   .nv-board-search-row {
-    grid-template-columns: minmax(0, 1fr) auto;
-    gap: 0.375rem 0.5rem;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.375rem;
   }
 
   .nv-board-search-group {
-    grid-column: 1 / -1;
+    flex: 0 0 100%;
+    min-width: 0;
     grid-template-columns: fit-content(38%) minmax(0, 1fr) 2.75rem;
     gap: 0.375rem;
     width: 100%;
@@ -270,8 +273,22 @@ const handleSearchKeyup = (event: KeyboardEvent) => {
     min-width: 0;
   }
 
+  .nv-board-search-row :deep(.nv-board-density-control) {
+    flex: none;
+    margin-inline-start: auto;
+    padding: 0.125rem;
+  }
+
+  .nv-board-search-row :deep(.nv-board-density-control button) {
+    letter-spacing: normal;
+    padding-inline: 0.375rem;
+    text-transform: none;
+  }
+
   .nv-board-search-write-btn {
-    grid-column: 2;
+    flex: none;
+    min-width: 4rem;
+    padding-inline: 0.5rem;
     width: auto;
   }
 
@@ -299,6 +316,21 @@ const handleSearchKeyup = (event: KeyboardEvent) => {
   .nv-board-write-btn {
     height: 2.75rem;
     min-height: 2.75rem;
+  }
+}
+
+@media (max-width: 379px) {
+  .nv-board-search-row {
+    column-gap: 0.25rem;
+  }
+
+  .nv-board-search-row :deep(.nv-board-density-control button) {
+    padding-inline: 0.125rem;
+  }
+
+  .nv-board-search-write-btn {
+    min-width: 2.75rem;
+    padding: 0;
   }
 }
 </style>

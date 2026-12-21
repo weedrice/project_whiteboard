@@ -146,13 +146,12 @@ describe('usePostDetailShare', () => {
     })
     const { share, wrapper } = mountShareComposable()
 
-    share.handleCopyUrl(false)
+    share.handleCopyUrl()
     wrapper.unmount()
     copyResult.resolve()
     await copyResult.promise
     await Promise.resolve()
 
-    expect(share.showCopyHint.value).toBe(false)
     expect(mocks.addToast).not.toHaveBeenCalled()
   })
 })

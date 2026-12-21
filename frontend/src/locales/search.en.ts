@@ -9,6 +9,7 @@ export const searchEn: SearchMessages = {
   noResults: 'No search results found.',
   noResultsFor: 'No search results found for "{query}".',
   noResultsSuggestion: 'Check the spelling or try a shorter search term.',
+  globalPlaceholder: 'Search all',
   placeholder: 'Search...',
   popularKeywords: 'Popular searches',
   recentKeywords: 'Recent searches',

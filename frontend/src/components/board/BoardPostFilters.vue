@@ -13,8 +13,10 @@ withDefaults(defineProps<{
   conceptOnly: boolean
   selectedCategoryId: number | null
   density?: PostListDensity
+  showDensityControl?: boolean
 }>(), {
   density: 'default',
+  showDensityControl: true,
 })
 
 const emit = defineEmits<{
@@ -224,6 +226,7 @@ onBeforeUnmount(() => {
     </div>
 
     <PostListDensityControl
+      v-if="showDensityControl"
       class="nv-board-density-control"
       :model-value="density"
       @update:model-value="emit('update:density', $event)"

@@ -56,20 +56,20 @@ const {
       type="button"
       @click.stop="expandAndFocus"
       class="nv-global-search-toggle flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-full focus:outline-none sm:h-10 sm:w-10"
-      :aria-label="$t('search.placeholder')">
+      :aria-label="$t('search.globalPlaceholder')">
       <Search class="h-5 w-5" />
     </button>
     <!-- Expanded mobile search bar and desktop search input -->
     <div v-else class="relative flex items-center gap-2 w-full min-w-0 flex-1">
-      <div class="relative flex-1 min-w-0">
+      <div class="nv-global-search-field relative flex-1 min-w-0">
         <BaseInput
           ref="searchInputRef"
           :id="searchInputId"
           v-model="searchQuery"
           @keydown="handleInputKeyDown"
           @focus="showDropdown = !!searchQuery.trim()"
-          :label="$t('search.placeholder')"
-          :placeholder="$t('search.placeholder')"
+          :label="$t('search.globalPlaceholder')"
+          :placeholder="$t('search.globalPlaceholder')"
           role="combobox"
           :aria-expanded="showDropdown ? 'true' : 'false'"
           :aria-controls="searchListboxId"
@@ -143,10 +143,16 @@ const {
 
 .nv-global-search-toggle {
   color: var(--nv-ink-soft);
+  cursor: pointer;
 }
 
 .nv-global-search-toggle:hover {
+  background: var(--nv-surface-hover);
   color: var(--nv-ink);
+}
+
+.nv-global-search-toggle:active {
+  background: var(--nv-surface-active);
 }
 
 .nv-global-search-toggle:focus-visible {
@@ -163,19 +169,22 @@ const {
   overscroll-behavior: contain;
 }
 
-.nv-global-search-input {
-  background: color-mix(in srgb, var(--nv-surface) 98%, transparent);
-  border-color: var(--nv-line);
+.nv-global-search-field :deep(.nv-global-search-input) {
+  min-height: 2.5rem;
+  border: 1px solid var(--nv-line);
+  background: var(--nv-surface-2);
   color: var(--nv-ink);
+  transition: background-color 0.15s ease, border-color 0.15s ease;
 }
 
-.nv-global-search-input:focus {
+.nv-global-search-field :deep(.nv-global-search-input:hover) {
+  border-color: var(--nv-control-border);
+}
+
+.nv-global-search-field :deep(.nv-global-search-input:focus) {
+  background: var(--nv-surface);
   border-color: var(--nv-focus);
   box-shadow: 0 0 0 1px var(--nv-focus);
-}
-
-.nv-global-search-input::placeholder {
-  color: var(--nv-muted);
 }
 
 </style>
