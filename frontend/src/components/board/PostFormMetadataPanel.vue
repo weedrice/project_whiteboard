@@ -37,7 +37,7 @@ const emit = defineEmits<{
 }>()
 
 const { t } = useI18n()
-const settingsId = useId()
+const settingsId = `post-settings-${useId()}`
 const expanded = ref(false)
 const selectedSeries = computed(() => {
   if (!props.seriesId) return ''
