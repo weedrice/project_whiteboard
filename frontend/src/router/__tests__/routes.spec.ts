@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import type { RouteRecordRaw } from 'vue-router'
 import { createMemoryHistory, createRouter } from 'vue-router'
-import { routes } from '../routes'
+import { createRoutes } from '../routes'
+
+const errorPage = { name: 'ErrorPage' }
+const routes = createRoutes(errorPage)
 
 const flattenRoutes = (records: RouteRecordRaw[]): RouteRecordRaw[] =>
     records.flatMap((route) => [route, ...(route.children ? flattenRoutes(route.children) : [])])
@@ -9,6 +12,12 @@ const flattenRoutes = (records: RouteRecordRaw[]): RouteRecordRaw[] =>
 const byName = new Map(flattenRoutes(routes).map((route) => [route.name, route]))
 
 describe('routes table', () => {
+    it('uses the supplied error page directly for recovery without loading a chunk', () => {
+        const route = byName.get('error')
+        expect(route?.component).toBe(errorPage)
+        expect(route?.meta?.skipOnboarding).toBe(true)
+    })
+
     it('keeps inquiry before dynamic board detail routes', () => {
         const inquiryIndex = routes.findIndex((route) => route.path === '/inquiry')
         const boardDetailIndex = routes.findIndex((route) => route.path === '/board/:boardUrl/')
