@@ -61,7 +61,7 @@ dependencies {
 
 	// Querydsl
 	implementation 'io.github.openfeign.querydsl:querydsl-jpa:7.9'
-	annotationProcessor 'io.github.openfeign.querydsl:querydsl-apt:7.8:jpa'
+	annotationProcessor 'io.github.openfeign.querydsl:querydsl-apt:7.9:jpa'
 	annotationProcessor "jakarta.annotation:jakarta.annotation-api"
 	annotationProcessor "jakarta.persistence:jakarta.persistence-api"
 
