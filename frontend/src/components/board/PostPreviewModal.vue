@@ -40,7 +40,7 @@ const { t } = useI18n()
         >
           {{ boardLabel }}
         </p>
-        <h3 class="mt-2 text-balance wrap-anywhere text-2xl font-semibold text-[var(--nv-ink)] [&:lang(ko)]:break-keep">
+        <h3 class="nv-page-title-typography mt-2 text-balance wrap-anywhere tracking-tight text-[var(--nv-ink)] [&:lang(ko)]:break-keep">
           {{ postTitle || t('board.writePost.preview.untitledPost') }}
         </h3>
       </div>
@@ -54,7 +54,7 @@ const { t } = useI18n()
         </span>
       </div>
       <PostContentView
-        class="nv-rich-content prose max-w-none dark:prose-invert"
+        class="nv-rich-content nv-post-prose prose prose-sm max-w-none sm:prose-base dark:prose-invert"
         :content="content"
         :sandbox-title="postTitle || t('board.writePost.preview.untitledPost')"
         :sandbox-min-height="420"

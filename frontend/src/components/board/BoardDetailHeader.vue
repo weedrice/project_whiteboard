@@ -48,7 +48,7 @@ const { t } = useI18n()
         <div class="min-w-0 flex-1 space-y-2.5">
           <div class="flex flex-wrap items-center gap-2">
             <router-link :to="buildBoardListRoute()" class="inline-flex min-w-0 max-w-full items-center gap-2">
-              <component :is="headingTag" class="truncate text-2xl font-semibold tracking-[-0.04em] text-[var(--nv-ink)] sm:text-3xl">
+              <component :is="headingTag" class="nv-page-title-typography truncate tracking-[-0.04em] text-[var(--nv-ink)]">
                 {{ board.boardName }}
               </component>
             </router-link>
@@ -105,7 +105,7 @@ const { t } = useI18n()
         <router-link
           v-if="canWrite"
           :to="`/board/${encodePathSegment(board.boardUrl)}/write`"
-          class="nv-board-write-btn lg:mt-auto"
+          class="nv-board-write-btn text-sm lg:mt-auto"
         >
           {{ $t('common.write') }}
         </router-link>
@@ -164,10 +164,14 @@ const { t } = useI18n()
   align-items: center;
   border-radius: var(--nv-radius-sm);
   display: inline-flex;
-  font-size: var(--text-compact);
   font-weight: 500;
   justify-content: center;
   transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.nv-board-manage-btn,
+.nv-board-subscribe-btn {
+  font-size: var(--text-compact);
 }
 
 .nv-board-subscribe-btn {
@@ -194,7 +198,6 @@ const { t } = useI18n()
   color: var(--nv-on-accent);
   height: 2.2rem;
   justify-content: center;
-  line-height: 1;
   min-height: 2.2rem;
   min-width: 4.75rem;
   padding: 0 0.8rem;

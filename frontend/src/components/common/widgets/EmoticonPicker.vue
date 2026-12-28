@@ -280,7 +280,6 @@ const { isTopDialog } = useEmoticonPickerDialogLifecycle({
   border: 1px solid var(--nv-line);
   border-radius: var(--nv-radius-xs);
   color: var(--nv-ink);
-  font-size: var(--text-compact);
   min-height: 44px;
   outline: none;
   transition: border-color 0.2s, box-shadow 0.2s;

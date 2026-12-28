@@ -46,20 +46,25 @@ for (const authenticated of [false, true]) {
   for (const width of [320, 390, 639, 640, 700, 767, 768, 1280]) {
     test(`space navigation remains available at ${width}px (${authenticated ? 'member' : 'guest'})`, async ({ page }) => {
       await page.setViewportSize({ width, height: 900 })
-      await installMockApi(page, { authenticated, postContents: '<p>Post body</p>'.repeat(40) })
+      const postContents = '<p>Post body</p><h2>Section title</h2>' + '<p>Post body</p>'.repeat(39)
+      await installMockApi(page, { authenticated, postContents })
       if (authenticated) {
         await page.route('**/api/v1/users/me', (route) => route.fulfill({ json: {
           success: true, data: { ...mockUser, displayName: '스페이스를둘러보는긴이름사용자' },
         } }))
       }
       await page.goto('/board/general/post/1')
-      await expect(page.getByRole('heading', { name: 'Accessible post' })).toBeVisible()
+      const postTitle = page.getByRole('heading', { name: 'Accessible post' })
+      await expect(postTitle).toBeVisible()
+      await expect(postTitle).toHaveCSS('font-size', width < 640 ? '20px' : '24px')
+      await expect(page.getByRole('heading', { name: 'Section title' })).toHaveCSS('font-size', width < 640 ? '17px' : '20px')
       await expect(page.locator('.nv-board-header-panel')).toHaveCount(0)
       await expect(page.locator('.nv-post-back-btn')).toHaveText('General')
       const shortcuts = page.getByRole('navigation', { name: '빠른 작업' })
       await expect(shortcuts).toBeHidden()
       const firstParagraph = page.locator('.nv-post-article p').first()
       await expect(firstParagraph).toBeInViewport({ ratio: 1 })
+      await expect(firstParagraph).toHaveCSS('font-size', width < 640 ? '14px' : '16px')
       if (width === 1280) {
         expect((await firstParagraph.boundingBox())!.width).toBeLessThanOrEqual(768)
       }

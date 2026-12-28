@@ -280,7 +280,7 @@ watch(() => props.post.postId, () => {
       class="nv-home-card-content"
       :class="isPersonal ? '' : 'space-y-2'"
     >
-      <h2 class="nv-home-card-title">
+      <h2 class="nv-home-card-title" :class="{ 'nv-page-title-typography': isFeatured }">
         <component
           :is="hasWholeCardLink ? 'span' : 'a'"
           :href="hasWholeCardLink ? undefined : postDetailPath"

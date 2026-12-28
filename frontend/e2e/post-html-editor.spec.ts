@@ -18,6 +18,20 @@ const rawHtml = [
   '</body></html>',
 ].join('')
 
+test('headings around preserved HTML follow the article sizes at both breakpoints', async ({ page }) => {
+  const postContents = '<h2>첫 단락</h2>' + encodeSandboxedPostHtml(rawHtml) + '<h3>다음 단락</h3>'
+  await installMockApi(page, { postContents })
+  await page.goto('/board/general/post/1')
+
+  const article = page.locator('.nv-post-article')
+  await expect(article.locator('iframe')).toHaveCount(1)
+  for (const width of [390, 1280]) {
+    await page.setViewportSize({ width, height: 844 })
+    await expect(article.locator('h2')).toHaveCSS('font-size', width < 640 ? '17px' : '20px')
+    await expect(article.locator('h3')).toHaveCSS('font-size', width < 640 ? '16px' : '18px')
+  }
+})
+
 test('preserved HTML remains isolated while surrounding content can be edited, saved, and reopened', async ({ page }) => {
   const state = await installMockApi(page, {
     postContents: encodeSandboxedPostHtml(rawHtml),

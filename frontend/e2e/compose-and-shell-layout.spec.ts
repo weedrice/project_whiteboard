@@ -22,6 +22,7 @@ test('global search and footer adapt without splitting legal links or isolating 
     await expect(footer.locator('nav a')).toHaveCount(3)
     for (const link of await footer.locator('nav a').all()) {
       await expect(link).toBeInViewport()
+      await expect(link).toHaveCSS('font-size', '13px')
       expect(await link.evaluate(el => {
         const range = document.createRange()
         range.selectNodeContents(el)
@@ -56,7 +57,9 @@ test('phone toolbar keeps the writing surface visible and retains the draft acro
   expect(await toolbar.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true)
   const hint = page.getByText('내용을 입력해 주세요.', { exact: true })
   await expect(hint).toBeVisible()
+  await expect(hint).toHaveCSS('font-size', '14px')
   await editor.fill('작성 중인 문장')
+  await expect(editor).toHaveCSS('font-size', '14px')
   await expect(hint).toBeHidden()
   await more.focus()
   await more.press('Enter')

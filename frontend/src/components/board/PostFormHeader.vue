@@ -46,7 +46,7 @@ defineEmits<{
         <span class="sr-only sm:not-sr-only">{{ $t('board.writePost.actions.preview') }}</span>
       </BaseButton>
       <BaseButton type="button" variant="primary" size="sm" :loading="isSubmitting" :disabled="isSubmitting || submitDisabled" @click="$emit('submit')">
-        {{ submitLabel }}
+        <span class="max-sm:text-compact">{{ submitLabel }}</span>
       </BaseButton>
     </div>
   </div>

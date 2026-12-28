@@ -86,6 +86,7 @@ for (const width of [390, 1440]) {
     expect(recentBox!.y).toBeGreaterThan(formBox!.y + formBox!.height)
     await expectLabelAlignedWithInputText(period)
     await expectLabelAlignedWithInputText(page.locator('#search-author-filter'))
+    await expect(page.locator('label[for="search-author-filter"]')).toHaveCSS('font-size', '14px')
 
     const recent = search.getByTestId('recent-keywords')
     const recentList = recent.locator('.recent-boards-list')

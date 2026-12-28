@@ -72,6 +72,5 @@ const emit = defineEmits<{
   border-radius: var(--nv-radius-xs);
   background: var(--nv-surface);
   color: var(--nv-ink);
-  font-size: var(--text-compact);
 }
 </style>

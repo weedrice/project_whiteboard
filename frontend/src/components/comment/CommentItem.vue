@@ -395,7 +395,7 @@ onUnmounted(cancelPendingCommentReport)
           <SanitizedHtmlView
             v-if="isEmoticonOnly"
             tag="p"
-            class="text-xs sm:text-sm"
+            class="text-compact leading-5 sm:text-sm"
             :html="renderedContent"
             @click="handleContentClick"
             @keydown="handleContentKeydown"
@@ -403,7 +403,7 @@ onUnmounted(cancelPendingCommentReport)
           <SanitizedHtmlView
             v-else
             tag="p"
-            class="text-xs nv-text-muted sm:text-sm"
+            class="text-compact leading-5 nv-text-muted sm:text-sm"
             :html="renderedContent"
             @click="handleContentClick"
             @keydown="handleContentKeydown"

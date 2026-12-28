@@ -88,7 +88,7 @@ const iconToneClass: Record<NotificationTone, string> = {
             {{ typeLabel }}
           </BaseBadge>
         </span>
-        <span class="line-clamp-2 block text-xs nv-text-subtle sm:text-sm">{{ message }}</span>
+        <span class="line-clamp-2 block text-compact leading-5 nv-text-subtle sm:text-sm">{{ message }}</span>
         <span v-if="notification.grouped" class="mt-1 block text-xs font-medium nv-accent-text">
           {{ t('notification.groupedCount', { count: notification.groupCount }) }}
         </span>

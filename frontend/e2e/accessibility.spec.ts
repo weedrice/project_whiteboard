@@ -131,6 +131,7 @@ for (const viewport of dialogViewports) {
     const dialog = page.locator('#editor-table-dialog')
     await expect(dialog).toBeVisible()
     await expect(dialog).toHaveClass(/nv-dialog-surface--popover/)
+    await expect(dialog.locator('#editor-table-rows')).toHaveCSS('font-size', viewport.name === 'mobile' ? '16px' : '14px')
     await expectNoSeriousAccessibilityViolations(page)
     await page.keyboard.press('Escape')
 
