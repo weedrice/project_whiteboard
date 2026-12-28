@@ -52,7 +52,6 @@
   display: block;
   width: 100%;
   padding: 0.7rem 0.8rem;
-  font-size: var(--text-sm);
   border: 1px solid var(--nv-line);
   border-radius: var(--nv-radius-lg);
   background: var(--nv-elevated);

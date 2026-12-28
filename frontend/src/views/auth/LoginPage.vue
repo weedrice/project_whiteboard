@@ -96,10 +96,10 @@ async function handleLogin() {
 <template>
   <AuthFormShell>
     <template #header>
-      <h1 class="text-3xl font-bold nv-title">
+      <h1 class="text-2xl font-bold nv-title">
         {{ $t('common.login') }}
       </h1>
-      <p class="mt-2 text-xs sm:text-sm nv-text-muted">
+      <p class="mt-2 text-compact sm:text-sm nv-text-muted">
         {{ $t('common.or') }}
         <router-link
           to="/signup"
@@ -148,7 +148,7 @@ async function handleLogin() {
       <div class="flex justify-end">
         <router-link
           to="/auth/forgot-password"
-          class="nv-focus-ring inline-flex min-h-11 items-center rounded-md px-1 text-xs nv-text-muted hover:text-[var(--nv-accent)] sm:text-sm"
+          class="nv-focus-ring inline-flex min-h-11 items-center rounded-md px-1 text-compact nv-text-muted hover:text-[var(--nv-accent)] sm:text-sm"
         >
           {{ $t('auth.findIdPassword') }}
         </router-link>

@@ -336,5 +336,15 @@
   .nv-rich-content :where(.tiptap-video-wrapper) {
     margin: 1.25rem 0;
   }
+}
 
+/* Keep article and preview headings in the same layer as the prose utilities. */
+@layer utilities {
+  .nv-post-prose h2 {
+    @apply text-subheading sm:text-xl;
+  }
+
+  .nv-post-prose h3 {
+    @apply text-base sm:text-lg;
+  }
 }

@@ -350,6 +350,10 @@ onBeforeUnmount(() => {
   overflow: hidden;
 }
 
+.nv-post-title-cell :deep(.nv-post-title-text) {
+  font-weight: 500;
+}
+
 .nv-post-hover-preview {
   background: var(--nv-surface);
   border: 1px solid var(--nv-line);

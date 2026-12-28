@@ -58,7 +58,7 @@
                             {{ formatDate(msg.createdAt) }}
                         </div>
                     </div>
-                    <p class="mt-0.5 text-xs sm:text-sm nv-text line-clamp-2"
+                    <p class="mt-0.5 text-compact leading-5 sm:text-sm nv-text line-clamp-2"
                         :class="{ 'font-bold': viewType === 'received' && msg.isUnread }">
                         {{ msg.body }}
                     </p>

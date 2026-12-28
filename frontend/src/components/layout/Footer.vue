@@ -101,7 +101,8 @@ const commitHash = toShortCommitHash(__COMMIT_HASH__)
   padding: 0.25rem clamp(0.25rem, 1.5vw, 0.75rem);
   border-radius: var(--nv-radius-sm);
   white-space: nowrap;
-  font-size: var(--text-sm);
+  font-size: var(--text-compact);
+  line-height: var(--text-compact--line-height);
   color: var(--nv-ink-soft);
   transition: color 0.2s ease, background-color 0.2s ease;
 }

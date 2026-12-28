@@ -195,7 +195,7 @@ onBeforeUnmount(() => {
       <div class="nv-board-filter-track">
         <button
           type="button"
-          class="nv-board-filter-chip"
+          class="nv-board-filter-chip text-compact"
           :class="{ 'is-active': isAllPostsActive }"
           :aria-pressed="isAllPostsActive"
           @click="emit('activateAll')"
@@ -204,7 +204,7 @@ onBeforeUnmount(() => {
         </button>
         <button
           type="button"
-          class="nv-board-filter-chip"
+          class="nv-board-filter-chip text-compact"
           :class="{ 'is-active': conceptOnly }"
           :aria-pressed="conceptOnly"
           @click="emit('toggleConcept')"
@@ -215,7 +215,7 @@ onBeforeUnmount(() => {
           v-for="category in categories"
           :key="category.categoryId"
           type="button"
-          class="nv-board-filter-chip"
+          class="nv-board-filter-chip text-compact"
           :class="{ 'is-active': selectedCategoryId === category.categoryId }"
           :aria-pressed="selectedCategoryId === category.categoryId"
           @click="emit('toggleCategory', category.categoryId)"
@@ -248,7 +248,6 @@ onBeforeUnmount(() => {
   cursor: pointer;
   display: inline-flex;
   flex: 0 0 auto;
-  font-size: var(--text-compact);
   font-weight: 600;
   justify-content: center;
   min-height: 2.1rem;
@@ -313,7 +312,6 @@ onBeforeUnmount(() => {
   }
 
   .nv-board-filter-chip {
-    font-size: var(--text-compact);
     min-height: 2.75rem;
     padding: 0.4rem 0.625rem;
   }

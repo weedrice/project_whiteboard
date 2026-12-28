@@ -1,6 +1,10 @@
 @reference "../style.css";
 
 @layer components {
+  .nv-page-title-typography {
+    @apply text-xl leading-[1.35] font-bold sm:text-2xl sm:leading-8;
+  }
+
   .nv-page {
     background: var(--nv-bg);
     color: var(--nv-ink);

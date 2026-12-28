@@ -104,7 +104,7 @@ const handleSearchKeyup = (event: KeyboardEvent) => {
       <router-link
         v-if="canWrite"
         :to="`/board/${encodePathSegment(boardUrl)}/write`"
-        class="nv-board-write-btn nv-board-search-write-btn"
+        class="nv-board-write-btn nv-board-search-write-btn text-sm"
       >
         <SquarePen aria-hidden="true" class="h-[1.125rem] w-[1.125rem] min-[380px]:hidden" />
         <span class="sr-only min-[380px]:not-sr-only">{{ t('common.write') }}</span>
@@ -200,11 +200,9 @@ const handleSearchKeyup = (event: KeyboardEvent) => {
   border-radius: var(--nv-radius-sm);
   color: var(--nv-on-accent);
   display: inline-flex;
-  font-size: var(--text-compact);
   font-weight: 500;
   height: 2.2rem;
   justify-content: center;
-  line-height: 1;
   min-height: 2.2rem;
   min-width: 4.75rem;
   padding: 0 0.8rem;

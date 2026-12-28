@@ -93,7 +93,7 @@ function handleCreateSeriesKeydown(event: KeyboardEvent) {
         @click="expanded = !expanded"
       >
         <SlidersHorizontal class="size-4 text-[var(--nv-muted)]" aria-hidden="true" />
-        <span class="lg:mr-auto">{{ t('board.writePost.sections.postSettings') }}</span>
+        <span class="max-sm:text-compact lg:mr-auto">{{ t('board.writePost.sections.postSettings') }}</span>
         <ChevronDown class="size-4" :class="{ 'rotate-180': expanded }" aria-hidden="true" />
       </BaseButton>
     </div>

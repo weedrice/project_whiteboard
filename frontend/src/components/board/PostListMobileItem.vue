@@ -78,7 +78,7 @@ const rootClasses = computed(() => [
       :aria-describedby="interactiveTag === 'div' ? undefined : dateId"
       :aria-disabled="interactiveTag === 'div' ? 'true' : undefined"
       class="nv-post-mobile-link flex w-full flex-wrap items-center gap-x-1.5 text-left font-semibold text-[var(--nv-ink)]"
-      :class="density === 'compact' ? 'gap-y-1 text-sm' : 'gap-y-1.5 text-base'"
+      :class="density === 'compact' ? 'gap-y-1 text-sm' : 'gap-y-1.5 text-body-compact'"
       @click="emit('navigate', $event, post)"
     >
       <PostListTitleContent
@@ -180,7 +180,7 @@ const rootClasses = computed(() => [
 
 .nv-post-mobile-link :deep(.nv-post-title-text) {
   flex-basis: 100%;
-  line-height: 1.45;
+  line-height: inherit;
   overflow-wrap: anywhere;
 }
 

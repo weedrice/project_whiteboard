@@ -84,7 +84,7 @@
             name="author"
             :label="$t('search.authorFilter')"
             :placeholder="$t('search.authorFilter')"
-            label-class="pl-3"
+            label-class="pl-3 max-sm:text-sm"
             inputClass="h-11"
             class="min-w-0 w-32 sm:w-40"
           />

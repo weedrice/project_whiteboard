@@ -126,7 +126,7 @@ const seriesMeta = (postView: PostDetailViewModel) => {
         <p v-if="postView.seriesNavigation?.series" class="text-sm font-medium wrap-anywhere text-[var(--nv-muted)]">
           {{ seriesMeta(postView) }}
         </p>
-        <h1 class="text-2xl leading-[1.35] font-bold tracking-tight text-balance wrap-anywhere text-[var(--nv-ink)] sm:text-3xl">
+        <h1 class="nv-page-title-typography tracking-tight text-balance wrap-anywhere text-[var(--nv-ink)]">
           {{ postView.title }}
         </h1>
         <div class="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-compact text-[var(--nv-muted)] sm:gap-x-4 sm:text-sm">
