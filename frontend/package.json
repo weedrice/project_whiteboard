@@ -106,7 +106,7 @@
     "istanbul-lib-coverage": "^3.2.2",
     "jsdom": "^31.3.0",
     "openapi-typescript": "^7.13.0",
-    "postcss": "^8.5.33",
+    "postcss": "^8.5.35",
     "rollup-plugin-visualizer": "^7.3.0",
     "satori": "^0.63.2",
     "tailwindcss": "^4.3.5",
